@@ -136,7 +136,43 @@ If the source, target or credential changes, prepare and agree to a new summary.
 
 ## OAuth
 
-Portal is the authorization server for public clients using Client ID Metadata Documents (CIMD) or an explicitly registered client ID. It displays the client and the requested permissions, validates callbacks, and requires S256 PKCE. Set `AGENT_MCP_OAUTH_CONFIG` to a protected JSON file and `AGENT_MCP_OAUTH_SERVICE_SECRET` to a protected file holding an independent random service secret with at least 32 characters.
+Portal signs users in, records their consent and issues a token for the registered MCP resource. The client connects to both MCP and Portal. The MCP server calls Portal's introspection endpoint to verify the token. Portal validates the resource against its own configuration. This path works with an MCP server on a network that Portal cannot reach.
+
+### Direct client registration
+
+Use `dynamic_registration.projects` in the protected JSON file referenced by `AGENT_MCP_OAUTH_CONFIG`. The Portal publishes its RFC 7591 `registration_endpoint`. A compatible public client supplies its callback URLs to that endpoint and uses the returned `client_id` for authorization code with S256 PKCE. Portal signs the registration and validates it locally throughout the login. Registration grants no user permissions before the user signs in and consents. Portal does not retrieve publisher URLs in this mode.
+
+For the existing RSTool MCP service use the current `mcp_origin` and `AGENT_MCP_OAUTH_SERVICE_SECRET` with this configuration.
+
+```json
+{
+  "issuer": "https://api.portal.example.ru",
+  "mcp_origin": "https://mcp.example.ru",
+  "clients": {},
+  "dynamic_registration": {
+    "projects": { "rstool": { "users": "*", "scopes": ["read"] } }
+  }
+}
+```
+
+The `clients` map supports software provisioned with a fixed public client ID. `dynamic_registration` takes precedence over CIMD if an earlier configuration contains both. Portal applies the configured scopes and active-account policy. Consent covers the specific resource and callback. Revocation of a dynamically registered client's access invalidates its resource token. [Dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591.html)
+
+### Other MCP servers
+
+For an explicit resource registry, replace `mcp_origin` with a `resources` map. Each entry has its own named secret. Store the map of names to secrets in the protected JSON file referenced by `AGENT_MCP_OAUTH_RESOURCE_SECRETS`.
+
+```json
+"resources": {
+  "rstool": { "url": "https://mcp.example.ru/mcp", "workspaces": true, "portal_delegation": true },
+  "reports": { "url": "https://reports.example/tools" }
+}
+```
+
+Each MCP server advertises its URL and Portal as its authorization server in protected-resource metadata. Send the received client token as form field `token` to Portal's RFC 7662 `introspection_endpoint`, using HTTP Basic authentication with the resource name and secret. Require `active: true` and verify `iss` and `aud` before using `sub` and `scope`. The optional `resource` request field can narrow the check to one audience. RSTool MCP can continue using its resource secret as a bearer credential and sending the workspace URL. A resource receives Portal API delegation only when the operator sets `portal_delegation: true` for it. [Token introspection](https://www.rfc-editor.org/rfc/rfc7662.html)
+
+### Client metadata discovery
+
+Deployments with access to publisher URLs can instead enable Client ID Metadata Documents (CIMD). Portal displays the client and the requested permissions, validates callbacks, and requires S256 PKCE. The single-host configuration uses `AGENT_MCP_OAUTH_SERVICE_SECRET` with at least 32 characters.
 
     {
       "issuer": "https://api.portal.example",

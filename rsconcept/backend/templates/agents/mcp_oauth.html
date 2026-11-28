@@ -21,8 +21,9 @@
       {% for project in manage_projects %}
         <form method="post">
           {% csrf_token %}
-          <input type="hidden" name="project" value="{{ project }}">
-          <p>{{ project }}</p>
+          <input type="hidden" name="project" value="{{ project.project_id }}">
+          {% if project.resource %}<input type="hidden" name="resource" value="{{ project.resource }}">{% endif %}
+          <p>{{ project.project_id }}{% if project.resource %} · {{ project.resource }}{% endif %}</p>
           <button type="submit">{% translate 'Revoke Portal access' %}</button>
         </form>
       {% empty %}
@@ -32,6 +33,7 @@
       <p>{{ user.username }} ·
         {% if client_name %}{{ client_name }} ({{ client_id }}){% else %}{{ client_id }}{% endif %}
       </p>
+      {% if resource %}<p>{{ resource }}</p>{% endif %}
       <p>{% if can_write %}{% translate 'Permission to read and edit library items available to your account.' %}
          {% else %}{% translate 'Permission to read library items available to your account.' %}{% endif %}</p>
       <form method="post">

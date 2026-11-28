@@ -13,6 +13,7 @@ router.register('agents/keys', views.ApiKeyViewSet, basename='agent-keys')
 
 urlpatterns = [
     path('agents/oauth/authorize', oauth.authorize, name='agents-oauth-authorize'),
+    path('agents/oauth/register', oauth.register),
     path('agents/oauth/token', oauth.token),
     path('agents/oauth/introspect', oauth.introspect),
     path('agents/oauth/grants', oauth.manage, name='agents-oauth-grants'),

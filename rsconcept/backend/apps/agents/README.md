@@ -52,6 +52,8 @@ Apply migrations `0006` (mutation receipts) and `0007` (MCP grants) before enabl
 
 Apply migration `0008` before advertising Client ID Metadata Documents. Enable discovery with `cimd.projects` in the OAuth configuration. Discovered public clients follow that project policy, and explicitly registered clients keep their own policies. Portal checks current policy and account status for every issued token. Removing the CIMD policy ends access for existing discovered-client grants. [OAuth configuration](../../../rstool-mcp/PORTAL.md#oauth)
 
+Set `dynamic_registration.projects` to issue public client registrations directly from Portal using RFC 7591. This path disables CIMD discovery and requires no new database migration. Configure an exact audience and credential per MCP resource. Existing RSTool setups can keep `mcp_origin` and their current introspection secret. Direct Agent API keys retain their own lifetime, scopes and revocation. [Direct registration configuration](../../../rstool-mcp/PORTAL.md#direct-client-registration)
+
 Before rolling back to a backend without key policies, revoke every scoped or expiring key, including already expired keys. The earlier backend ignores scopes and expiry and would otherwise give those keys the owner's full permissions again. Identify and revoke them while the policy fields still exist; do not reverse the migration first. Reissue replacement credentials only after deciding the rollback access policy. Database compatibility alone does not preserve key restrictions.
 
 If the earlier password-hasher version of PR #99 was deployed, its migration

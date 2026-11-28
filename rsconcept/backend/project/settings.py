@@ -300,6 +300,7 @@ REST_FRAMEWORK = {
         'signup': '3/hour',
         'password_reset': '5/hour',
         'oauth_client_metadata': '30/minute',
+        'oauth_client_registration': '30/minute',
         'oss_clone': '2/hour',
         'cctext': '30/minute',
     },
@@ -326,6 +327,7 @@ AGENT_LOG_CLEANUP_INTERVAL_DAYS = _get_int('AGENT_LOG_CLEANUP_INTERVAL_DAYS', 7)
 AGENT_LOG_REQUEST_MAX_LENGTH = 4000
 AGENT_MCP_OAUTH = json.loads(_get_secret('AGENT_MCP_OAUTH_CONFIG', 'null'))
 AGENT_MCP_OAUTH_SERVICE_SECRET = _get_secret('AGENT_MCP_OAUTH_SERVICE_SECRET', '')
+AGENT_MCP_OAUTH_RESOURCE_SECRETS = json.loads(_get_secret('AGENT_MCP_OAUTH_RESOURCE_SECRETS', '{}'))
 
 
 CORS_ALLOW_CREDENTIALS = True
