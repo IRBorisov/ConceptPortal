@@ -31,6 +31,11 @@ class OAuthClientMetadataRateThrottle(EndpointRateThrottle):
     scope = 'oauth_client_metadata'
 
 
+class OAuthClientRegistrationRateThrottle(EndpointRateThrottle):
+    ''' Limit unauthenticated public OAuth client registrations. '''
+    scope = 'oauth_client_registration'
+
+
 class PasswordResetRateThrottle(EndpointRateThrottle):
     ''' Throttle password reset flows. '''
     scope = 'password_reset'
