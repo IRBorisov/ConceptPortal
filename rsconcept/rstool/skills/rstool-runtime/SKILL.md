@@ -24,7 +24,7 @@ description: >-
 - Синтез (встраивание) — `synthesize({ sourceSessionId, substitutions })`; имена источника перенумеровываются (`aliasMapping` в ответе).
 - Импорт / экспорт — `importData(payload, kind?)` (`auto` различает сессию и JSON Portal), `exportSession()`, `exportPortal({ kind: 'schema' })`.
 - HTTP RPC rstool использует диспетчер stdio и доступен без Node.js на стороне клиента. В разовом запросе передай экспорт в `state.session`. Сессию проекта через `state.sessionId` может открыть программный хост с настроенным доступом. [HTTP API rstool](REFERENCE.md#http-api-rstool)
-- Для Portal проверь каталог MCP и начни с `portal_preflight`. Маршрут чтения и запись по согласованной сводке описаны в [rs-portal](../rs-portal/SKILL.md). Для диагностики расхождений зафиксируй `contractVersion` из `ping`, `adapterVersion` из `portal_preflight` и хеши прочитанных инструкций.
+- Для подключения к удалённому MCP используй [вход через Portal](../rs-portal/SKILL.md#подключение-через-oauth). Проверь каталог MCP и доступ к цели через `portal_preflight`. Маршрут чтения и запись по согласованной сводке описаны в [rs-portal](../rs-portal/SKILL.md). Для диагностики расхождений зафиксируй `contractVersion` из `ping`, `adapterVersion` из `portal_preflight` и хеши прочитанных инструкций.
 - Stdio (`npx rstool-wrapper`) и MCP (`@rsconcept/rstool-mcp`, имена в `snake_case`): **плоские** `params` — поля метода и `sessionId` на одном уровне.
 - При прямом вызове библиотеки дожидайся каждой записи в одну сессию. `setModelValues` работает с копией; при пересекающейся правке отклоняет сохранение с `Session changed during model update`, сохраняя новую правку. Перечитай состояние и реши, нужен ли повтор. Stdio и MCP по умолчанию ставят вызовы в очередь.
 

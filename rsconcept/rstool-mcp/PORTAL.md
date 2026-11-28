@@ -67,7 +67,7 @@ Configured HTTP hosts expose `portal_create_schema`, `portal_create_model` and `
 
 Use `portal_search_library(query, location?)` before creation to find accessible IDs, including private items. It returns the complete ID list from Portal's context search. Inspect selected matches with `portal_get_details(kind, targetId)`; do not enumerate IDs. `kind` is `schema`, `model` or `oss`. Location is a virtual library path, for example `/U/Дипломы/DEMO001`, not a separate folder object. Supply the intended access policy explicitly.
 
-Creation requires a personal key with read and write scopes. The backend determines ownership, checks readable schema binding and location rights, applies quotas and records the mutation. Existing target-ID-scoped service grants do not authorize creation or general library search. No key or owner override is accepted by the MCP tools. Supply title, alias and description without leading or trailing whitespace: noncanonical metadata is rejected before POST because library creation trims these fields.
+Creation requires a user connection with read and write scopes. The backend determines ownership, checks readable schema binding and location rights, applies quotas and records the mutation. Existing target-ID-scoped service grants do not authorize creation or general library search. No key or owner override is accepted by the MCP tools. Supply title, alias and description without leading or trailing whitespace: noncanonical metadata is rejected before POST because library creation trims these fields.
 
 Choose a stable requestId and preserve the local receipts in creations/ inside the vault. Portal commits the receipt with the item. Recover the target ID with portal_get_creation_status after a lost reply. If replaying a creation, reuse the same requestId and arguments. Legacy uncertain receipts may require a library search.
 
@@ -138,6 +138,16 @@ If the source, target or credential changes, prepare and agree to a new summary.
 
 Portal signs users in, records their consent and issues a token for the registered MCP resource. The client connects to both MCP and Portal. The MCP server calls Portal's introspection endpoint to verify the token. Portal validates the resource against its own configuration. This path works with an MCP server on a network that Portal cannot reach.
 
+### Connect an OAuth client
+
+Add the workspace URL to a Streamable HTTP MCP client that supports OAuth with S256 PKCE and dynamic client registration. For the Concept deployment, an example is `https://mcp.acconcept.ru/mcp/work`. The client follows protected-resource discovery, registers directly with Portal and opens the Portal sign-in and consent page in the browser. OAuth credentials stay in the client and on the servers. After consent, use `portal_connection_status` to verify `authentication: oauth` and `connected: true`. Check the required operation on the target with `portal_preflight`.
+
+The initial connection requests `portal.read`. The Concept deployment currently grants read access. Writing requires an explicit `portal.write` request, a Portal policy that grants it and the user's permissions on the target. The access token expires after 30 minutes. Reauthorize through the MCP client when access expires or needs renewal. API-key connections and direct REST clients remain available where configured.
+
+Every client bearer has the exact MCP workspace URL as its audience. Use the same workspace URL to continue an existing task and different names for independently active tasks. `/mcp` and `/mcp/default` have distinct OAuth audiences and select the same stored workspace. Use matching accounts of the form `portal:<account ID>` in static credentials only when intentionally sharing the same workspace.
+
+The MCP host introspects the bearer and uses a separate Portal credential for data requests. Portal enforces the active account, grant, scopes and object permissions. With several registered project labels, clients that support additional authorization parameters can send `project=<id>`. Portal checks the account and requested scopes before reusing consent. Otherwise, the user chooses on the consent page. [MCP OAuth discovery and resource requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+
 ### Direct client registration
 
 Use `dynamic_registration.projects` in the protected JSON file referenced by `AGENT_MCP_OAUTH_CONFIG`. The Portal publishes its RFC 7591 `registration_endpoint`. A compatible public client supplies its callback URLs to that endpoint and uses the returned `client_id` for authorization code with S256 PKCE. Portal signs the registration and validates it locally throughout the login. Registration grants no user permissions before the user signs in and consents. Portal does not retrieve publisher URLs in this mode.
@@ -155,7 +165,7 @@ For the existing RSTool MCP service use the current `mcp_origin` and `AGENT_MCP_
 }
 ```
 
-The `clients` map supports software provisioned with a fixed public client ID. `dynamic_registration` takes precedence over CIMD if an earlier configuration contains both. Portal applies the configured scopes and active-account policy. Consent covers the specific resource and callback. Revocation of a dynamically registered client's access invalidates its resource token. [Dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591.html)
+The `clients` map supports software provisioned with a fixed public client ID. `dynamic_registration` takes precedence over CIMD if an earlier configuration contains both. Portal applies the configured scopes and active-account policy. Consent covers the specific resource and callback. Revoking access in `/api/agents/oauth/grants` invalidates the dynamically registered client's token for the selected resource. [Dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591.html)
 
 ### Other MCP servers
 
@@ -189,11 +199,7 @@ A client supporting CIMD with authorization code and public authentication needs
 
 Apply Portal migration `0008` before enabling CIMD. On the MCP host, run `rstool-mcp` 2.11.0 or later and point `RSTOOL_MCP_OAUTH_SERVICE_SECRET_FILE` to the same secret in a protected file. Route `/.well-known/oauth-protected-resource` and its `/mcp` variants to MCP. Route `/.well-known/oauth-authorization-server` to Portal. Once `cimd.projects` is configured, Portal advertises `client_id_metadata_document_supported: true`.
 
-Every client bearer has the exact MCP workspace URL as its audience. Separate sessions require distinct workspace names for the same account and project. `/mcp` and `/mcp/default` have distinct OAuth audiences and select the same stored workspace. The initial connection requests `portal.read`. Clients can explicitly request `portal.write` where their project policy grants it. After 30 minutes the client starts authorization again using the existing Portal browser session. Existing REST keys and project API-key bindings remain available.
-
-The MCP host introspects its bearer and receives a separate Portal-only credential. Portal enforces the current account, grant, scopes and object permissions on every protected operation. Revoke Portal access in /api/agents/oauth/grants. The MCP bearer remains valid for opening saved sessions until it expires. Removing project membership or deactivating the Portal account ends MCP authorization too. Use matching accounts of the form portal:<account ID> in static credentials only when intentionally sharing the same workspace.
-
-With several registered projects, a client that supports additional authorization parameters can send `project=<id>` to the Portal authorization endpoint. Portal checks membership and requested scopes, then reuses active consent for that project. Without the parameter the user chooses the project in Portal. [MCP OAuth discovery and resource requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+In the single-resource CIMD configuration, revoking Portal access in `/api/agents/oauth/grants` removes the delegated credential. The MCP bearer remains valid for opening saved sessions until it expires. Removing project membership or deactivating the Portal account ends MCP authorization.
 
 ## Explicit service identity
 
