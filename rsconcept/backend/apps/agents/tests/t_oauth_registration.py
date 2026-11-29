@@ -242,3 +242,15 @@ class TestPortalOAuthRegistration(TestCase):
         family.update(expires_at=timezone.now())
         prune_agent_logs(force=True)
         self.assertFalse(family.exists())
+
+    def test_cleanup_removes_expired_access_tokens_from_clients_without_refresh(self):
+        client_id = self.register_client(['authorization_code'])['client_id']
+        expired = self.issue_tokens(client_id, RESOURCE)
+        active = self.issue_tokens(client_id, OTHER_RESOURCE)
+        expired_grant = AgentMcpGrant.objects.filter(token_hash=hash_api_key(expired['access_token']))
+        expired_grant.update(expires_at=timezone.now())
+
+        prune_agent_logs(force=True)
+
+        self.assertFalse(expired_grant.exists())
+        self.assertTrue(AgentMcpGrant.objects.filter(token_hash=hash_api_key(active['access_token'])).exists())
