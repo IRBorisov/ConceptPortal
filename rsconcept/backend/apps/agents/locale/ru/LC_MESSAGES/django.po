@@ -1,0 +1,78 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "ConceptPortal MCP access"
+msgstr "Доступ MCP к ConceptPortal"
+
+msgid "Sign in"
+msgstr "Войти"
+
+msgid "Sign in with your Portal account to connect the MCP client."
+msgstr "Войдите в свой аккаунт ConceptPortal, чтобы подключить MCP-клиент."
+
+msgid "MCP connections"
+msgstr "Подключения MCP"
+
+msgid "Manage access granted from your Portal account."
+msgstr "Управляйте доступом, который вы предоставили из своего аккаунта."
+
+msgid "Revoke Portal access"
+msgstr "Отозвать доступ"
+
+msgid "No active MCP projects have access to Portal."
+msgstr "У MCP-подключений сейчас нет доступа к вашему аккаунту."
+
+msgid "Allow access to Portal?"
+msgstr "Разрешить доступ к ConceptPortal?"
+
+msgid "Application"
+msgstr "Приложение"
+
+msgid "Client identifier"
+msgstr "Идентификатор клиента"
+
+msgid "Callback host"
+msgstr "Адрес возврата в клиент"
+
+msgid "MCP server"
+msgstr "Сервер MCP"
+
+msgid "Portal account"
+msgstr "Аккаунт Portal"
+
+msgid "Read and write"
+msgstr "Чтение и запись"
+
+msgid "Read only"
+msgstr "Только чтение"
+
+msgid "Permission to read and edit library items available to your account."
+msgstr "Приложение сможет читать и изменять объекты библиотеки, доступные вам для этих действий."
+
+msgid "Permission to read library items available to your account."
+msgstr "Приложение сможет читать объекты библиотеки, доступные вашему аккаунту."
+
+msgid "Access profile"
+msgstr "Профиль доступа"
+
+msgid "No projects are available for these permissions."
+msgstr "Для запрошенных прав нет доступного профиля."
+
+msgid "Each access token is valid for up to 1 hour."
+msgstr "Токен доступа действует до 1 часа."
+
+msgid "Each access token is valid for up to 24 hours."
+msgstr "Токен доступа действует до 24 часов."
+
+msgid "This client can renew access automatically for up to 30 days."
+msgstr "Клиент может автоматически продлевать доступ в течение 30 дней."
+
+msgid "Allow access"
+msgstr "Разрешить доступ"
+
+msgid "Decline"
+msgstr "Отклонить"

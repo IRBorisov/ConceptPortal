@@ -362,9 +362,19 @@ export const topicSearchOverridesEn: Record<HelpTopicValue, HelpSearchOverride> 
       'Personal data processing policy. Confidentiality, data processing, user rights, and information storage rules.'
   },
   [HelpTopic.INFO_API]: {
-    keywords: ['programmatic interface', 'api', 'rest api', 'developer', 'integration', 'endpoints'],
+    keywords: [
+      'programmatic interface',
+      'api',
+      'rest api',
+      'developer',
+      'integration',
+      'endpoints',
+      'api key',
+      'mcp',
+      'oauth'
+    ],
     searchText:
-      'Portal programmatic interface. REST API, integrations, developer workflows, endpoints, and technical integration.'
+      'Developer access. REST API, creating and revoking API keys, connecting MCP through OAuth, read and write access, and token renewal.'
   },
   [HelpTopic.EXTEOR]: {
     keywords: ['exteor', 'windows', 'program', 'explication', 'desktop application'],

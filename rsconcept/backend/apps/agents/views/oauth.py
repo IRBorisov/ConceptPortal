@@ -1,4 +1,4 @@
-''' Portal-hosted OAuth authorization code flow for MCP clients. '''
+''' Portal-hosted OAuth authorization and token endpoints for MCP clients. '''
 import base64
 import hashlib
 import hmac
@@ -12,7 +12,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from django.contrib.auth import login
 from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -22,7 +22,6 @@ from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from rest_framework.request import Request
 
-from apps.users.models import User
 from shared.throttling import LoginRateThrottle, OAuthClientMetadataRateThrottle, OAuthClientRegistrationRateThrottle
 
 from ..models import AgentMcpGrant, hash_api_key
@@ -31,9 +30,8 @@ from ..services.mcp_oauth import (
     DYNAMIC_CLIENT_PREFIX, PROJECT_PATTERN, authenticate_resource, cimd_policy, configuration, dynamic_client_policy,
     grant_is_allowed, portal_token, project_scopes, resource_for, safe_url,
 )
-
-SCOPE_MAP = {'portal.read': 'read', 'portal.write': 'write'}
-TOKEN_LIFETIME = 1800
+from ..services.oauth_tokens import SCOPE_MAP, claim_code, exchange_refresh, lock_consent_owner, public_scope
+from ..services.retention import maybe_prune_agent_logs
 
 
 @dataclass(frozen=True)
@@ -41,6 +39,7 @@ class _OAuthClient:
     policy: dict
     uses_cimd: bool = False
     name: str = ''
+    can_refresh: bool = False
 
 
 def _config():
@@ -67,11 +66,6 @@ def _issue_code(user, project, authorization, response_params):
     return _redirect(authorization['redirect_uri'], code=code, **response_params)
 
 
-def _lock_consent_owner(user):
-    # Write first to serialize consent reuse with project revocation on SQLite as well.
-    User.objects.filter(pk=user.pk).update(last_login=F('last_login'))
-
-
 def _login(request):
     form = AuthenticationForm(request, data=request.POST if request.method == 'POST' else None)
     if request.method == 'POST':
@@ -85,7 +79,7 @@ def _login(request):
 
 def _reuse_consent(user, project, authorization, response_params, bind_to_resource):
     with transaction.atomic():
-        _lock_consent_owner(user)
+        lock_consent_owner(user.pk)
         previous = AgentMcpGrant.objects.filter(owner=user, client_id=authorization['client_id'], project_id=project,
                                                 client_metadata_digest=authorization['client_metadata_digest'],
                                                 expires_at__gt=timezone.now(), portal_revoked_at__isnull=True)
@@ -152,7 +146,7 @@ def _consent(request, client, authorization, response_params, bind_to_resource):
                       else authorization['client_id']),
         'client_name': client.name, 'client_metadata_digest': metadata_digest,
         'resource': authorization['resource'] if bind_to_resource else '',
-        'projects': projects, 'can_write': 'write' in scopes,
+        'projects': projects, 'can_write': 'write' in scopes, 'can_refresh': client.can_refresh,
     })
 
 
@@ -173,6 +167,7 @@ def authorization_metadata(_request):
     }
     if dynamic_client_policy(config):
         metadata['registration_endpoint'] = f'{issuer}/api/agents/oauth/register'
+        metadata['grant_types_supported'].append('refresh_token')
     if cimd_policy(config):
         metadata['client_id_metadata_document_supported'] = True
     return JsonResponse(metadata)
@@ -215,7 +210,7 @@ def _client_for_authorization(config, client_id, redirect_uri):
             return _error('invalid_client')
         if not oauth_registration.valid_redirect(redirect_uri) or not registration.accepts_redirect(redirect_uri):
             return _error('invalid_request')
-        return _OAuthClient(client, name=registration.name)
+        return _OAuthClient(client, name=registration.name, can_refresh=registration.can_refresh)
     client = cimd_policy(config)
     if not client:
         return _error('invalid_request')
@@ -263,17 +258,7 @@ def authorize(request):
                     'resources' in config or client_id.startswith(DYNAMIC_CLIENT_PREFIX))
 
 
-@never_cache
-@csrf_exempt
-@require_POST
-def token(request):
-    ''' Redeem one code from its registered client, redirect URI, resource and PKCE verifier. '''
-    config = _config()
-    data = request.POST
-    if any(len(data.getlist(key)) != 1 for key in data):
-        return _error('invalid_request')
-    if data.get('grant_type') != 'authorization_code':
-        return _error('unsupported_grant_type')
+def _exchange_code(config, data):
     verifier = data.get('code_verifier', '')
     code = data.get('code', '')
     client_id = data.get('client_id', '')
@@ -281,7 +266,7 @@ def token(request):
     if (not re.fullmatch(r'[A-Za-z0-9._~-]{43,128}', verifier) or not re.fullmatch(r'[A-Za-z0-9_-]{43}', code)
             or not client_id or len(client_id) > cimd.MAX_CLIENT_URI or '\0' in client_id
             or len(redirect_uri) > cimd.MAX_CLIENT_URI or '\0' in redirect_uri or not safe_url(redirect_uri)):
-        return _error('invalid_grant')
+        return 'invalid_grant'
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
     now = timezone.now()
     grant = AgentMcpGrant.objects.select_related('owner').filter(
@@ -290,15 +275,30 @@ def token(request):
     ).first()
     if (grant is None or not hmac.compare_digest(grant.challenge, challenge) or not grant_is_allowed(config, grant)
             or data.get('resource', grant.resource) != grant.resource):
-        return _error('invalid_grant')
-    access = 'rcm_' + secrets.token_urlsafe(32)
-    claimed = AgentMcpGrant.objects.filter(pk=grant.pk, token_hash__isnull=True, portal_revoked_at__isnull=True).update(
-        token_hash=hash_api_key(access), expires_at=now + timedelta(seconds=TOKEN_LIFETIME),
-    )
-    if not claimed:
-        return _error('invalid_grant')
-    return JsonResponse({'access_token': access, 'token_type': 'Bearer', 'expires_in': TOKEN_LIFETIME,
-                         'scope': ' '.join(key for key, scope in SCOPE_MAP.items() if scope in grant.scopes)})
+        return 'invalid_grant'
+    return claim_code(config, grant, now)
+
+
+@never_cache
+@csrf_exempt
+@require_POST
+def token(request):
+    ''' Redeem a verified code or a rotating refresh credential at Portal. '''
+    config = _config()
+    data = request.POST
+    if any(len(data.getlist(key)) != 1 for key in data):
+        return _error('invalid_request')
+    grant_type = data.get('grant_type')
+    if grant_type == 'authorization_code':
+        result = _exchange_code(config, data)
+    elif grant_type == 'refresh_token' and dynamic_client_policy(config):
+        result = exchange_refresh(config, data)
+    else:
+        return _error('unsupported_grant_type')
+    if isinstance(result, str):
+        return _error(result)
+    maybe_prune_agent_logs()
+    return JsonResponse(result)
 
 
 @never_cache
@@ -315,7 +315,7 @@ def introspect(request):
     bearer = request.POST.get('token', '')
     if not re.fullmatch(r'rcm_[A-Za-z0-9_-]{43}', bearer):
         return JsonResponse({'active': False})
-    grant = AgentMcpGrant.objects.select_related('owner').filter(
+    grant = AgentMcpGrant.objects.select_related('owner', 'refresh_token').filter(
         token_hash=hash_api_key(bearer), expires_at__gt=timezone.now(),
     ).first()
     if (grant is None or not resource.matches(grant.resource)
@@ -326,12 +326,15 @@ def introspect(request):
     result = {
         'active': True, 'iss': config['issuer'], 'aud': grant.resource, 'sub': f'portal:{grant.owner_id}',
         'exp': int(grant.expires_at.timestamp()), 'token_type': 'Bearer', 'client_id': grant.client_id,
-        'scope': ' '.join(key for key, scope in SCOPE_MAP.items() if scope in grant.scopes),
+        'scope': public_scope(grant.scopes),
     }
     if resource.portal_delegation:
         result.update(project_id=grant.project_id, scopes=grant.scopes, portal_account_id=grant.owner_id,
                       portal_username=grant.owner.username, grant_id=str(grant.pk),
                       portal_token=portal_token(grant) if grant.portal_revoked_at is None else None)
+        renewal = getattr(grant, 'refresh_token', None)
+        if renewal is not None:
+            result['delegation_generation'] = str(renewal.family)
     return JsonResponse(result)
 
 
@@ -339,13 +342,10 @@ def introspect(request):
 @csrf_protect
 @require_http_methods(['GET', 'POST'])
 def manage(request):
-    ''' Revoke Portal access while allowing the MCP token to reopen its saved sessions until expiry. '''
+    ''' Show and revoke access and renewal credentials for an MCP resource. '''
     config = _config()
     if not request.user.is_authenticated:
         return HttpResponse('Sign in to Portal to manage MCP access.', status=403)
-    grants = AgentMcpGrant.objects.filter(
-        owner=request.user, expires_at__gt=timezone.now(), portal_revoked_at__isnull=True,
-    )
     scoped = 'resources' in config or dynamic_client_policy(config) is not None
     if request.method == 'POST':
         project = request.POST.get('project', '')
@@ -354,7 +354,7 @@ def manage(request):
             return _error('invalid_request')
         # Also invalidate any outstanding code for this project that has not been exchanged yet.
         with transaction.atomic():
-            _lock_consent_owner(request.user)
+            lock_consent_owner(request.user.pk)
             pending = AgentMcpGrant.objects.filter(
                 owner=request.user, project_id=project, portal_revoked_at__isnull=True,
             )
@@ -364,6 +364,10 @@ def manage(request):
                 portal_revoked_at=timezone.now(),
             )
         return HttpResponseRedirect(reverse('agents-oauth-grants'))
+    now = timezone.now()
+    grants = AgentMcpGrant.objects.filter(owner=request.user, portal_revoked_at__isnull=True).filter(
+        Q(expires_at__gt=now) | Q(refresh_token__expires_at__gt=now, refresh_token__used_at__isnull=True),
+    )
     fields = ('project_id', 'resource') if scoped else ('project_id',)
     projects = grants.order_by(*fields).values(*fields).distinct()
     return render(request, 'agents/mcp_oauth.html', {'manage_projects': projects, 'management': True})

@@ -1,4 +1,4 @@
-''' Drop agent action logs that are older than the configured retention. '''
+''' Prune agent action logs and authorizations after their retention windows. '''
 from __future__ import annotations
 
 import logging
@@ -8,7 +8,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from ..models import AgentActionLog, AgentLogCleanup
+from ..models import AgentActionLog, AgentLogCleanup, AgentMcpGrant
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +27,7 @@ def prune_agent_logs(*, force: bool = False) -> int:
         )
     cutoff = now - timedelta(days=settings.AGENT_LOG_RETENTION_DAYS)
     deleted, _per_model = AgentActionLog.objects.filter(created_at__lt=cutoff).delete()
+    AgentMcpGrant.objects.filter(expires_at__lte=now, refresh_token__expires_at__lte=now).delete()
     return deleted
 
 

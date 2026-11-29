@@ -1,6 +1,10 @@
 import { isProjectId } from './http-auth';
 import { isPortalKeyScope, type PortalCredential } from './portal-vault';
 
+const READ_LIFETIME_SECONDS = 24 * 60 * 60;
+const WRITE_LIFETIME_SECONDS = 60 * 60;
+const ISSUER_CLOCK_TOLERANCE_SECONDS = 30;
+
 export interface McpOAuthIdentity {
   subject: string;
   projectId: string;
@@ -45,14 +49,18 @@ export function createPortalMcpOAuth(issuer: string, mcpOrigin: string, hostSecr
         parts.push(next.value);
       }
       const row = JSON.parse(Buffer.concat(parts).toString('utf8'));
+      const generation = row?.delegation_generation ?? row?.grant_id;
       if (row?.active !== true || row.iss !== issuer || row.aud !== audience || !isProjectId(row.project_id) ||
           !Number.isSafeInteger(row.portal_account_id) || row.portal_account_id <= 0 || row.sub !== `portal:${row.portal_account_id}` ||
-          !Number.isSafeInteger(row.exp) || row.exp <= Date.now() / 1000 || row.exp > Date.now() / 1000 + 3600 ||
-          typeof row.grant_id !== 'string' || !/^[0-9a-f-]{36}$/.test(row.grant_id) || typeof row.portal_username !== 'string' ||
+          !Number.isSafeInteger(row.exp) ||
+          typeof generation !== 'string' || !/^[0-9a-f-]{36}$/.test(generation) || typeof row.portal_username !== 'string' ||
           !Array.isArray(row.scopes) || !row.scopes.includes('read') || !row.scopes.every(isPortalKeyScope) ||
           (row.portal_token !== null && (typeof row.portal_token !== 'string' || !/^rcd_[a-f0-9]{32}_[a-f0-9]{64}$/.test(row.portal_token)))) return null;
+      const now = Date.now() / 1000;
+      const maxLifetime = row.scopes.includes('write') ? WRITE_LIFETIME_SECONDS : READ_LIFETIME_SECONDS;
+      if (row.exp <= now || row.exp > now + maxLifetime + ISSUER_CLOCK_TOLERANCE_SECONDS) return null;
       return { subject: row.sub, projectId: row.project_id, delegation: row.portal_token === null ? null : {
-        token: row.portal_token, generation: row.grant_id, account: { id: row.portal_account_id, username: row.portal_username },
+        token: row.portal_token, generation, account: { id: row.portal_account_id, username: row.portal_username },
         keyPolicy: { scopes: row.scopes, expiresAt: new Date(row.exp * 1000).toISOString() },
       } };
     } catch { return null; }
