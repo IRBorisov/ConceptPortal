@@ -169,7 +169,9 @@ For the existing RSTool MCP service use the current `mcp_origin` and `AGENT_MCP_
 
 Upgrade the RSTool MCP host to 2.12.0 first so it accepts 24-hour read-only tokens. Apply Portal migration `0009_mcp_oauth_refresh` before starting the new backend. The example allows all active Portal accounts to request write access. Use `["read"]` for a read-only profile or a numeric account list for a restricted write profile. Update `AGENT_MCP_OAUTH_CONFIG` and recreate the backend to load the policy.
 
-The `clients` map supports software provisioned with a fixed public client ID. `dynamic_registration` takes precedence over CIMD if an earlier configuration contains both. Portal applies the configured scopes and active-account policy. Consent covers the specific resource and callback. Revoking access in `/api/agents/oauth/grants` invalidates access and refresh tokens for the selected resource and profile. The periodic agent cleanup retains used refresh-token digests through the family deadline so Portal can detect replay. [Dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591.html)
+The `clients` map supports software provisioned with a fixed public client ID. `dynamic_registration` takes precedence over CIMD if an earlier configuration contains both. Portal applies the configured scopes and active-account policy. Consent covers the specific resource and callback. [Dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591.html)
+
+For dynamically registered clients, revoking access in `/api/agents/oauth/grants` invalidates access and refresh tokens for the selected resource and profile. For fixed public clients with Portal delegation, revocation ends delegation immediately and the MCP bearer can open saved sessions until it expires. The periodic agent cleanup retains used refresh-token digests through the family deadline so Portal can detect replay.
 
 ### Other MCP servers
 

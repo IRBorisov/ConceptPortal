@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from ..models import AgentActionLog, AgentLogCleanup, AgentMcpGrant
@@ -27,7 +28,9 @@ def prune_agent_logs(*, force: bool = False) -> int:
         )
     cutoff = now - timedelta(days=settings.AGENT_LOG_RETENTION_DAYS)
     deleted, _per_model = AgentActionLog.objects.filter(created_at__lt=cutoff).delete()
-    AgentMcpGrant.objects.filter(expires_at__lte=now, refresh_token__expires_at__lte=now).delete()
+    AgentMcpGrant.objects.filter(expires_at__lte=now).filter(
+        Q(refresh_token__isnull=True) | Q(refresh_token__expires_at__lte=now),
+    ).delete()
     return deleted
 
 
