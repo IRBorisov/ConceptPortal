@@ -173,18 +173,119 @@ The `clients` map supports software provisioned with a fixed public client ID. `
 
 For dynamically registered clients, revoking access in `/api/agents/oauth/grants` invalidates access and refresh tokens for the selected resource and profile. For fixed public clients with Portal delegation, revocation ends delegation immediately and the MCP bearer can open saved sessions until it expires. The periodic agent cleanup retains used refresh-token digests through the family deadline so Portal can detect replay.
 
+### Enable write access for an existing profile
+
+On Portal, edit the protected registration JSON named by `AGENT_MCP_OAUTH_CONFIG`. In the [Portal Compose deployment](#apply-and-verify-on-portal), use `sudoedit "$HOME/.config/concept-portal/oauth/registration.json"` as the deployment user. Under `dynamic_registration.projects.<profile>`, set `"scopes": ["read", "write"]` and keep the intended `users` policy. The profile label for the Concept deployment is `rstool`. With `"users": "*"`, every active Portal account can request the configured scopes. A list of numeric Portal account IDs limits who can choose that profile.
+
+[Apply and verify the change](#apply-and-verify-on-portal), then start a new OAuth authorization from the MCP client with `scope=portal.read portal.write`. Check the consent page for **Read and write**. A refresh exchange uses the scopes already granted to that client. Use `portal_connection_status` to inspect the granted scopes and `portal_preflight` with `operation: write` and `audience: protected` to check a specific object. The preflight reads access metadata. The user's Portal permissions on the object govern the result.
+
 ### Other MCP servers
 
-For an explicit resource registry, replace `mcp_origin` with a `resources` map. Each entry has its own named secret. Store the map of names to secrets in the protected JSON file referenced by `AGENT_MCP_OAUTH_RESOURCE_SECRETS`.
+Register each trusted MCP server once by its HTTPS audience URL and its own introspection secret. With direct client registration enabled, compatible clients register with Portal and users sign in with their existing accounts. The client must reach both the MCP URL and Portal, and the MCP host must reach Portal's introspection endpoint.
+
+#### Register the resource URL
+
+In the registration JSON, replace the single-host `mcp_origin` with `resources`. Keep the issuer, client registrations and `dynamic_registration` policy. To preserve RSTool workspaces and Portal access during the switch, give the `rstool` entry its existing base URL with `/mcp`, `workspaces: true` and `portal_delegation: true`.
 
 ```json
-"resources": {
-  "rstool": { "url": "https://mcp.example.ru/mcp", "workspaces": true, "portal_delegation": true },
-  "reports": { "url": "https://reports.example/tools" }
+{
+  "issuer": "https://api.portal.acconcept.ru",
+  "clients": {},
+  "dynamic_registration": {
+    "projects": { "rstool": { "users": "*", "scopes": ["read", "write"] } }
+  },
+  "resources": {
+    "rstool": { "url": "https://mcp.acconcept.ru/mcp", "workspaces": true, "portal_delegation": true },
+    "reports": { "url": "https://reports.example.ru/tools", "portal_delegation": false }
+  }
 }
 ```
 
-Each MCP server advertises its URL and Portal as its authorization server in protected-resource metadata. Send the received client token as form field `token` to Portal's RFC 7662 `introspection_endpoint`, using HTTP Basic authentication with the resource name and secret. Require `active: true` and verify `iss` and `aud` before using `sub` and `scope`. The optional `resource` request field can narrow the check to one audience. RSTool MCP can continue using its resource secret as a bearer credential and sending the workspace URL. A resource receives Portal API delegation only when the operator sets `portal_delegation: true` for it. [Token introspection](https://www.rfc-editor.org/rfc/rfc7662.html)
+Each URL is an exact audience. Enable `workspaces` to allow one named path segment after the registered URL. In that case, omit the trailing slash. Use distinct, non-overlapping audiences. The `dynamic_registration.projects` policies apply across the registered resources. Set `portal_delegation: true` only for a server trusted to call the Portal data API on behalf of users.
+
+#### Mount the resource secrets
+
+Put a JSON map of resource IDs to secrets in a protected file referenced by `AGENT_MCP_OAUTH_RESOURCE_SECRETS`. Use distinct randomly generated secrets with 32 to 512 non-whitespace characters. When migrating an existing RSTool host, put its current service secret under `rstool` so its host configuration continues to work. For the Concept deployment, the following command creates the map from its existing secret file and generates a separate 32-byte random secret for `reports`. It uses the existing file's owner, group and mode. Extend an existing map through your secret manager.
+
+```bash
+oauth_dir="$HOME/.config/concept-portal/oauth"
+sudo python3 - "$oauth_dir" <<'PY'
+import json
+import os
+import secrets
+import stat
+import sys
+from pathlib import Path
+
+directory = Path(sys.argv[1])
+source = directory / 'service-secret'
+permissions = source.stat()
+current = source.read_text(encoding='utf-8').strip()
+if not 32 <= len(current) <= 512 or any(char.isspace() for char in current):
+    raise SystemExit('The existing RSTool secret is invalid for the resource registry')
+target = directory / 'resource-secrets.json'
+fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, 'w', encoding='utf-8') as output:
+    json.dump({'rstool': current, 'reports': secrets.token_hex(32)}, output)
+    output.write('\n')
+    os.fchown(output.fileno(), permissions.st_uid, permissions.st_gid)
+    os.fchmod(output.fileno(), stat.S_IMODE(permissions.st_mode))
+PY
+```
+
+Give the new MCP service only its own secret through the deployment's secret manager. Add the file to the existing `compose.oauth.yml` overlay by extending the `backend.environment` map, the `backend.secrets` list and the top-level `secrets` map. Use a path readable by the backend container at runtime.
+
+```yaml
+services:
+  backend:
+    environment:
+      AGENT_MCP_OAUTH_RESOURCE_SECRETS: /run/secrets/mcp_oauth_resource_secrets
+    secrets:
+      - mcp_oauth_resource_secrets
+
+secrets:
+  mcp_oauth_resource_secrets:
+    file: /home/prod/.config/concept-portal/oauth/resource-secrets.json
+```
+
+#### Point the MCP server to Portal
+
+At `https://reports.example.ru/.well-known/oauth-protected-resource/tools`, publish protected-resource metadata like the following. Return the metadata URL in `WWW-Authenticate: Bearer resource_metadata="https://reports.example.ru/.well-known/oauth-protected-resource/tools", scope="portal.read"` with the unauthenticated `401` response.
+
+```json
+{
+  "resource": "https://reports.example.ru/tools",
+  "authorization_servers": ["https://api.portal.acconcept.ru"],
+  "scopes_supported": ["portal.read"],
+  "bearer_methods_supported": ["header"]
+}
+```
+
+The MCP server sends the received bearer as form field `token` to Portal's `introspection_endpoint` using HTTP Basic authentication with the resource ID and secret. Include `resource` with the exact audience in the request. Require `active: true`, the expected `iss` and `aud`, a valid `exp`, and the scope for the operation before using `sub`. RSTool MCP can continue using its resource secret as a bearer credential for introspection. MCP hosts with `portal_delegation: true` use the returned `portal_token` for Portal data requests. [Token introspection](https://www.rfc-editor.org/rfc/rfc7662.html)
+
+### Apply and verify on Portal
+
+For the Docker Compose deployment under `~/portal`, back up the current registration JSON and Compose overlay before editing. Recreate the backend so it reloads the mounted files. Reload nginx so it resolves the recreated backend container. The backend restart can briefly interrupt Portal requests.
+
+```bash
+(
+set -euo pipefail
+cd "$HOME/portal"
+oauth_dir="$HOME/.config/concept-portal/oauth"
+oauth_compose="${PORTAL_OAUTH_COMPOSE_FILE:-$oauth_dir/compose.oauth.yml}"
+sudo python3 -m json.tool "$oauth_dir/registration.json" > /dev/null
+compose=(docker compose -f docker-compose-prod.yml -f "$oauth_compose")
+"${compose[@]}" config --quiet
+"${compose[@]}" up -d --no-deps --force-recreate backend
+"${compose[@]}" exec -T nginx nginx -s reload
+curl --http1.1 -fsS --retry 10 --retry-delay 1 \
+  https://api.portal.acconcept.ru/.well-known/oauth-authorization-server
+"${compose[@]}" exec -T backend python manage.py shell -c \
+  'from apps.agents.services.mcp_oauth import configuration, registered_resources; config = configuration(); assert config is not None; print("MCP resources:", [resource.identifier for resource in registered_resources(config)])'
+)
+```
+
+Check for `registration_endpoint` in the Portal metadata and the expected resource names in the last line. From the new MCP URL, complete sign-in and verify that a token for the exact audience works. Confirm that a token issued for another resource is rejected. If discovery returns `404`, check the resource URLs and secret map together. If the browser returns `access_denied` when the client requests `portal.write`, check the chosen profile's `scopes` and `users`. To roll back, restore the backed-up registration JSON and Compose overlay and rerun the same block.
 
 ### Client metadata discovery
 
