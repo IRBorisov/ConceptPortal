@@ -17,6 +17,7 @@ import django  # noqa: E402
 
 django.setup()
 
+from django.conf import settings  # noqa: E402
 from django.core.management import call_command  # noqa: E402
 from django.core.wsgi import get_wsgi_application  # noqa: E402
 
@@ -36,14 +37,33 @@ call_command('migrate', verbosity=0, interactive=False)
 owner = User.objects.create_user(username='Eval public')
 public = RSForm.create(title='Public metadata', alias='PUBLIC', owner=owner, location='/S', access_policy='public')
 accounts = {}
+mcp_origin = sys.argv[2] if len(sys.argv) > 2 else None
 for mode in ('baseline', 'candidate'):
     user = User.objects.create_user(username=f'Eval {mode}')
     schema = RSForm.create(title='Source fixture', alias='SOURCE', owner=user, location='/U/Eval', access_policy='private')
     schema.insert_last('X1')
     _, token = ApiKey.create_for_user(user, 'Synthetic evaluation key')
     accounts[mode] = {'account': user.pk, 'schema': schema.model.pk, 'token': token}
+    if mcp_origin:
+        password = token_hex(24)
+        user.set_password(password)
+        user.save(update_fields=['password'])
+        accounts[mode].update(username=user.username, password=password)
 
 with make_server('127.0.0.1', 0, get_wsgi_application(), handler_class=FixtureHandler) as server:
-    print('RSTOOL_EVAL_FIXTURE ' + json.dumps({'port': server.server_port, 'public': public.model.pk,
-                                              'accounts': accounts}), flush=True)
+    fixture = {'port': server.server_port, 'public': public.model.pk, 'accounts': accounts}
+    if mcp_origin:
+        issuer = f'http://127.0.0.1:{server.server_port}'
+        settings.AGENT_MCP_OAUTH_SERVICE_SECRET = token_hex(32)
+        settings.AGENT_MCP_OAUTH = {
+            'issuer': issuer,
+            'mcp_origin': mcp_origin,
+            'clients': {},
+            'dynamic_registration': {'projects': {
+                'research': {'users': '*', 'scopes': ['read']},
+                'other': {'users': [accounts['candidate']['account']], 'scopes': ['read', 'write']},
+            }},
+        }
+        fixture['oauth'] = {'issuer': issuer, 'serviceSecret': settings.AGENT_MCP_OAUTH_SERVICE_SECRET}
+    print('RSTOOL_EVAL_FIXTURE ' + json.dumps(fixture), flush=True)
     server.serve_forever()

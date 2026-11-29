@@ -142,7 +142,9 @@ Portal signs users in, records their consent and issues a token for the register
 
 Add the workspace URL to a Streamable HTTP MCP client that supports OAuth with S256 PKCE and dynamic client registration. For the Concept deployment, an example is `https://mcp.acconcept.ru/mcp/work`. The client follows protected-resource discovery, registers directly with Portal and opens the Portal sign-in and consent page in the browser. OAuth credentials stay in the client and on the servers. After consent, use `portal_connection_status` to verify `authentication: oauth` and `connected: true`. Check the required operation on the target with `portal_preflight`.
 
-The initial connection requests `portal.read`. The Concept deployment currently grants read access. Writing requires an explicit `portal.write` request, a Portal policy that grants it and the user's permissions on the target. The access token expires after 30 minutes. Reauthorize through the MCP client when access expires or needs renewal. API-key connections and direct REST clients remain available where configured.
+The default MCP challenge requests `portal.read`. To enable writing, grant `read` and `write` in the Portal registration policy. The client explicitly requests `scope=portal.read portal.write`, and Portal checks consent and the user's permissions on the target. A read-only access token lasts up to 24 hours. A token that can write lasts up to one hour.
+
+Public clients that include `refresh_token` alongside `authorization_code` in their dynamic registration can refresh access without reopening the browser for up to 30 days per token family. The client sends the refresh token to Portal's token endpoint and replaces it after every successful exchange. Portal stores its digest and checks the client, resource, and current account and policy. Replay revokes the token family. Existing authorizations and registrations can continue until expiry. To opt in, register with both grant types and authorize once. API-key connections and direct REST clients remain available where configured. [OAuth refresh-token guidance](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14)
 
 Every client bearer has the exact MCP workspace URL as its audience. Use the same workspace URL to continue an existing task and different names for independently active tasks. `/mcp` and `/mcp/default` have distinct OAuth audiences and select the same stored workspace. Use matching accounts of the form `portal:<account ID>` in static credentials only when intentionally sharing the same workspace.
 
@@ -160,12 +162,14 @@ For the existing RSTool MCP service use the current `mcp_origin` and `AGENT_MCP_
   "mcp_origin": "https://mcp.example.ru",
   "clients": {},
   "dynamic_registration": {
-    "projects": { "rstool": { "users": "*", "scopes": ["read"] } }
+    "projects": { "rstool": { "users": "*", "scopes": ["read", "write"] } }
   }
 }
 ```
 
-The `clients` map supports software provisioned with a fixed public client ID. `dynamic_registration` takes precedence over CIMD if an earlier configuration contains both. Portal applies the configured scopes and active-account policy. Consent covers the specific resource and callback. Revoking access in `/api/agents/oauth/grants` invalidates the dynamically registered client's token for the selected resource. [Dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591.html)
+Upgrade the RSTool MCP host to 2.12.0 first so it accepts 24-hour read-only tokens. Apply Portal migration `0009_mcp_oauth_refresh` before starting the new backend. The example allows all active Portal accounts to request write access. Use `["read"]` for a read-only profile or a numeric account list for a restricted write profile. Update `AGENT_MCP_OAUTH_CONFIG` and recreate the backend to load the policy.
+
+The `clients` map supports software provisioned with a fixed public client ID. `dynamic_registration` takes precedence over CIMD if an earlier configuration contains both. Portal applies the configured scopes and active-account policy. Consent covers the specific resource and callback. Revoking access in `/api/agents/oauth/grants` invalidates access and refresh tokens for the selected resource and profile. The periodic agent cleanup retains used refresh-token digests through the family deadline so Portal can detect replay. [Dynamic client registration](https://www.rfc-editor.org/rfc/rfc7591.html)
 
 ### Other MCP servers
 

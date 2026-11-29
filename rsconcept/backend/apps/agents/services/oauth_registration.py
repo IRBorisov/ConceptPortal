@@ -27,6 +27,7 @@ class RegisteredClient:
 
     name: str
     redirects: list[str]
+    can_refresh: bool = False
 
     def accepts_redirect(self, uri: str) -> bool:
         ''' Match web redirects exactly and only ignore native loopback port changes. '''
@@ -34,12 +35,14 @@ class RegisteredClient:
 
     def issue(self):
         ''' Return the supported fields for a public authorization-code client. '''
-        signed = _signer().sign_object([self.name, self.redirects])
+        metadata = [self.name, self.redirects, True] if self.can_refresh else [self.name, self.redirects]
+        signed = _signer().sign_object(metadata)
         client_id = DYNAMIC_CLIENT_PREFIX + signed
         if len(client_id) > MAX_CLIENT_ID:
             raise InvalidRegistration('invalid_client_metadata')
+        grant_types = ['authorization_code', 'refresh_token'] if self.can_refresh else ['authorization_code']
         return {'client_id': client_id, 'client_name': self.name, 'redirect_uris': self.redirects,
-                'grant_types': ['authorization_code'], 'response_types': ['code'], 'token_endpoint_auth_method': 'none'}
+                'grant_types': grant_types, 'response_types': ['code'], 'token_endpoint_auth_method': 'none'}
 
 
 def _signer():
@@ -70,7 +73,8 @@ def register_client(metadata):
             or not _supports(metadata, 'response_types', 'code') or not isinstance(name, str)
             or not name.strip() or len(name) > 128 or not name.isprintable()):
         raise InvalidRegistration('invalid_client_metadata')
-    return RegisteredClient(name.strip(), sorted(set(redirects))).issue()
+    can_refresh = 'refresh_token' in metadata.get('grant_types', [])
+    return RegisteredClient(name.strip(), sorted(set(redirects)), can_refresh).issue()
 
 
 def read_registration(client_id: str) -> RegisteredClient | None:
@@ -78,7 +82,7 @@ def read_registration(client_id: str) -> RegisteredClient | None:
     if not client_id.startswith(DYNAMIC_CLIENT_PREFIX) or len(client_id) > MAX_CLIENT_ID:
         return None
     try:
-        name, redirects = _signer().unsign_object(client_id[len(DYNAMIC_CLIENT_PREFIX):])
-    except BadSignature:
+        name, redirects, *features = _signer().unsign_object(client_id[len(DYNAMIC_CLIENT_PREFIX):])
+    except (BadSignature, ValueError):
         return None
-    return RegisteredClient(name, redirects)
+    return RegisteredClient(name, redirects, features == [True])

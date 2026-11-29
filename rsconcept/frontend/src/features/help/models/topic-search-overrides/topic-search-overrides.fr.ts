@@ -405,9 +405,20 @@ export const topicSearchOverridesFr: Record<HelpTopicValue, HelpSearchOverride> 
       'Politique de traitement des données personnelles. Confidentialité, traitement des données, droits des utilisateurs et règles de conservation.'
   },
   [HelpTopic.INFO_API]: {
-    keywords: ['interface programmatique', 'api', 'rest api', 'développeur', 'intégration', 'points de terminaison'],
+    keywords: [
+      'interface programmatique',
+      'api',
+      'rest api',
+      'api rest',
+      'développeur',
+      'intégration',
+      'points de terminaison',
+      'clé api',
+      'mcp',
+      'oauth'
+    ],
     searchText:
-      'Interface programmatique du Portail. API REST, intégrations, usage développeur, points de terminaison et intégration technique.'
+      'Accès pour les développeurs. API REST, création et révocation de clés API, connexion MCP par OAuth, lecture, écriture et renouvellement des jetons.'
   },
   [HelpTopic.EXTEOR]: {
     keywords: ['exteor', 'windows', 'programme', 'explication', 'application bureau'],

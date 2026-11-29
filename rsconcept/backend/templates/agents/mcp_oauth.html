@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n static %}
 {% get_current_language as LANGUAGE_CODE %}
 <!doctype html>
 <html lang="{{ LANGUAGE_CODE|default:'en' }}">
@@ -7,48 +7,108 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>{% translate 'ConceptPortal MCP access' %}</title>
+  <link rel="stylesheet" href="{% static 'agents/oauth/oauth.css' %}" referrerpolicy="no-referrer">
 </head>
 <body>
-  <main>
-    <h1>{% translate 'ConceptPortal MCP access' %}</h1>
+  <main class="oauth-card" aria-labelledby="oauth-title">
+    <picture class="oauth-brand">
+      <source media="(prefers-color-scheme: dark)" srcset="{% static 'agents/oauth/logo_full_dark.svg' %}">
+      <img src="{% static 'agents/oauth/logo_full.svg' %}" alt="ConceptPortal" referrerpolicy="no-referrer">
+    </picture>
     {% if login_form %}
-      <form method="post">
+      <h1 id="oauth-title">{% translate 'Sign in' %}</h1>
+      <p class="oauth-intro">{% translate 'Sign in with your Portal account to connect the MCP client.' %}</p>
+      <form class="oauth-form" method="post">
         {% csrf_token %}
-        {{ login_form.as_p }}
-        <button type="submit">{% translate 'Sign in' %}</button>
+        {% if login_form.non_field_errors %}
+          <div class="oauth-form-error" role="alert">{{ login_form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in login_form %}
+          <div class="oauth-field">{{ field.as_field_group }}</div>
+        {% endfor %}
+        <button class="oauth-button oauth-primary" type="submit">{% translate 'Sign in' %}</button>
       </form>
     {% elif management %}
-      {% for project in manage_projects %}
-        <form method="post">
-          {% csrf_token %}
-          <input type="hidden" name="project" value="{{ project.project_id }}">
-          {% if project.resource %}<input type="hidden" name="resource" value="{{ project.resource }}">{% endif %}
-          <p>{{ project.project_id }}{% if project.resource %} · {{ project.resource }}{% endif %}</p>
-          <button type="submit">{% translate 'Revoke Portal access' %}</button>
-        </form>
-      {% empty %}
-        <p>{% translate 'No active MCP projects have access to Portal.' %}</p>
-      {% endfor %}
+      <h1 id="oauth-title">{% translate 'MCP connections' %}</h1>
+      <p class="oauth-intro">{% translate 'Manage access granted from your Portal account.' %}</p>
+      {% if manage_projects %}
+        <ul class="oauth-grants">
+          {% for project in manage_projects %}
+            <li>
+              <form class="oauth-grant" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="project" value="{{ project.project_id }}">
+                {% if project.resource %}<input type="hidden" name="resource" value="{{ project.resource }}">{% endif %}
+                <div>
+                  <h2 id="grant-{{ forloop.counter }}">{{ project.project_id }}</h2>
+                  {% if project.resource %}<p class="oauth-detail" id="grant-resource-{{ forloop.counter }}">{{ project.resource }}</p>{% endif %}
+                </div>
+                <button class="oauth-button oauth-danger" type="submit"
+                        aria-describedby="grant-{{ forloop.counter }}{% if project.resource %} grant-resource-{{ forloop.counter }}{% endif %}">
+                  {% translate 'Revoke Portal access' %}
+                </button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="oauth-notice">{% translate 'No active MCP projects have access to Portal.' %}</p>
+      {% endif %}
     {% else %}
-      <p>{{ user.username }} ·
-        {% if client_name %}{{ client_name }} ({{ client_id }}){% else %}{{ client_id }}{% endif %}
-      </p>
-      {% if resource %}<p>{{ resource }}</p>{% endif %}
-      <p>{% if can_write %}{% translate 'Permission to read and edit library items available to your account.' %}
-         {% else %}{% translate 'Permission to read library items available to your account.' %}{% endif %}</p>
-      <form method="post">
+      <h1 id="oauth-title">{% translate 'Allow access to Portal?' %}</h1>
+      <dl class="oauth-request">
+        <div>
+          <dt>{% translate 'Application' %}</dt>
+          <dd>
+            {% if client_name %}
+              {{ client_name }}
+              <span class="oauth-detail">
+                {% if client_metadata_digest %}{% translate 'Client identifier' %}{% else %}{% translate 'Callback host' %}{% endif %}
+                · {{ client_id }}
+              </span>
+            {% else %}{{ client_id }}{% endif %}
+          </dd>
+        </div>
+        {% if resource %}
+          <div><dt>{% translate 'MCP server' %}</dt><dd>{{ resource }}</dd></div>
+        {% endif %}
+        <div><dt>{% translate 'Portal account' %}</dt><dd>{{ user.username }}</dd></div>
+      </dl>
+      <section class="oauth-notice" aria-labelledby="oauth-permission">
+        <h2 id="oauth-permission">{% if can_write %}{% translate 'Read and write' %}{% else %}{% translate 'Read only' %}{% endif %}</h2>
+        <p>{% if can_write %}{% translate 'Permission to read and edit library items available to your account.' %}
+           {% else %}{% translate 'Permission to read library items available to your account.' %}{% endif %}</p>
+        <p class="oauth-detail">
+          {% if can_write %}{% translate 'Each access token is valid for up to 1 hour.' %}
+          {% else %}{% translate 'Each access token is valid for up to 24 hours.' %}{% endif %}
+          {% if can_refresh %}{% translate 'This client can renew access automatically for up to 30 days.' %}{% endif %}
+        </p>
+      </section>
+      <form class="oauth-form" method="post">
         {% csrf_token %}
         {% if client_metadata_digest %}
           <input type="hidden" name="client_metadata_digest" value="{{ client_metadata_digest }}">
         {% endif %}
-        {% if projects %}
-          <label for="project">{% translate 'Project' %}</label>
-          <select id="project" name="project">{% for project in projects %}<option>{{ project }}</option>{% endfor %}</select>
-          <button type="submit" name="decision" value="allow">{% translate 'Allow access for 30 minutes' %}</button>
+        {% if projects|length == 1 %}
+          <input type="hidden" name="project" value="{{ projects.0 }}">
+        {% elif projects %}
+          <div class="oauth-field">
+            <label for="project">{% translate 'Access profile' %}</label>
+            <select id="project" name="project">
+              {% for project in projects %}<option value="{{ project }}">{{ project }}</option>{% endfor %}
+            </select>
+          </div>
         {% else %}
-          <p>{% translate 'No projects are available for these permissions.' %}</p>
+          <p class="oauth-form-error">{% translate 'No projects are available for these permissions.' %}</p>
         {% endif %}
-        <button type="submit" name="decision" value="deny">{% translate 'Decline' %}</button>
+        <div class="oauth-actions">
+          {% if projects %}
+            <button class="oauth-button oauth-primary" type="submit" name="decision" value="allow">
+              {% translate 'Allow access' %}
+            </button>
+          {% endif %}
+          <button class="oauth-button" type="submit" name="decision" value="deny">{% translate 'Decline' %}</button>
+        </div>
       </form>
     {% endif %}
   </main>
