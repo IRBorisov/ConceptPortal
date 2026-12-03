@@ -59,7 +59,6 @@ export const txLibraryEn: Record<string, string> = {
   'tx.lib.location.validate.hint':
     'Letters, digits, underscore, space and "!" allowed. A path segment cannot start or end with a space. Total length (including root) must not exceed {maxLen}',
   'tx.lib.location.open': 'Open in library',
-  'tx.lib.location.clear': 'Clear folder filter',
   'tx.lib.location.user': '/U : personal',
   'tx.lib.location.user.short': 'Personal',
   'tx.lib.location.user.hint': 'User’s private schemas',

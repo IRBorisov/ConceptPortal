@@ -62,7 +62,6 @@ interface LibrarySearchStore {
   setFilterUser: (value: number | null) => void;
 
   resetFilter: () => void;
-  clearLocation: () => void;
 }
 
 export const useLibrarySearchStore = create<LibrarySearchStore>()(
@@ -100,12 +99,12 @@ export const useLibrarySearchStore = create<LibrarySearchStore>()(
         set(() => ({
           query: '',
           path: '',
+          location: '',
           selectorFilter: 'all',
           filterUser: null,
           searchMode: 'metadata',
           contextFields: { ...DEFAULT_LIBRARY_CONTEXT_SEARCH_FIELDS }
-        })),
-      clearLocation: () => set({ location: '' })
+        }))
     }),
     {
       version: 4,
@@ -145,6 +144,7 @@ export const useLibrarySearchStore = create<LibrarySearchStore>()(
 /** Utility function that indicates if custom filter is set. */
 export function useHasCustomFilter(): boolean {
   const path = useLibrarySearchStore(state => state.path);
+  const location = useLibrarySearchStore(state => state.location);
   const query = useLibrarySearchStore(state => state.query);
   const selectorFilter = useLibrarySearchStore(state => state.selectorFilter);
   const filterUser = useLibrarySearchStore(state => state.filterUser);
@@ -152,17 +152,13 @@ export function useHasCustomFilter(): boolean {
   const contextFields = useLibrarySearchStore(state => state.contextFields);
   return (
     !!path ||
+    !!location ||
     !!query ||
     selectorFilter !== 'all' ||
     filterUser !== null ||
     searchMode !== 'metadata' ||
     !isDefaultContextSearchFields(contextFields)
   );
-}
-
-/** Utility function that indicates if a folder location filter is set. */
-export function useHasLocationFilter(): boolean {
-  return !!useLibrarySearchStore(state => state.location);
 }
 
 /** Utility function that returns the current library filter. */

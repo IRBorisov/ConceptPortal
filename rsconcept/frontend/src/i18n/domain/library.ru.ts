@@ -61,7 +61,6 @@ export const txLibraryRu: Record<string, string> = {
   'tx.lib.location.validate.hint':
     'Допустимы буквы, цифры, подчерк, пробел и "!". Сегмент пути не может начинаться и заканчиваться пробелом. Общая длина (с корнем) не должна превышать {maxLen}',
   'tx.lib.location.open': 'Открыть в библиотеке',
-  'tx.lib.location.clear': 'Сбросить фильтр папки',
 
   'tx.lib.location.user': '/U : личные',
   'tx.lib.location.user.short': 'Личные',

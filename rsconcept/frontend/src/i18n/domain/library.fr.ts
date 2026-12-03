@@ -61,7 +61,6 @@ export const txLibraryFr: Record<string, string> = {
   'tx.lib.location.validate.hint':
     'Lettres, chiffres, soulignement, espace et « ! » autorisés. Un segment ne peut ni commencer ni se terminer par un espace. La longueur totale (racine incluse) ne doit pas dépasser {maxLen}',
   'tx.lib.location.open': 'Ouvrir dans la bibliothèque',
-  'tx.lib.location.clear': 'Réinitialiser le filtre de dossier',
   'tx.lib.location.user': '/U : personnel',
   'tx.lib.location.user.short': 'Personnel',
   'tx.lib.location.user.hint': 'Schémas privés de l’utilisateur',

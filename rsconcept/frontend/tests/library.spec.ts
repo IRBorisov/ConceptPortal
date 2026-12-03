@@ -108,7 +108,7 @@ test('library page renders mocked items and supports search', async ({ page }) =
   await expect(page.getByText('Схема тестового учета')).toHaveCount(0);
 });
 
-test('library page filters items by selected folder with subfolders toggle', async ({ page }) => {
+test('library folder filter supports subfolders and the shared reset', async ({ page }) => {
   dataLibraryItems.push({ ...createLibraryItem(201, 'Корневая КС'), location: '/U/team' });
   dataLibraryItems.push({ ...createLibraryItem(202, 'Вложенная КС'), location: '/U/team/sub' });
   dataLibraryItems.push({ ...createLibraryItem(203, 'Другая папка'), location: '/U/other' });
@@ -132,6 +132,12 @@ test('library page filters items by selected folder with subfolders toggle', asy
     .locator('button[aria-label="Отображение вложенных папок"][data-tooltip-content^="Вложенные папки"]')
     .click();
   await expect(page.getByText('Вложенная КС')).toBeVisible();
+
+  await expect(page.getByRole('button', { name: 'Сбросить фильтр папки', exact: true })).toHaveCount(0);
+  const resetFilter = page.getByRole('button', { name: 'Сбросить фильтр', exact: true });
+  await resetFilter.click();
+  await expect(page.getByText('Другая папка', { exact: true })).toBeVisible();
+  await expect(resetFilter).toBeDisabled();
 });
 
 test('library page applies visibility filter for hidden items', async ({ page }) => {
