@@ -33,8 +33,9 @@ password findings remain in scope. See the
 
 Read and write quotas use database counters shared by all workers. The local
 cache only remembers recent refusals; losing it does not reset the quota.
+Writes have a limit of 300 requests per minute and 5,000 per hour per user.
 Heavy operations, including publication, creation, and version snapshots, also
-use a shared hourly limit of 15 requests per user regardless of key scopes.
+use a shared hourly limit of 50 requests per user regardless of key scopes.
 There is no process-local failed-authentication budget that could lock out
 valid users behind the same NAT.
 

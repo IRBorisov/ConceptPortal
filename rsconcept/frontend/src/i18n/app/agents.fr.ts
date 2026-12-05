@@ -34,7 +34,7 @@ export const txAgentsFr: Record<string, string> = {
   'tx.agents.key.expiry.expired': 'Expirée',
   'tx.agents.key.list': 'Vos clés',
   'tx.agents.key.limits':
-    '5 clés actives au maximum. Elles partagent une limite : 120 lectures par minute, 30 modifications par minute et 300 par heure. Créer un schéma, le remplacer ou en enregistrer une version est limité à 15 fois par heure.',
+    'Les 5 clés actives au maximum partagent les mêmes limites : 120 lectures par minute, 300 écritures par minute et 5 000 écritures par heure. Les opérations comme la création ou le remplacement d’un schéma et l’enregistrement d’une version partagent aussi une limite de 50 par heure.',
 
   'tx.agents.log.empty': 'Aucune action d’agent pour le moment',
   'tx.agents.log.action': 'Action',

@@ -4,9 +4,10 @@ from unittest.mock import patch
 from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 from rest_framework import status
 
-from apps.agents.models import AgentActionLog, ApiKey
+from apps.agents.models import AgentActionLog, AgentRateState, ApiKey
 from apps.rsform.models import Constituenta, CstType, RSForm
 from shared.EndpointTester import EndpointTester
 
@@ -53,26 +54,46 @@ class TestAgentQuota(EndpointTester):
         self.assertEqual(denied.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertFalse(Constituenta.objects.filter(schema_id=self.owned_id, alias='X2').exists())
 
+    def test_default_minute_write_limit(self):
+        quota = AgentRateState.objects.create(
+            user=self.user, write_window_started_at=timezone.now(), write_count=299,
+        )
+
+        self.assertEqual(self._create_cst('X1').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self._create_cst('X2').status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        quota.refresh_from_db()
+        self.assertEqual(quota.write_count, 300)
+
+    def test_default_hourly_write_limit(self):
+        quota = AgentRateState.objects.create(
+            user=self.user, write_hour_started_at=timezone.now(), write_hour_count=4999,
+        )
+
+        self.assertEqual(self._create_cst('X1').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self._create_cst('X2').status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        quota.refresh_from_db()
+        self.assertEqual(quota.write_hour_count, 5000)
+
     def test_schema_create_has_a_tighter_hourly_cap(self):
-        with (
-            patch('apps.agents.services.quota.HEAVY_PER_HOUR', 1),
-            patch('apps.agents.services.quota.WRITE_PER_MINUTE', 50),
-            patch('apps.agents.services.quota.WRITE_PER_HOUR', 50),
-        ):
-            created = self.client.post(
-                '/api/agents/rsforms',
-                {'title': 'First', 'alias': 'A1'},
-                format='json',
-            )
-            denied = self.client.post(
-                '/api/agents/rsforms',
-                {'title': 'Second', 'alias': 'A2'},
-                format='json',
-            )
+        quota = AgentRateState.objects.create(
+            user=self.user, heavy_hour_started_at=timezone.now(), heavy_hour_count=49,
+        )
+        created = self.client.post(
+            '/api/agents/rsforms',
+            {'title': 'First', 'alias': 'A1'},
+            format='json',
+        )
+        denied = self.client.post(
+            '/api/agents/rsforms',
+            {'title': 'Second', 'alias': 'A2'},
+            format='json',
+        )
 
         self.assertEqual(created.status_code, status.HTTP_201_CREATED)
         self.assertEqual(denied.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertEqual(AgentActionLog.objects.filter(action='rsform.create').count(), 1)
+        quota.refresh_from_db()
+        self.assertEqual(quota.heavy_hour_count, 50)
 
     def test_invalid_mutation_is_logged_and_counts_toward_the_quota(self):
         with patch('apps.agents.services.quota.WRITE_PER_MINUTE', 1):
