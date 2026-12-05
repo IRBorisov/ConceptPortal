@@ -18,9 +18,9 @@ from apps.users.models import User
 from ..models import AgentRateState
 
 READ_PER_MINUTE = 120
-WRITE_PER_MINUTE = 30
-WRITE_PER_HOUR = 300
-HEAVY_PER_HOUR = 15
+WRITE_PER_MINUTE = 300
+WRITE_PER_HOUR = 5000
+HEAVY_PER_HOUR = 50
 MAX_ACTIVE_KEYS = 5
 
 _MINUTE = 60
