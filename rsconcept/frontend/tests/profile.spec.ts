@@ -6,6 +6,8 @@ import { setupUserProfile } from './mocks/users';
 import { clickAndWaitForApi, waitForApiResponse } from './navigation';
 import { expect, test } from './setup';
 
+const apiKeyWriteQuotas = /300 записей в минуту и 5\s000 записей в час.*50 операций в час/;
+
 test.beforeEach(() => {
   authAdmin();
 });
@@ -170,14 +172,12 @@ test('profile creates API keys with cumulative access levels', async ({ page }) 
   const accessLevel = page.getByRole('combobox', { name: 'Уровень доступа' });
   await expect(accessLevel).toHaveValue('read');
   await expect(accessLevel.getByRole('option')).toHaveText(['Только чтение', 'Чтение и запись']);
-  const limits = page.getByText(/Не больше 5 активных ключей/);
+  const limits = page.getByText(apiKeyWriteQuotas);
   await expect(limits).toBeHidden();
   const accessHelp = page.getByRole('button', { name: 'О правах и лимитах API-ключа' });
   await accessHelp.focus();
   await expect(limits).toBeVisible();
-  await expect(limits).toContainText('300 записей в минуту и 5 000 записей в час');
-  await expect(limits).toContainText('50 операций в час');
-  await expect(accessHelp).toHaveAccessibleDescription(/Не больше 5 активных ключей/);
+  await expect(accessHelp).toHaveAccessibleDescription(apiKeyWriteQuotas);
   await page.keyboard.press('Escape');
   await expect(limits).toBeHidden();
 
@@ -212,7 +212,7 @@ test('profile opens API key help when tooltips are hidden', async ({ page }) => 
 
   await helpButton.click();
   await expect(help.getByText(/Доступ к каждому объекту/)).toBeVisible();
-  await expect(help.getByText(/Не больше 5 активных ключей/)).toBeVisible();
+  await expect(help.getByText(apiKeyWriteQuotas)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(help).toBeHidden();
   await expect(helpButton).toBeFocused();
