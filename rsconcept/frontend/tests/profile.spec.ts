@@ -175,6 +175,8 @@ test('profile creates API keys with cumulative access levels', async ({ page }) 
   const accessHelp = page.getByRole('button', { name: 'О правах и лимитах API-ключа' });
   await accessHelp.focus();
   await expect(limits).toBeVisible();
+  await expect(limits).toContainText('300 записей в минуту и 5 000 записей в час');
+  await expect(limits).toContainText('50 операций в час');
   await expect(accessHelp).toHaveAccessibleDescription(/Не больше 5 активных ключей/);
   await page.keyboard.press('Escape');
   await expect(limits).toBeHidden();
