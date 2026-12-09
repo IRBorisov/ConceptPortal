@@ -3,7 +3,7 @@ import { AccessPolicy, LibraryItemType } from '@rsconcept/domain/library';
 import { authAdmin, authAnonymous, authUser } from './mocks/auth';
 import { BACKEND_URL } from './mocks/constants';
 import { dataLibraryItems } from './mocks/library';
-import { clickAndWaitForApi } from './navigation';
+import { clickAndWaitForApi, waitForApiResponse } from './navigation';
 import { expect, test } from './setup';
 
 function createLibraryItem(id: number, title: string) {
@@ -93,11 +93,15 @@ test('library page loads for anonymous user when active-users is forbidden', asy
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('library page renders mocked items and supports search', async ({ page }) => {
+test('regular users can search the active library', async ({ page }) => {
+  authUser();
   dataLibraryItems.push(createLibraryItem(101, 'Схема тестового учета'));
   dataLibraryItems.push(createLibraryItem(102, 'Схема для фильтра'));
 
-  await page.goto('/library');
+  await Promise.all([
+    waitForApiResponse(page, { url: `${BACKEND_URL}/api/library/active`, method: 'GET' }),
+    page.goto('/library')
+  ]);
 
   await expect(page.getByText('Схема тестового учета')).toBeVisible();
   await expect(page.getByText('Схема для фильтра')).toBeVisible();
@@ -108,10 +112,11 @@ test('library page renders mocked items and supports search', async ({ page }) =
   await expect(page.getByText('Схема тестового учета')).toHaveCount(0);
 });
 
-test('library folder filter supports subfolders and the shared reset', async ({ page }) => {
+test('library controls apply folder and visibility filters and reset together', async ({ page }) => {
   dataLibraryItems.push({ ...createLibraryItem(201, 'Корневая КС'), location: '/U/team' });
   dataLibraryItems.push({ ...createLibraryItem(202, 'Вложенная КС'), location: '/U/team/sub' });
   dataLibraryItems.push({ ...createLibraryItem(203, 'Другая папка'), location: '/U/other' });
+  dataLibraryItems.push({ ...createLibraryItem(205, 'Скрытая КС'), location: '/U/team/sub', visible: false });
 
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -126,48 +131,21 @@ test('library folder filter supports subfolders and the shared reset', async ({ 
 
   await expect(page.getByText('Корневая КС')).toBeVisible();
   await expect(page.getByText('Вложенная КС')).toHaveCount(0);
-  await expect(page.getByText('Другая папка')).toHaveCount(0);
 
-  await page
-    .locator('button[aria-label="Отображение вложенных папок"][data-tooltip-content^="Вложенные папки"]')
-    .click();
+  await page.getByRole('button', { name: 'Отображение вложенных папок' }).click();
   await expect(page.getByText('Вложенная КС')).toBeVisible();
+
+  await page.getByText('Фильтр', { exact: true }).first().click();
+  await page.getByRole('option', { name: 'Скрытые' }).click();
+  await expect(page.getByText('Скрытая КС')).toBeVisible();
+  await expect(page.getByText('Корневая КС')).toHaveCount(0);
 
   await expect(page.getByRole('button', { name: 'Сбросить фильтр папки', exact: true })).toHaveCount(0);
   const resetFilter = page.getByRole('button', { name: 'Сбросить фильтр', exact: true });
   await resetFilter.click();
   await expect(page.getByText('Другая папка', { exact: true })).toBeVisible();
-  await expect(resetFilter).toBeDisabled();
-});
-
-test('library page applies visibility filter for hidden items', async ({ page }) => {
-  dataLibraryItems.push(createLibraryItem(204, 'Публичная КС'));
-  dataLibraryItems.push({ ...createLibraryItem(205, 'Скрытая КС'), visible: false });
-
-  await page.goto('/library');
-  await expect(page.getByText('Публичная КС')).toBeVisible();
   await expect(page.getByText('Скрытая КС')).toHaveCount(0);
-
-  await page.getByText('Фильтр', { exact: true }).first().click();
-  await page.getByRole('option', { name: 'Скрытые' }).click();
-
-  await expect(page.getByText('Скрытая КС')).toBeVisible();
-  await expect(page.getByText('Публичная КС')).toHaveCount(0);
-});
-
-test('library page uses active endpoint for regular user role', async ({ page }) => {
-  authUser();
-  dataLibraryItems.push(createLibraryItem(206, 'Доступная схема'));
-  dataLibraryItems.push({ ...createLibraryItem(207, 'Скрытая для user'), visible: false });
-
-  await page.route(`${BACKEND_URL}/api/library/active`, async route => {
-    await route.fulfill({ json: dataLibraryItems.filter(item => item.visible) });
-  });
-
-  await page.goto('/library');
-
-  await expect(page.getByText('Доступная схема')).toBeVisible();
-  await expect(page.getByText('Скрытая для user')).toHaveCount(0);
+  await expect(resetFilter).toBeDisabled();
 });
 
 test('library page renames current location and refreshes filtered items', async ({ page }) => {

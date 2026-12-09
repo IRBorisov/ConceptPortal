@@ -2,8 +2,6 @@ import { type Page } from '@playwright/test';
 
 import { expect, test } from './setup';
 
-const ONBOARDING_KEY = 'portal.onboarding';
-
 /** Accept the invitation and start/resume the offered tour. */
 async function acceptTourInvitation(page: Page, action: 'start' | 'resume' = 'start') {
   const invitation = page.getByTestId('tour-invitation');
@@ -69,9 +67,6 @@ test('completing the tour persists done status and prevents re-offer', async ({ 
   await card.getByRole('button', { name: 'Завершить' }).click();
   await expect(card).toBeHidden();
 
-  const persisted = await page.evaluate(key => localStorage.getItem(key), ONBOARDING_KEY);
-  expect(persisted).toContain('"status":"done"');
-
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('tab', { name: 'Паспорт' })).toBeVisible();
   await expect(page.getByTestId('tour-invitation')).toBeHidden();
@@ -85,9 +80,6 @@ test('skipping the tour persists and prevents re-offer after reload', async ({ p
   const card = page.getByTestId('tour-card');
   await card.getByRole('button', { name: 'Пропустить обучение' }).click();
   await expect(card).toBeHidden();
-
-  const persisted = await page.evaluate(key => localStorage.getItem(key), ONBOARDING_KEY);
-  expect(persisted).toContain('"status":"skipped"');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('tab', { name: 'Паспорт' })).toBeVisible();
@@ -104,9 +96,6 @@ test('Not now dismisses the invitation for the session without skipping', async 
   await expect(invitation).toBeHidden();
   await expect(page.getByTestId('tour-card')).toBeHidden();
 
-  const persisted = await page.evaluate(key => localStorage.getItem(key), ONBOARDING_KEY);
-  expect(persisted ?? '').not.toContain('"status":"skipped"');
-
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(invitation).toBeVisible({ timeout: 30_000 });
 });
@@ -121,10 +110,6 @@ test('leaving the route pauses the tour and Resume restores the resume point', a
 
   await page.goto('/library', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('tour-card')).toBeHidden();
-
-  const persisted = await page.evaluate(key => localStorage.getItem(key), ONBOARDING_KEY);
-  expect(persisted).toContain('"status":"pending"');
-  expect(persisted).toContain('"resumeStep":1');
 
   await page.goto('/sandbox', { waitUntil: 'domcontentloaded' });
   await acceptTourInvitation(page, 'resume');

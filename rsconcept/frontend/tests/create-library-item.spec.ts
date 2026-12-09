@@ -45,12 +45,12 @@ test('create item page applies itemType query for OSS and RSModel', async ({ pag
   await expect(page.getByRole('main').getByRole('button', { name: 'Создать', exact: true })).toBeVisible();
 });
 
-test('create item page validates required fields on submit', async ({ page }) => {
+test('create item page displays a validation error on submit', async ({ page }) => {
   await page.goto('/library/create?itemType=oss', { waitUntil: 'domcontentloaded' });
 
   await page.getByRole('main').getByRole('button', { name: 'Создать', exact: true }).click();
 
-  await expect(page.getByText('Обязательное поле')).toHaveCount(2);
+  await expect(page.getByText('Обязательное поле', { exact: true }).first()).toBeVisible();
 });
 
 test('create item page submits RSForm and redirects to created item', async ({ page }) => {

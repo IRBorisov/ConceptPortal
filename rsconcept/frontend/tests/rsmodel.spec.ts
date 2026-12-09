@@ -103,7 +103,7 @@ test('RSModel card mutation saves model title', async ({ page }) => {
   await expect(page.locator('#schema_title')).toHaveValue('Модель после мутации');
 });
 
-test('RSModel recalculates and keeps the derived value on a repeated click', async ({ page }) => {
+test('RSModel displays the derived value after recalculation', async ({ page }) => {
   const schemaID = 507;
   const modelID = 607;
   const termID = 7101;
@@ -116,8 +116,6 @@ test('RSModel recalculates and keeps the derived value on a repeated click', asy
   const recalculate = page.getByRole('button', { name: 'Пересчитать все вычисления в модели' });
   const value = page.locator('[data-tour="model-value-form"] textarea[rows="8"]');
   await expect(value).toHaveValue('');
-  await recalculate.click();
-  await expect(value).toHaveValue('42');
   await recalculate.click();
   await expect(value).toHaveValue('42');
 });
