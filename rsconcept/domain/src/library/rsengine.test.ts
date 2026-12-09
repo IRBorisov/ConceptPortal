@@ -535,6 +535,19 @@ describe('RSEngine constituent analysis', () => {
     expect(engine.calculateCst(2).errors).toEqual([original]);
   });
 
+  it('keeps a derived term after recalculating the model again', () => {
+    const schema = analyzedSchema([
+      mockConstituenta({ id: 1, alias: 'D1', cst_type: CstType.TERM, definition_formal: '40+2' })
+    ]);
+    const engine = createEngine();
+    engine.loadData(schema, mockModel([]));
+
+    engine.recalculateAll();
+    expect(engine.calculator.getValue('D1')).toBe(42);
+    engine.recalculateAll();
+    expect(engine.calculator.getValue('D1')).toBe(42);
+  });
+
   it('preserves nested runtime diagnostics after warming the analysis on the fast path', () => {
     const schema = analyzedSchema([
       mockConstituenta({ id: 1, alias: 'X1', cst_type: CstType.BASE }),

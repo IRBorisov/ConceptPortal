@@ -42,6 +42,36 @@ function contextFilter(query = 'zebra'): LibraryFilter {
   };
 }
 
+describe('applyLibraryFilter folders and visibility', () => {
+  const items = [
+    { ...item(1), location: '/U/team' },
+    { ...item(2), location: '/U/team/sub' },
+    { ...item(3), location: '/U/teams' },
+    { ...item(4), location: '/U/team/sub', visible: false }
+  ];
+  const folder: LibraryFilter = {
+    ...contextFilter(''),
+    folderMode: true,
+    location: '/U/team',
+    isVisible: true
+  };
+  const idle: LibraryContextRestriction = { phase: 'idle', matchIds: null };
+
+  it('limits results to the selected folder when subfolders are disabled', () => {
+    expect(applyLibraryFilter(items, folder, user, idle).map(entry => entry.id)).toEqual([1]);
+  });
+
+  it('includes descendants and excludes sibling paths with a matching prefix', () => {
+    const filter = { ...folder, subfolders: true };
+    expect(applyLibraryFilter(items, filter, user, idle).map(entry => entry.id)).toEqual([1, 2]);
+  });
+
+  it('selects only hidden items within the selected folder and its descendants', () => {
+    const filter = { ...folder, subfolders: true, isVisible: false };
+    expect(applyLibraryFilter(items, filter, user, idle).map(entry => entry.id)).toEqual([4]);
+  });
+});
+
 describe('applyLibraryFilter context search', () => {
   const items = [item(1), item(2)];
 
