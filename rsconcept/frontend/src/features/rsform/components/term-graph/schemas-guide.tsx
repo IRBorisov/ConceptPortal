@@ -49,18 +49,20 @@ export function SchemasGuide({ schema }: SchemasGuideProps) {
       <Tooltip
         anchorSelect={`#${globalIDs.graph_schemas}`}
         place='right'
-        className='z-topmost grid max-w-100 wrap-break-word text-base'
+        className='z-topmost max-w-[min(25rem,calc(100dvw-1rem))] text-base'
       >
-        <div className='inline-flex items-center gap-2'>
-          <span className='w-3 h-3 border rounded-full' style={{ backgroundColor: colorBgSchemas(0) }} />
-          <span>{tx('tx.schema.current')}</span>
-        </div>
-        {schemas.map((alias, index) => (
-          <div key={`${prefixes.schemas_list}${index}`} className='inline-flex items-center gap-2'>
-            <span className='w-3 h-3 border rounded-full' style={{ backgroundColor: colorBgSchemas(index + 1) }} />
-            <span>{alias}</span>
-          </div>
-        ))}
+        <ul role='list' className='grid list-none gap-1'>
+          {[tx('tx.schema.current'), ...schemas].map((label, index) => (
+            <li key={`${prefixes.schemas_list}${index}`} className='flex items-start gap-2'>
+              <span
+                aria-hidden
+                className='mt-1.5 size-3 shrink-0 border rounded-full'
+                style={{ backgroundColor: colorBgSchemas(index) }}
+              />
+              <span className='wrap-anywhere'>{label}</span>
+            </li>
+          ))}
+        </ul>
       </Tooltip>
     </div>
   );
