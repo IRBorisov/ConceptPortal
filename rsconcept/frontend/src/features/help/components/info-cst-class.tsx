@@ -11,13 +11,16 @@ interface InfoCstClassProps {
 
 export function InfoCstClass({ header }: InfoCstClassProps) {
   return (
-    <div className='flex flex-col gap-1 mb-2 dense'>
-      {header ? <h1>{header}</h1> : null}
+    <div className='grid grid-cols-[max-content_max-content_1fr] gap-1 mb-2 dense'>
+      {header ? <h1 className='col-span-full'>{header}</h1> : null}
       {Object.values(CstClass).map((cstClass, index) => {
         return (
-          <p key={`${prefixes.cst_status_list}${index}`}>
+          <p
+            key={`${prefixes.cst_status_list}${index}`}
+            className='col-span-full grid grid-cols-subgrid items-baseline'
+          >
             <span
-              className='inline-block min-w-28 px-1 border text-center text-sm font-controls'
+              className='min-w-28 px-1 border text-center text-sm font-controls'
               style={{ backgroundColor: colorBgCstClass(cstClass) }}
             >
               {labelCstClass(cstClass)}
