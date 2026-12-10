@@ -1,3 +1,4 @@
+import { type Locator } from '@playwright/test';
 import { CstType } from '@rsconcept/domain/library';
 
 import {
@@ -38,6 +39,14 @@ function createdSchema(result: RSFormDTO) {
   };
 }
 
+function boxInDialog(field: Locator) {
+  return field.evaluate(element => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const dialog = element.closest('[role="dialog"]')!.getBoundingClientRect();
+    return { x: x - dialog.x, y: y - dialog.y, width, height };
+  });
+}
+
 test('keeps the relativization fields in their columns with a long selected term', async ({ page }) => {
   const source = createRSFormMock(355, 'Соседство ячеек');
   const term = 'соседство ячеек '.repeat(12).trim();
@@ -54,23 +63,23 @@ test('keeps the relativization fields in their columns with a long selected term
   const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
   const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
   await expect(context).toHaveValue('');
-  const emptyTargetBox = (await target.boundingBox())!;
-  const contextBox = (await context.boundingBox())!;
+  const emptyTargetBox = await boxInDialog(target);
+  const contextBox = await boxInDialog(context);
 
   await target.click();
   await page.getByRole('button', { name: /^S1.*соседство ячеек/ }).click();
   await expect(target).toContainText(term);
-  const targetBox = (await target.boundingBox())!;
+  const targetBox = await boxInDialog(target);
   expect(targetBox).toEqual(emptyTargetBox);
-  expect(await context.boundingBox()).toEqual(contextBox);
+  expect(await boxInDialog(context)).toEqual(contextBox);
   expect(targetBox.y).toBe(contextBox.y);
   expect(targetBox.x + targetBox.width).toBeLessThan(contextBox.x);
 
   await page.setViewportSize({ width: 390, height: 860 });
   await expect
     .poll(async () => {
-      const targetBox = (await target.boundingBox())!;
-      const contextBox = (await context.boundingBox())!;
+      const targetBox = await boxInDialog(target);
+      const contextBox = await boxInDialog(context);
       return targetBox.y + targetBox.height < contextBox.y && targetBox.width === contextBox.width;
     })
     .toBe(true);
