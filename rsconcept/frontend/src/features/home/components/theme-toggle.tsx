@@ -21,32 +21,30 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       role='group'
       aria-label={tx('tx.shell.theme')}
     >
-      <div className='flex'>
+      <div className='flex rounded-full bg-foreground/5'>
         <button
-          tabIndex={-1}
           type='button'
-          onClick={toggleDarkMode}
+          onClick={darkMode ? toggleDarkMode : undefined}
           className={cn(
-            'flex items-center justify-center rounded-full p-1.5 cc-animate-color',
-            !darkMode ? 'bg-muted/50 text-foreground' : 'text-muted-foreground hover:text-foreground'
+            'flex items-center justify-center rounded-full size-[36px] focus-outline cc-animate-color',
+            !darkMode ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
           )}
           aria-pressed={!darkMode}
           aria-label={tx('tx.shell.theme.light')}
         >
-          <IconLightTheme size='0.75rem' aria-hidden />
+          <IconLightTheme size='16px' aria-hidden />
         </button>
         <button
-          tabIndex={-1}
           type='button'
-          onClick={toggleDarkMode}
+          onClick={darkMode ? undefined : toggleDarkMode}
           className={cn(
-            'flex items-center justify-center rounded-full p-1.5 cc-animate-color',
-            darkMode ? 'bg-muted/50 text-foreground' : 'text-muted-foreground hover:text-foreground'
+            'flex items-center justify-center rounded-full size-[36px] focus-outline cc-animate-color',
+            darkMode ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
           )}
           aria-pressed={darkMode}
           aria-label={tx('tx.shell.theme.dark')}
         >
-          <IconDarkTheme size='0.75rem' aria-hidden />
+          <IconDarkTheme size='16px' aria-hidden />
         </button>
       </div>
     </div>

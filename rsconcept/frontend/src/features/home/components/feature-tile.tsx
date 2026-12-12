@@ -16,47 +16,21 @@ export function FeatureTile({ to, icon, title, description, accentClass }: Featu
       itemProp='itemListElement'
       to={to}
       className={cn(
-        'group relative flex flex-col gap-2 py-4 px-4 overflow-hidden',
-        'border bg-muted shadow-sm rounded-xl',
-        'hover:-translate-y-0.5 hover:border-primary-border hover:shadow-md focus-outline',
-        'transition-[border-color,box-shadow,transform] duration-transform ease-bezier'
+        'group flex items-start gap-4 p-5 rounded-2xl border border-foreground/10 shadow-sm',
+        'bg-card/85 bg-linear-to-br to-transparent to-75% backdrop-blur-sm',
+        'hover:border-current/50 hover:shadow-md focus-outline motion-safe:transition-[border-color,box-shadow] duration-fade',
+        accentClass
       )}
     >
-      <div
+      <span
         aria-hidden
-        className={cn(
-          'pointer-events-none absolute -right-6 -top-6',
-          'h-16 w-16 rounded-full',
-          'opacity-35 blur-xl group-hover:opacity-55',
-          'transition-opacity duration-fade ease-bezier',
-          accentClass
-        )}
-      />
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute -left-2 -bottom-2',
-          'h-12 w-12 rounded-full',
-          'opacity-35 blur-xl group-hover:opacity-55',
-          'transition-opacity duration-fade ease-bezier',
-          accentClass
-        )}
-      />
-
-      <div className='relative flex items-start gap-4'>
-        <span
-          className={cn(
-            'h-11 w-11 shrink-0',
-            'flex items-center justify-center',
-            'rounded-lg border bg-muted text-primary'
-          )}
-        >
-          {icon}
-        </span>
-        <div className='min-w-0 flex-1 -mt-1 sm:-mt-1.5'>
-          <h3 className='text-lg font-medium tracking-tight text-foreground'>{title}</h3>
-          <p className='mt-1 text-sm leading-relaxed text-muted-foreground'>{description}</p>
-        </div>
+        className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-card/80 shadow-sm motion-safe:transition-colors motion-safe:duration-200 group-hover:bg-current/10 group-focus-visible:bg-current/10'
+      >
+        {icon}
+      </span>
+      <div className='min-w-0 text-foreground'>
+        <h3 className='text-[17px] leading-tight font-medium tracking-tight'>{title}</h3>
+        <p className='mt-2 text-[14px] leading-relaxed text-foreground/75'>{description}</p>
       </div>
     </Link>
   );
