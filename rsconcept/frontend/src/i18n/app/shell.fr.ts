@@ -153,27 +153,24 @@ export const txShellFr: Record<string, string> = {
   'tx.shell.rules.accept': 'J’accepte les règles de comportement sur le portail…',
 
   'tx.home.header': 'Page d’accueil du portail',
-  'tx.home.hero1': 'Concevez des systèmes complexes : analyse et synthèse',
-  'tx.home.hero2': 'Concepts, processus, données, décisions, documents',
+  'tx.home.hero1': 'Concevez des systèmes complexes',
+  'tx.home.hero2':
+    'Reliez les concepts dans un schéma, vérifiez les définitions et calculez les valeurs à partir de vos données.',
   'tx.home.cta': 'Actions principales sur la page d’accueil',
-  'tx.home.cta.trySandbox': 'Essayer',
+  'tx.home.cta.trySandbox': 'Ouvrir le bac à sable',
   'tx.home.cta.trySandbox.hint': 'Ouvrir le bac à sable et découvrir le portail',
-  'tx.home.cta.learn': 'Apprendre',
+  'tx.home.cta.learn': 'Guides',
   'tx.home.cta.learn.hint': 'Ouvrir les manuels',
   'tx.home.cta.create': 'Créer',
   'tx.home.cta.create.title': 'Créer un schéma ou un modèle dans la bibliothèque',
   'tx.home.features': 'Fonctionnalités du portail',
   'tx.home.features.hint': 'Fonctionnalités du portail — catalogue de modèles, analyse et conception de systèmes',
-  'tx.home.feature.library.intro':
-    'Catalogue de schémas et modèles. Édition, versions et droits d’accès. Filtres et recherche flexibles',
-  'tx.home.feature.rslang.intro':
-    'Logique formelle. Structure, correction et calcul des valeurs des définitions de concepts',
-  'tx.home.feature.ai.intro':
-    'Modèles de requêtes IA et aides pour accélérer la modélisation et l’analyse des domaines',
-  'tx.home.feature.schema.intro':
-    'Schéma conceptuel, graphe de liens, appareil conceptuel strict dans les domaines complexes',
-  'tx.home.feature.model.intro': 'Sources de données, interprétation des définitions et calcul des valeurs',
-  'tx.home.feature.oss.intro': 'Opérations sur les schémas conceptuels, blocs de contenu et changements transverses',
+  'tx.home.feature.library.intro': 'Trouvez des schémas et des modèles, comparez les versions et gérez les accès.',
+  'tx.home.feature.rslang.intro': 'Apprenez à rédiger et à vérifier des définitions en RSLang.',
+  'tx.home.feature.ai.intro': 'Découvrez des modèles de requêtes pour analyser un domaine avec l’IA.',
+  'tx.home.feature.schema.intro': 'Créez un schéma conceptuel et explorez les liens entre les concepts sur un graphe.',
+  'tx.home.feature.model.intro': 'Saisissez vos données et calculez les valeurs à partir des définitions du schéma.',
+  'tx.home.feature.oss.intro': 'Combinez plusieurs schémas et appliquez des modifications communes à leurs éléments.',
 
   'tx.sandbox': 'Sandbox',
   'tx.sandbox.hint': 'Environnement de démonstration pour les invités et les expériences locales',

@@ -135,8 +135,7 @@ export const txShellEn: Record<string, string> = {
 
   'tx.shell.auth.restore.hint': 'Reset password…',
   'tx.shell.auth.restore.submit': 'Request password reset',
-  'tx.shell.auth.restore.done':
-    'If an account exists for that address, password reset instructions were sent.',
+  'tx.shell.auth.restore.done': 'If an account exists for that address, password reset instructions were sent.',
   'tx.shell.auth.restore.token.validation': 'This link is no longer valid.',
 
   'tx.shell.signup': 'Sign up',
@@ -153,22 +152,20 @@ export const txShellEn: Record<string, string> = {
   'tx.home.cta': 'Primary actions on the home page',
   'tx.home.cta.create': 'Create',
   'tx.home.cta.create.title': 'Create a new schema or model in the library',
-  'tx.home.feature.ai.intro': 'AI prompt templates and hints to speed up modeling and domain analysis',
-  'tx.home.feature.library.intro':
-    'Catalog of conceptual schemas and models. Editing, versioning and access control. Flexible filtering and search',
-  'tx.home.feature.oss.intro': 'Operations on conceptual schemas, subject-matter blocks and cross-cutting changes',
-  'tx.home.feature.schema.intro':
-    'Conceptual schema, linkage graph and rigorous conceptual apparatus in complex domains',
-  'tx.home.feature.rslang.intro': 'Formal logic. Structuring, correctness, and evaluation of concept definitions',
-  'tx.home.feature.model.intro': 'Domain data sources, interpretation of definitions and value computation',
+  'tx.home.feature.ai.intro': 'Explore prompt templates for domain analysis with AI.',
+  'tx.home.feature.library.intro': 'Find schemas and models, compare versions and manage access.',
+  'tx.home.feature.oss.intro': 'Combine schemas and apply shared changes across their elements.',
+  'tx.home.feature.schema.intro': 'Create a conceptual schema and explore the connections between concepts on a graph.',
+  'tx.home.feature.rslang.intro': 'Learn how to write and check definitions in RSLang.',
+  'tx.home.feature.model.intro': 'Enter your data and compute values using the definitions in a schema.',
   'tx.home.features': 'Portal features',
   'tx.home.features.hint': 'Portal features — model catalog and system design',
-  'tx.home.hero1': 'Design complex systems: analysis and synthesis',
-  'tx.home.hero2': 'Concepts, processes, data, decisions, documents',
+  'tx.home.hero1': 'Design complex systems',
+  'tx.home.hero2': 'Connect concepts in a schema, check your definitions and compute values using your own data.',
   'tx.home.header': 'Portal home page',
-  'tx.home.cta.learn': 'Learn',
+  'tx.home.cta.learn': 'Manuals',
   'tx.home.cta.learn.hint': 'Open the manuals',
-  'tx.home.cta.trySandbox': 'Try it',
+  'tx.home.cta.trySandbox': 'Open sandbox',
   'tx.home.cta.trySandbox.hint': 'Open the sandbox and explore the portal',
 
   'tx.sandbox': 'Sandbox',

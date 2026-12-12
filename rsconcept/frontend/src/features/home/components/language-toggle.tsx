@@ -25,20 +25,19 @@ export function LanguageToggle({ className }: LanguageToggleProps) {
   return (
     <div ref={elementRef} onBlur={handleBlur} className={cn('rounded-full p-0.5 pointer-events-auto', className)}>
       <button
-        tabIndex={-1}
         type='button'
         onClick={toggle}
         className={cn(
-          'flex items-center justify-center gap-1 rounded-full px-2 py-1.5 cc-animate-color',
-          'bg-background/80 text-muted-foreground shadow-sm border backdrop-blur',
+          'flex items-center justify-center gap-1 rounded-full px-2 min-h-[36px] cc-animate-color',
+          'bg-background/80 text-foreground/80 shadow-sm border backdrop-blur',
           'hover:text-foreground focus-outline'
         )}
         aria-label={tx('tx.shell.language.hint')}
         aria-haspopup='true'
         aria-expanded={isOpen}
       >
-        <IconLanguage size='0.75rem' aria-hidden />
-        <span className='text-[0.65rem] font-semibold uppercase leading-none'>{locale}</span>
+        <IconLanguage size='16px' aria-hidden />
+        <span className='text-[12px] font-semibold uppercase leading-none'>{locale}</span>
       </button>
       <Dropdown isOpen={isOpen} stretchLeft margin='mt-1' className='min-w-40'>
         <div className='px-3 py-1 text-xs text-muted-foreground border-b'>{tx('tx.shell.language')}</div>
