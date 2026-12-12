@@ -13,7 +13,7 @@ interface ThemeToggleProps {
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const tx = useTx();
   const darkMode = usePreferencesStore(state => state.darkMode);
-  const toggleDarkMode = usePreferencesStore(state => state.toggleDarkMode);
+  const setDarkMode = usePreferencesStore(state => state.setDarkMode);
 
   return (
     <div
@@ -24,7 +24,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       <div className='flex rounded-full bg-foreground/5'>
         <button
           type='button'
-          onClick={darkMode ? toggleDarkMode : undefined}
+          onClick={() => setDarkMode(false)}
           className={cn(
             'flex items-center justify-center rounded-full size-[36px] focus-outline cc-animate-color',
             !darkMode ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
@@ -36,7 +36,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         </button>
         <button
           type='button'
-          onClick={darkMode ? undefined : toggleDarkMode}
+          onClick={() => setDarkMode(true)}
           className={cn(
             'flex items-center justify-center rounded-full size-[36px] focus-outline cc-animate-color',
             darkMode ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'

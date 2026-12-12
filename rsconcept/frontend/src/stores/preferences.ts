@@ -16,6 +16,7 @@ interface PreferencesStore {
   setLocale: (value: AppLocale) => void;
 
   darkMode: boolean;
+  setDarkMode: (value: boolean) => void;
   toggleDarkMode: () => void;
 
   showHelp: boolean;
@@ -44,9 +45,12 @@ interface PreferencesStore {
   setPreferredPlayer: (value: VideoPlayerType) => void;
 }
 
+// The next selection can arrive before the browser applies the previous transition.
+let pendingDarkMode: boolean | undefined;
+
 export const usePreferencesStore = create<PreferencesStore>()(
   persist(
-    set => ({
+    (set, get) => ({
       locale: inferLocaleFromNavigator(),
       setLocale: value =>
         set(state => {
@@ -60,9 +64,11 @@ export const usePreferencesStore = create<PreferencesStore>()(
         }),
 
       darkMode: initializeDarkMode(),
-      toggleDarkMode: () => {
+      toggleDarkMode: () => get().setDarkMode(!(pendingDarkMode ?? get().darkMode)),
+      setDarkMode: value => {
+        if ((pendingDarkMode ?? get().darkMode) === value) return;
         if (!document.startViewTransition) {
-          set(state => applyDarkMode(!state.darkMode));
+          set(applyDarkMode(value));
           return;
         }
         const style = document.createElement('style');
@@ -74,9 +80,12 @@ export const usePreferencesStore = create<PreferencesStore>()(
         `;
         document.head.appendChild(style);
 
+        pendingDarkMode = value;
         document.startViewTransition(() => {
+          if (pendingDarkMode !== value) return;
+          pendingDarkMode = undefined;
           flushSync(() => {
-            set(state => applyDarkMode(!state.darkMode));
+            set(applyDarkMode(value));
           });
         });
 
