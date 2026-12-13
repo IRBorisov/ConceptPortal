@@ -1,6 +1,6 @@
 import { HelpTopic } from '@/features/help';
 
-import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders } from '@/components/icons';
+import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders, IconTable } from '@/components/icons';
 
 import { type TourStepContent } from '../../models/tour';
 import { TourHelpLink } from '../shared/tour-help-links';
@@ -40,11 +40,17 @@ export const libraryIntroContentRu: Record<string, TourStepContent> = {
   search: {
     title: 'Поиск и фильтры',
     body: (
-      <p>
-        Выберите «Метаданные» или «Контекстный поиск». В меню «Фильтр» можно выбрать тип материала, свою роль или
-        скрытые материалы. Владельца можно указать отдельно. Кнопка <IconFilterReset className='inline-icon' /> очищает
-        запрос и все фильтры и возвращает к полному списку.
-      </p>
+      <>
+        <p>
+          Выберите «Метаданные» или «Контекстный поиск». Уточните результаты по типу, роли или владельцу. Кнопка{' '}
+          <IconFilterReset className='inline-icon' /> слева от строки поиска очищает запрос и фильтры.
+        </p>
+        <p>
+          Кнопка <IconTable className='inline-icon' /> «Полная таблица» справа от режимов поиска показывает все столбцы
+          на узком экране. В контекстном поиске она открывает таблицу с сортировкой. Нажмите ещё раз, чтобы вернуться к
+          фрагментам.
+        </p>
+      </>
     )
   },
   table: {

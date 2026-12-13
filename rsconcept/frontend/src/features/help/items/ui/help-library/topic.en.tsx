@@ -1,9 +1,7 @@
 import { useTx } from '@/i18n/use-tx';
 
 import {
-  IconAnimationOff,
   IconDownload,
-  IconFilter,
   IconFilterReset,
   IconFolder,
   IconFolderClosed,
@@ -12,11 +10,11 @@ import {
   IconFolderOpened,
   IconOSS,
   IconRSModel,
-  IconShow,
   IconSortAsc,
   IconSortDesc,
   IconSubfolders,
-  IconUserSearch
+  IconTable,
+  IconText
 } from '@/components/icons';
 import { isMac } from '@/utils/utils';
 
@@ -49,17 +47,10 @@ export function HelpLibraryEn() {
         <li>
           <kbd>{isMac() ? 'Cmd + click' : 'Ctrl + click'}</kbd> on a row opens the schema in a new tab
         </li>
+        <li>Use Filter to choose an item type, your role or hidden items. You can also filter by owner.</li>
         <li>
-          <IconShow className='inline-icon' /> attribute filters are applied on click
-        </li>
-        <li>
-          <IconAnimationOff className='inline-icon' /> filter by type
-        </li>
-        <li>
-          <IconUserSearch className='inline-icon' /> filter by user
-        </li>
-        <li>
-          <IconFilterReset className='inline-icon' /> reset filters
+          <IconFilterReset className='inline-icon' /> to the left of the search box clears the query and resets the
+          filters
         </li>
         <li>
           <IconSortAsc className='inline-icon' />
@@ -79,10 +70,23 @@ export function HelpLibraryEn() {
           blocks
         </li>
         <li>
-          <IconFilter className='inline-icon' /> in context mode — choose which attributes to search; all fields are
-          enabled by default
+          <IconText className='inline-icon' /> in the context search box lets you choose which fields to search. All
+          fields are selected by default.
         </li>
       </ul>
+
+      <h2>
+        <IconTable className='inline-icon' /> {tx('tx.lib.search.fullTable')}
+      </h2>
+      <p>The button sits to the right of the search modes. It changes the view and keeps your query and filters.</p>
+      <p>
+        On narrow screens, select it to see the alias, owner and last update in separate columns. Scroll horizontally if
+        needed. Select it again to return to the compact view.
+      </p>
+      <p>
+        In context search, the button is also available on wide screens. Select it to compare the matching items in a
+        table and sort them by last update, for example. Select it again to return to the matching excerpts.
+      </p>
 
       <h2>{tx('tx.lib.location.explorer')}</h2>
       <ul>

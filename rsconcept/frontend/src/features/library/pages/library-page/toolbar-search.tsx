@@ -35,6 +35,14 @@ export function ToolbarSearch({ className, pending, fullTable, onToggleTable }: 
 
   const resetFilter = useLibrarySearchStore(state => state.resetFilter);
   const hasCustomFilter = useHasCustomFilter();
+  const tableHint =
+    searchMode === 'context'
+      ? fullTable
+        ? tx('tx.lib.search.showExcerpts')
+        : tx('tx.lib.search.hideExcerpts')
+      : fullTable
+        ? tx('tx.lib.search.compact')
+        : tx('tx.lib.search.allColumns');
 
   function filterNonEmptyUsers(userID: number): boolean {
     return items.some(item => item.owner === userID);
@@ -81,7 +89,9 @@ export function ToolbarSearch({ className, pending, fullTable, onToggleTable }: 
         <SelectorSearchMode />
         <MiniButton
           tabIndex={0}
-          title={tx('tx.lib.search.fullTable')}
+          title={tableHint}
+          aria-label={tx('tx.lib.search.fullTable')}
+          aria-description={tableHint}
           icon={<IconTable size='1.125rem' />}
           aria-pressed={fullTable}
           onClick={onToggleTable}

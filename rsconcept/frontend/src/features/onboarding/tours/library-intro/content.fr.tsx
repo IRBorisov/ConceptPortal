@@ -1,6 +1,6 @@
 import { HelpTopic } from '@/features/help';
 
-import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders } from '@/components/icons';
+import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders, IconTable } from '@/components/icons';
 
 import { type TourStepContent } from '../../models/tour';
 import { TourHelpLink } from '../shared/tour-help-links';
@@ -41,12 +41,17 @@ export const libraryIntroContentFr: Record<string, TourStepContent> = {
   search: {
     title: 'Recherche et filtres',
     body: (
-      <p>
-        Choisissez Métadonnées ou Recherche contextuelle. Le menu Filtre permet de choisir un type, votre rôle ou les
-        éléments masqués. Vous pouvez aussi filtrer par propriétaire. Le bouton{' '}
-        <IconFilterReset className='inline-icon' /> efface la recherche et tous les filtres et rétablit la liste
-        complète.
-      </p>
+      <>
+        <p>
+          Choisissez Métadonnées ou Recherche contextuelle. Filtrez par type, rôle ou propriétaire. Le bouton{' '}
+          <IconFilterReset className='inline-icon' /> à gauche du champ de recherche efface la requête et les filtres.
+        </p>
+        <p>
+          <IconTable className='inline-icon' /> « Tableau complet », à droite des modes de recherche, affiche toutes les
+          colonnes sur écran étroit. En recherche contextuelle, il remplace les extraits par un tableau que vous pouvez
+          trier. Appuyez à nouveau pour revenir aux extraits.
+        </p>
+      </>
     )
   },
   table: {
