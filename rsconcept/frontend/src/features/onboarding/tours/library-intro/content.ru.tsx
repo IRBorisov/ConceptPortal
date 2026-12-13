@@ -1,13 +1,6 @@
 import { HelpTopic } from '@/features/help';
 
-import {
-  IconFilterReset,
-  IconFolderEdit,
-  IconSearch,
-  IconSortAsc,
-  IconSubfolders,
-  IconText
-} from '@/components/icons';
+import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders } from '@/components/icons';
 
 import { type TourStepContent } from '../../models/tour';
 import { TourHelpLink } from '../shared/tour-help-links';
@@ -29,8 +22,8 @@ export const libraryIntroContentRu: Record<string, TourStepContent> = {
     title: 'Папки',
     body: (
       <p>
-        Слева — проводник. Щелчок по папке показывает её элементы справа. Ctrl/Cmd+щелчок копирует путь. Иконки папок
-        показывают, есть ли в папке элементы или вложенные папки.
+        На узком экране откройте проводник кнопкой слева от заголовка. Щелчок по папке показывает её содержимое.
+        Ctrl/Cmd+щелчок копирует путь. Иконки папок показывают, есть ли в папке элементы или вложенные папки.
       </p>
     )
   },
@@ -48,10 +41,9 @@ export const libraryIntroContentRu: Record<string, TourStepContent> = {
     title: 'Поиск и фильтры',
     body: (
       <p>
-        Селектор «Фильтр» сужает список (тип, роль, скрытые…). Режим «Метаданные» (
-        <IconSearch className='inline-icon' />) и «Контекстный поиск» (<IconText className='inline-icon' />)
-        переключаются переключателем режима; при необходимости — «Поиск по владельцу».{' '}
-        <IconFilterReset className='inline-icon' /> сбрасывает фильтр.
+        Выберите «Метаданные» или «Контекстный поиск». В меню «Фильтр» можно выбрать тип материала, свою роль или
+        скрытые материалы. Владельца можно указать отдельно. Кнопка <IconFilterReset className='inline-icon' /> очищает
+        запрос и все фильтры и возвращает к полному списку.
       </p>
     )
   },
@@ -63,7 +55,10 @@ export const libraryIntroContentRu: Record<string, TourStepContent> = {
           Щелчок по строке открывает элемент. Ctrl/Cmd+щелчок — в новой вкладке. Сортировка — по заголовкам столбцов{' '}
           <IconSortAsc className='inline-icon' />.
         </p>
-        <p>Цвет строки показывает тип: зелёные — ОСС, оранжевые — концептуальные модели, остальные — схемы.</p>
+        <p>
+          Метка в начале строки показывает тип материала. После входа можно отметить материал звёздочкой и найти его в
+          избранном.
+        </p>
       </>
     )
   }

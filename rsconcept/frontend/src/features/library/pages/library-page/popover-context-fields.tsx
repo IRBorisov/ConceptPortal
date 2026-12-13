@@ -56,6 +56,7 @@ export function PopoverContextFields({ className }: PopoverContextFieldsProps) {
       <PopoverTrigger
         render={
           <MiniButton
+            tabIndex={0}
             className={cn(className, !allEnabled ? 'text-primary' : undefined)}
             title={tx('tx.lib.search.context.fields')}
             icon={<IconText size='1.25rem' className='icon-primary' />}

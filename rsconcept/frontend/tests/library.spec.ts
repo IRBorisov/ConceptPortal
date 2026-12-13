@@ -1,6 +1,7 @@
 import { AccessPolicy, LibraryItemType } from '@rsconcept/domain/library';
 
 import { authAdmin, authAnonymous, authUser } from './mocks/auth';
+import { createRSFormMock, createRSModelMock, dataRSForms, dataRSModels, resetConceptMocks } from './mocks/concepts';
 import { BACKEND_URL } from './mocks/constants';
 import { dataLibraryItems } from './mocks/library';
 import { clickAndWaitForApi, waitForApiResponse } from './navigation';
@@ -30,6 +31,7 @@ test.beforeEach(() => {
 
 test.afterEach(() => {
   authAnonymous();
+  resetConceptMocks();
   dataLibraryItems.splice(0, dataLibraryItems.length);
 });
 
@@ -38,6 +40,93 @@ test('library page shows empty state and create link', async ({ page }) => {
 
   await expect(page.getByText('Список пуст')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Создать схему' })).toBeVisible();
+});
+
+test('subfolders can be enabled before choosing a folder and toggled on a phone', async ({ page }) => {
+  authUser();
+  dataLibraryItems.push(createLibraryItem(701, 'Корневая схема'), {
+    ...createLibraryItem(702, 'Вложенная схема'),
+    location: '/U/team'
+  });
+  await page.goto('/library');
+  const toggle = page.getByRole('button', { name: 'Отображение вложенных папок' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByRole('button', { name: 'Проводник', exact: true }).click();
+  const folders = page.locator('div[data-tour="library-folders"]');
+  await folders
+    .locator(':scope > div > div')
+    .filter({ hasText: 'Личные' })
+    .getByRole('button', { name: 'Развернуть папку' })
+    .click();
+  await expect(folders.getByText('team')).toBeVisible();
+  await folders.getByText('Личные', { exact: true }).click();
+  await expect(page.getByText('Вложенная схема')).toBeVisible();
+  await toggle.click();
+  await expect(page.getByText('Вложенная схема')).toHaveCount(0);
+  await expect(page.getByText('Корневая схема')).toBeVisible();
+});
+
+test('deep library folders expand independently and reveal the restored selection on a phone', async ({ page }) => {
+  authUser();
+  const parent = '/L/06 Дипломы/2026/Шляпочник';
+  dataLibraryItems.push(
+    ...Array.from({ length: 20 }, (_, index) => ({
+      ...createLibraryItem(720 + index, `Диплом ${index}`),
+      location: `/L/06 Дипломы/${2006 + index}`
+    })),
+    { ...createLibraryItem(713, 'Технологии'), location: '/L/07 Технологии' },
+    { ...createLibraryItem(714, 'Игры'), location: '/L/08 Игры' },
+    { ...createLibraryItem(710, 'Схема проекта'), location: parent },
+    { ...createLibraryItem(711, 'Теория процессов'), location: parent + '/ДВОСВ' },
+    { ...createLibraryItem(712, 'Конечная последовательность'), location: '/S/Библиотека конструктов/K006' }
+  );
+  await page.goto('/library');
+  const tree = page.locator('div[data-tour="library-folders"]');
+  const heading = page.getByRole('heading', { level: 1 });
+  const folder = (name: string) => tree.getByRole('button', { name, exact: true });
+  const toggle = (name: string) =>
+    tree
+      .locator(':scope > div > div')
+      .filter({ has: page.getByRole('button', { name, exact: true }) })
+      .getByRole('button', { name: /папку$/ });
+
+  for (const name of ['Общие', 'Библиотека конструктов', 'Примеры', '06 Дипломы', '2026', 'Шляпочник']) {
+    await toggle(name).click();
+    await expect(toggle(name)).toHaveAttribute('aria-expanded', 'true');
+  }
+  await expect(heading).toHaveText('Все материалы');
+  await folder('ДВОСВ').click();
+  await expect(page.getByText('Теория процессов')).toBeVisible();
+  await expect(page.getByText('Схема проекта')).toHaveCount(0);
+  await toggle('Примеры').click();
+  await expect(folder('ДВОСВ')).toHaveCount(0);
+  await expect(folder('2026')).toHaveCount(0);
+  await expect(folder('K006')).toBeVisible();
+  await expect(heading).toContainText('ДВОСВ');
+  await heading.getByRole('button', { name: 'Шляпочник' }).click();
+  await expect(folder('ДВОСВ')).toBeVisible();
+  await expect(page.getByText('Теория процессов')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Отображение вложенных папок' }).click();
+  await expect(page.getByText('Теория процессов')).toBeVisible();
+  await expect(page.getByText('Схема проекта')).toBeVisible();
+  await folder('ДВОСВ').click();
+
+  await page.setViewportSize({ width: 320, height: 550 });
+  await page.reload();
+  await expect(heading.getByText('ДВОСВ')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Проводник', exact: true }).click();
+  await expect(folder('ДВОСВ')).toBeInViewport({ ratio: 1 });
+  await expect(folder('ДВОСВ')).toHaveAttribute('aria-current', 'location');
+  await toggle('2026').click();
+  await expect(folder('ДВОСВ')).toHaveCount(0);
+  await toggle('2026').click();
+  await expect(folder('ДВОСВ')).toBeInViewport({ ratio: 1 });
+  await expect(folder('Шляпочник')).toBeInViewport({ ratio: 1 });
 });
 
 test('library page scrolls folders and results within the available height', async ({ page }) => {
@@ -68,7 +157,7 @@ test('library page scrolls folders and results within the available height', asy
   expect(await results.evaluate(scrollRange)).toBe(0);
   expect(await main.evaluate(scrollRange)).toBe(0);
 
-  await page.getByRole('button', { name: 'team', exact: true }).click();
+  await page.getByRole('heading', { level: 1 }).getByRole('button', { name: 'team', exact: true }).click();
   await page.getByRole('button', { name: 'Отображение вложенных папок' }).click();
   await expect(results.getByRole('row', { name: /Schema 0/ })).toBeVisible();
 
@@ -148,6 +237,124 @@ test('library controls apply folder and visibility filters and reset together', 
   await expect(resetFilter).toBeDisabled();
 });
 
+test('long titles and owner names wrap without moving rows on hover', async ({ page }) => {
+  authUser();
+  const title = 'Мобилизация технологической памяти при проектировании новой техники';
+  const lastName = 'Константинопольская-Воронцова';
+  await page.route(`${BACKEND_URL}/users/api/active-users`, async route => {
+    await route.fulfill({ json: [{ id: 1, first_name: 'Александра', last_name: lastName }] });
+  });
+  dataLibraryItems.push(
+    { ...createLibraryItem(610, title), alias: 'D08M06' },
+    { ...createLibraryItem(611, 'Схема без пробелов'), alias: 'Д'.repeat(80) }
+  );
+  await page.goto('/library');
+  const table = page.locator('#library_data');
+  const name = table.getByRole('button', { name: title });
+  await expect(name).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1280, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.mouse.move(0, 0);
+    await expect(table.getByRole('columnheader', { name: 'Владелец' })).toHaveCount(width >= 1024 ? 1 : 0);
+    await expect(table.getByRole('row', { name: new RegExp(title) })).toContainText(lastName);
+    const heights = () => table.locator('tbody tr').evaluateAll(rows => rows.map(row => row.clientHeight));
+    const before = await heights();
+    expect(await table.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+    expect(await name.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await name.hover();
+    expect(await heights()).toEqual(before);
+  }
+  await page.getByRole('combobox', { name: 'Поиск по владельцу' }).click();
+  const option = page.getByRole('button', { name: lastName + ' Александра' });
+  await expect(option).toBeVisible();
+  expect(await option.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  await option.click();
+  await expect(name).toBeVisible();
+});
+
+test('favorites survive reload and do not open the item', async ({ page }) => {
+  authUser();
+  dataLibraryItems.push(createLibraryItem(401, 'Первая схема'), createLibraryItem(402, 'Вторая схема'));
+  await page.goto('/library');
+  const row = page.getByRole('row', { name: /Первая схема/ });
+  await row.getByRole('button', { name: 'Добавить в избранное' }).click();
+  await expect(row.getByRole('button', { name: 'Убрать из избранного' })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Избранное', exact: true }).click();
+  await expect(row).toBeVisible();
+  await expect(page.getByText('Вторая схема')).toHaveCount(0);
+  await row.getByRole('button', { name: 'Убрать из избранного' }).click();
+  await expect(page.getByText('Список пуст')).toBeVisible();
+});
+
+test('recent order follows the personal list, ignoring inaccessible ids', async ({ page }) => {
+  authUser();
+  dataLibraryItems.push(createLibraryItem(501, 'Первая схема'), createLibraryItem(502, 'Вторая схема'));
+  await page.route(`${BACKEND_URL}/api/library/personal*`, async route => {
+    await route.fulfill({ json: { recent: [502, 599, 501], favorites: [] } });
+  });
+  await page.goto('/library');
+  await page.getByRole('button', { name: 'Недавние' }).click();
+  await expect(page.locator('#library_data tbody tr')).toHaveCount(2);
+  await expect(page.locator('#library_data tbody tr').first()).toContainText('Вторая схема');
+});
+
+test('context results preview matching text and clear stale selections on mobile', async ({ page }) => {
+  authUser();
+  dataLibraryItems.push(createLibraryItem(301, 'Структура'), createLibraryItem(302, 'Процессы'));
+  await page.route(`${BACKEND_URL}/api/library/context-search*`, async route => {
+    const q = new URL(route.request().url()).searchParams.get('q');
+    await route.fulfill({
+      json:
+        q === 'роль'
+          ? { ids: [301, 302], snippets: { 301: 'Роль сотрудника', 302: 'Роль руководителя' } }
+          : { ids: [], snippets: {} }
+    });
+  });
+  await page.goto('/library');
+  await page.getByRole('button', { name: 'Контекстный поиск' }).click();
+  await page.locator('#library_search').fill('роль');
+  const preview = page.locator('[data-tour="library-table"] section');
+  await expect(preview.locator('mark')).toHaveText('Роль');
+  const tableToggle = page.getByRole('button', { name: 'Полная таблица' });
+  await tableToggle.click();
+  await expect(page.locator('#library_data tbody tr')).toHaveCount(2);
+  await page.getByRole('columnheader', { name: 'Название' }).click();
+  await expect(page.locator('#library_data tbody tr').first()).toContainText('Процессы');
+  await tableToggle.click();
+  await page.locator('#library_data').getByText('Процессы').click();
+  await expect(preview).toContainText('Роль руководителя');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(preview).toBeHidden();
+  await tableToggle.click();
+  await expect(page.getByRole('columnheader', { name: 'Сокращение' })).toBeVisible();
+  await tableToggle.click();
+  await page.locator('#library_data').getByText('Структура').click();
+  await expect(preview).toBeVisible();
+  await page.locator('#library_search').fill('другой запрос');
+  await expect(page.getByText('Список пуст')).toBeVisible();
+  await expect(preview).toHaveCount(0);
+});
+
+test('opening a model records the model only, not its embedded schema', async ({ page }) => {
+  authUser();
+  dataRSForms.set(701, createRSFormMock(701));
+  dataRSModels.set(702, createRSModelMock(702, 701));
+  dataLibraryItems.push(createLibraryItem(701, 'Связанная схема'), {
+    ...createLibraryItem(702, 'Рабочая модель'),
+    item_type: LibraryItemType.RSMODEL
+  });
+  const visit = waitForApiResponse(page, { url: `${BACKEND_URL}/api/library/702/personal`, method: 'PATCH' });
+  await page.goto('/models/702');
+  await visit;
+  await page.goto('/library');
+  await page.getByRole('button', { name: 'Недавние' }).click();
+  await expect(page.locator('#library_data tbody tr')).toHaveCount(1);
+  await expect(page.locator('#library_data')).toContainText('Рабочая модель');
+});
+
 test('library page renames current location and refreshes filtered items', async ({ page }) => {
   dataLibraryItems.push({ ...createLibraryItem(208, 'Схема в папке team'), location: '/U/team' });
   dataLibraryItems.push({ ...createLibraryItem(209, 'Схема в подпапке team'), location: '/U/team/sub' });
@@ -182,7 +389,7 @@ test('library page renames current location and refreshes filtered items', async
   });
 
   await expect(page.getByText('Изменения сохранены')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'team-renamed' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('team-renamed');
   await expect(page.getByText('Схема в папке team')).toBeVisible();
   await expect(page.getByText('Схема в подпапке team')).toBeVisible();
 });

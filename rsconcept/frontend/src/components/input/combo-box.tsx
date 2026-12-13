@@ -13,7 +13,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '../utils';
 
-interface ComboBoxProps<Option> extends Styling {
+interface ComboBoxProps<Option> extends Styling, Pick<React.AriaAttributes, 'aria-label'> {
   /** Id of the trigger button. */
   id?: string;
 
@@ -55,6 +55,7 @@ interface ComboBoxProps<Option> extends Styling {
  * Displays a combo-select component.
  */
 export function ComboBox<Option>({
+  'aria-label': ariaLabel,
   id,
   items,
   value,
@@ -125,6 +126,7 @@ export function ComboBox<Option>({
             id={id}
             ref={triggerRef}
             role='combobox'
+            aria-label={ariaLabel}
             aria-expanded={open}
             className={cn(
               'relative',
@@ -173,7 +175,7 @@ export function ComboBox<Option>({
                   key={idFunc(item)}
                   value={labelOptionFunc(item)}
                   onSelect={() => handleChangeValue(item)}
-                  className={cn(value === item && 'bg-selected text-selected-foreground')}
+                  className={cn('wrap-anywhere', value === item && 'bg-selected text-selected-foreground')}
                 >
                   {labelOptionFunc(item)}
                 </CommandItem>

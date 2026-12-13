@@ -5,12 +5,11 @@ import { useTx } from '@/i18n';
 import { SelectUser } from '@/features/users/components/select-user';
 
 import { MiniButton } from '@/components/control';
-import { IconFilterReset } from '@/components/icons';
+import { IconFilterReset, IconTable } from '@/components/icons';
 import { SearchBar } from '@/components/input';
 import { cn } from '@/components/utils';
 
 import { useLibrary } from '../../backend/use-library';
-import { useLibraryContextSearch } from '../../backend/use-library-context-search';
 import { useHasCustomFilter, useLibrarySearchStore } from '../../stores/library-search';
 
 import { PopoverContextFields } from './popover-context-fields';
@@ -18,23 +17,20 @@ import { SelectorLibraryFilter } from './selector-library-filter';
 import { SelectorSearchMode } from './selector-search-mode';
 
 interface ToolbarSearchProps {
+  pending: boolean;
+  fullTable: boolean;
+  onToggleTable: () => void;
   className?: string;
 }
 
-export function ToolbarSearch({ className }: ToolbarSearchProps) {
+export function ToolbarSearch({ className, pending, fullTable, onToggleTable }: ToolbarSearchProps) {
   const tx = useTx();
   const { items } = useLibrary();
 
   const query = useLibrarySearchStore(state => state.query);
   const setQuery = useLibrarySearchStore(state => state.setQuery);
   const searchMode = useLibrarySearchStore(state => state.searchMode);
-  const contextFields = useLibrarySearchStore(state => state.contextFields);
   const filterUser = useLibrarySearchStore(state => state.filterUser);
-  const { isPending: contextSearchPending } = useLibraryContextSearch({
-    query,
-    contextFields,
-    enabled: searchMode === 'context'
-  });
   const setFilterUser = useLibrarySearchStore(state => state.setFilterUser);
 
   const resetFilter = useLibrarySearchStore(state => state.resetFilter);
@@ -49,36 +45,52 @@ export function ToolbarSearch({ className }: ToolbarSearchProps) {
   }
 
   return (
-    <div className={cn('flex text-sm items-center pl-1.5', className)} data-tour='library-search'>
-      <SelectorLibraryFilter className='mr-1' />
-      <SelectorSearchMode className='mr-1 max-sm:hidden' />
-      {searchMode === 'context' ? <PopoverContextFields className='mr-1 max-sm:hidden' /> : null}
-
-      <MiniButton
-        title={tx('tx.general.filter.reset')}
-        icon={<IconFilterReset size='1.25rem' className='icon-primary' />}
-        onClick={resetFilter}
-        disabled={!hasCustomFilter}
-      />
-
-      <SearchBar
-        id='library_search'
-        placeholder={tx('tx.general.search')}
-        noBorder
-        loading={contextSearchPending}
-        className='min-w-28 sm:min-w-40 max-w-80 grow'
-        query={query}
-        onChangeQuery={setQuery}
-      />
+    <div className={cn('flex flex-wrap items-center gap-2 text-base sm:text-sm', className)} data-tour='library-search'>
+      <div className='flex items-center gap-1 grow basis-full lg:basis-64 min-w-0 rounded-lg border bg-input px-1 focus-within:border-primary'>
+        <SearchBar
+          id='library_search'
+          placeholder={searchMode === 'context' ? tx('tx.lib.search.inside') : tx('tx.lib.search.placeholder')}
+          noBorder
+          loading={pending}
+          className='min-w-0'
+          query={query}
+          onChangeQuery={setQuery}
+        />
+        {searchMode === 'context' ? <PopoverContextFields /> : null}
+      </div>
+      <div className='flex items-center gap-1'>
+        <SelectorLibraryFilter />
+        <MiniButton
+          tabIndex={0}
+          className='size-9 grid place-items-center focus-visible:ring-2'
+          title={tx('tx.general.filter.reset')}
+          icon={<IconFilterReset size='1.25rem' className='icon-primary' />}
+          onClick={resetFilter}
+          disabled={!hasCustomFilter}
+        />
+      </div>
       <SelectUser
         aria-label={tx('tx.lib.search.byOwner')}
-        placeholder={tx('tx.lib.search.byOwner')}
-        noBorder
-        className='h-7 pr-0 pl-2 max-sm:hidden ml-auto'
+        placeholder={tx('tx.general.role.owner')}
+        className='h-9 w-52 min-w-0 max-lg:flex-1 rounded-lg text-foreground/75'
         filter={filterNonEmptyUsers}
         value={filterUser}
         onChange={handleSelectUser}
       />
+      <div className='flex basis-full items-center justify-between border-b'>
+        <SelectorSearchMode />
+        <MiniButton
+          tabIndex={0}
+          title={tx('tx.lib.search.fullTable')}
+          icon={<IconTable size='1.125rem' />}
+          aria-pressed={fullTable}
+          onClick={onToggleTable}
+          className={cn(
+            'grid size-8 place-items-center focus-visible:ring-2 aria-pressed:bg-accent-blue/50 aria-pressed:text-primary',
+            searchMode !== 'context' && 'lg:hidden'
+          )}
+        />
+      </div>
     </div>
   );
 }

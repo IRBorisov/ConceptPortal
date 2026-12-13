@@ -33,7 +33,7 @@ export function useLibraryContextSearch({
   const searching = enabled && trimmedQuery.length > 0 && activeFields.length > 0;
 
   const { data, isFetching, isError, isPlaceholderData } = useQuery({
-    queryKey: [...libraryApi.contextSearchKey, debouncedQuery, activeFields, isAdmin ? 'admin' : 'user'],
+    queryKey: [...libraryApi.contextSearchKey, user.id, debouncedQuery, activeFields, isAdmin ? 'admin' : 'user'],
     queryFn: meta =>
       libraryApi.contextSearch({
         query: debouncedQuery,
@@ -41,11 +41,12 @@ export function useLibraryContextSearch({
         isAdmin,
         signal: meta.signal
       }),
-    enabled: searching,
-    staleTime: DELAYS.staleMedium
+    enabled: searching && trimmedQuery === debouncedQuery,
+    staleTime: 0,
+    gcTime: DELAYS.staleShort
   });
 
-  return resolveLibraryContextSearch({
+  const view = resolveLibraryContextSearch({
     enabled,
     query: trimmedQuery,
     debouncedQuery,
@@ -55,4 +56,5 @@ export function useLibraryContextSearch({
     isFetching,
     isPlaceholder: isPlaceholderData
   });
+  return { ...view, snippets: view.phase === 'ready' && !isError && !isFetching ? data?.snippets : undefined };
 }

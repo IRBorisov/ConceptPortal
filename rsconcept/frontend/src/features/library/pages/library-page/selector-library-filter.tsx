@@ -34,9 +34,9 @@ export function SelectorLibraryFilter({ className }: SelectorLibraryFilterProps)
   };
 
   return (
-    <div className={cn('font-controls text-sm opacity-80 transition-opacity hover:opacity-100 select-none', className)}>
+    <div className={cn('text-sm select-none', className)}>
       <Select value={value} onValueChange={handleValueChange} items={items}>
-        <SelectTrigger noBorder className='h-7 pl-2 pr-1 gap-1 pb-0'>
+        <SelectTrigger className='h-9 gap-2 rounded-lg'>
           <SelectValue placeholder={tx('tx.general.filter')} />
         </SelectTrigger>
         <SelectContent align='start'>

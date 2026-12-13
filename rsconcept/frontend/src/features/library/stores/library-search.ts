@@ -13,13 +13,7 @@ import {
 import { type LibraryFilter, type LibrarySearchMode } from '../models/library-filter';
 
 export type LibrarySearchSelectorFilter =
-  | 'all'
-  | 'hidden'
-  | 'owner_me'
-  | 'editor_me'
-  | 'type_rsform'
-  | 'type_oss'
-  | 'type_rsmodel';
+  'all' | 'hidden' | 'owner_me' | 'editor_me' | 'type_rsform' | 'type_oss' | 'type_rsmodel';
 
 const LIBRARY_SELECTOR_FILTERS: readonly LibrarySearchSelectorFilter[] = [
   'all',
@@ -35,7 +29,12 @@ function isLibrarySearchSelectorFilter(value: string): value is LibrarySearchSel
   return (LIBRARY_SELECTOR_FILTERS as readonly string[]).includes(value);
 }
 
+export type LibraryCollection = 'all' | 'favorites' | 'recent';
+
 interface LibrarySearchStore {
+  collection: LibraryCollection;
+  setCollection: (value: LibraryCollection) => void;
+
   subfolders: boolean;
   toggleSubfolders: () => void;
 
@@ -87,7 +86,9 @@ export const useLibrarySearchStore = create<LibrarySearchStore>()(
       setPath: value => set({ path: value }),
 
       location: '',
-      setLocation: value => set(!!value ? { location: value } : { location: '' }),
+      setLocation: value => set({ location: value, collection: 'all' }),
+      collection: 'all',
+      setCollection: collection => set({ collection, location: '' }),
 
       selectorFilter: 'all',
       setSelectorFilter: value => set({ selectorFilter: value }),
@@ -100,6 +101,7 @@ export const useLibrarySearchStore = create<LibrarySearchStore>()(
           query: '',
           path: '',
           location: '',
+          collection: 'all',
           selectorFilter: 'all',
           filterUser: null,
           searchMode: 'metadata',
@@ -143,6 +145,7 @@ export const useLibrarySearchStore = create<LibrarySearchStore>()(
 
 /** Utility function that indicates if custom filter is set. */
 export function useHasCustomFilter(): boolean {
+  const collection = useLibrarySearchStore(state => state.collection);
   const path = useLibrarySearchStore(state => state.path);
   const location = useLibrarySearchStore(state => state.location);
   const query = useLibrarySearchStore(state => state.query);
@@ -151,6 +154,7 @@ export function useHasCustomFilter(): boolean {
   const searchMode = useLibrarySearchStore(state => state.searchMode);
   const contextFields = useLibrarySearchStore(state => state.contextFields);
   return (
+    collection !== 'all' ||
     !!path ||
     !!location ||
     !!query ||

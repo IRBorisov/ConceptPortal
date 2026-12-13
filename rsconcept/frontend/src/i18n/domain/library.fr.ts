@@ -1,5 +1,18 @@
 export const txLibraryFr: Record<string, string> = {
   'tx.lib.library': 'Bibliothèque',
+  'tx.lib.collection.all': 'Tous les éléments',
+  'tx.lib.collection.recent': 'Ouverts récemment',
+  'tx.lib.collection.favorites': 'Favoris',
+  'tx.lib.collection.error': 'Impossible de charger les listes personnelles',
+  'tx.lib.favorite.add': 'Ajouter aux favoris',
+  'tx.lib.favorite.remove': 'Retirer des favoris',
+  'tx.lib.schema.abbr': 'SC',
+  'tx.lib.search.placeholder': 'Titre, abréviation ou description',
+  'tx.lib.search.inside': 'Rechercher dans les schémas, OSS et modèles',
+  'tx.lib.search.match': 'Extrait correspondant',
+  'tx.lib.search.open': 'Ouvrir',
+  'tx.lib.search.fullTable': 'Tableau complet',
+  'tx.lib.search.more': 'Afficher plus de résultats',
   'tx.lib.library.hint': 'Recherche et consultation des schémas',
   'tx.lib.comment': 'Commentaire',
   'tx.lib.comment.hint': 'Commentaire du développeur',
@@ -472,8 +485,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.oss.relativization.compute.fail': 'Impossible de relativiser le constituant sélectionné',
   'tx.oss.relativization.access.audience':
     'Ce schéma opérationnel est partagé plus largement que ses schémas conceptuels sources. Restreignez le schéma opérationnel ou élargissez l’accès aux schémas sources.',
-  'tx.oss.relativization.access.source':
-    'Accès refusé au schéma conceptuel source ou aux schémas dont il provient.',
+  'tx.oss.relativization.access.source': 'Accès refusé au schéma conceptuel source ou aux schémas dont il provient.',
   'tx.oss.relativization.access.forbidden': 'Droits insuffisants pour enregistrer cette relativisation.',
   'tx.oss.relativization.excluded': 'Constituants exclus',
   'tx.oss.relativization.excluded.none': 'Aucune exclusion',

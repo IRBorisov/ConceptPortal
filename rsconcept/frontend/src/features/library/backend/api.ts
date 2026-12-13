@@ -18,14 +18,17 @@ import { type LibraryContextSearchField } from '../models/library-context-search
 
 import {
   type CloneLibraryItemDTO,
+  type ContextSearchResponse,
   type CreateLibraryItemDTO,
   type CreateRSFormFromDataDTO,
   type CreateRSModelFromSandboxDTO,
   type CreateVersionDTO,
+  type PersonalLibrary,
   type RenameLocationDTO,
   schemaContextSearchResponse,
   schemaLibraryItem,
   schemaLibraryItemArray,
+  schemaPersonalLibrary,
   schemaVersionExInfo,
   type UpdateLibraryItemDTO,
   type UpdateVersionDTO,
@@ -44,6 +47,20 @@ export const libraryApi = {
   baseKey: KEYS.library,
   libraryListKey: KEYS.composite.libraryList,
   contextSearchKey: [KEYS.library, 'context-search'] as const,
+  personalKey: (userID: number | null) => [KEYS.library, 'personal', userID] as const,
+  getPersonal: (isAdmin: boolean, signal: AbortSignal) =>
+    axiosGet<PersonalLibrary>({
+      endpoint: '/api/library/personal',
+      schema: schemaPersonalLibrary,
+      options: { signal, params: isAdmin ? { admin: 1 } : undefined }
+    }),
+  updatePersonal: (itemID: number, changes: { favorite: boolean } | { opened: true }, isAdmin: boolean) =>
+    axiosPatch({
+      endpoint: `/api/library/${itemID}/personal`,
+      request: { data: changes },
+      notifyOnError: 'favorite' in changes,
+      options: { params: isAdmin ? { admin: 1 } : undefined }
+    }),
 
   getLibraryQueryOptions: ({
     isAdmin,
@@ -102,7 +119,7 @@ export const libraryApi = {
     isAdmin: boolean;
     signal?: AbortSignal;
   }) =>
-    axiosGet<{ ids: number[] }>({
+    axiosGet<ContextSearchResponse>({
       schema: schemaContextSearchResponse,
       endpoint: '/api/library/context-search',
       options: {

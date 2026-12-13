@@ -1,13 +1,6 @@
 import { HelpTopic } from '@/features/help';
 
-import {
-  IconFilterReset,
-  IconFolderEdit,
-  IconSearch,
-  IconSortAsc,
-  IconSubfolders,
-  IconText
-} from '@/components/icons';
+import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders } from '@/components/icons';
 
 import { type TourStepContent } from '../../models/tour';
 import { TourHelpLink } from '../shared/tour-help-links';
@@ -29,8 +22,8 @@ export const libraryIntroContentEn: Record<string, TourStepContent> = {
     title: 'Folders',
     body: (
       <p>
-        The left panel is the explorer. Click a folder to show its items on the right. Ctrl/Cmd-click a folder to copy
-        its path. Folder icons show whether a folder has items or nested folders.
+        On small screens, use the button beside the title to open the explorer. Click a folder to see its items.
+        Ctrl/Cmd-click a folder to copy its path. Folder icons show whether a folder has items or nested folders.
       </p>
     )
   },
@@ -48,9 +41,9 @@ export const libraryIntroContentEn: Record<string, TourStepContent> = {
     title: 'Search and filters',
     body: (
       <p>
-        The Filter selector narrows the list (type, role, hidden…). Switch Metadata (
-        <IconSearch className='inline-icon' />) and Context search (<IconText className='inline-icon' />) with the mode
-        switch; optionally use Search by owner. <IconFilterReset className='inline-icon' /> resets the filter.
+        Choose Metadata or Context search. Use Filter to select a type, your role or hidden items. You can also filter
+        by owner. The <IconFilterReset className='inline-icon' /> button clears the query and all filters and returns to
+        the full list.
       </p>
     )
   },
@@ -62,10 +55,7 @@ export const libraryIntroContentEn: Record<string, TourStepContent> = {
           Click a row to open an item. Ctrl/Cmd-click opens it in a new tab. Sort with{' '}
           <IconSortAsc className='inline-icon' /> column headers.
         </p>
-        <p>
-          Row color shows the item kind: green rows are OSS, orange rows are conceptual models, and the rest are
-          schemas.
-        </p>
+        <p>The badge at the start of each row shows the item type. Sign in to star items and find them in Favorites.</p>
       </>
     )
   }

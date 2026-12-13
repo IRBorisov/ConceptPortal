@@ -2,8 +2,6 @@
 
 import { useTx } from '@/i18n';
 
-import { IconSearch, IconText } from '@/components/icons';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/input/select';
 import { cn } from '@/components/utils';
 
 import { type LibrarySearchMode } from '../../models/library-filter';
@@ -18,32 +16,29 @@ export function SelectorSearchMode({ className }: SelectorSearchModeProps) {
   const value = useLibrarySearchStore(state => state.searchMode);
   const setSearchMode = useLibrarySearchStore(state => state.setSearchMode);
 
-  function handleValueChange(next: unknown) {
-    setSearchMode(next as LibrarySearchMode);
-  }
-
-  const items: Record<LibrarySearchMode, string> = {
-    metadata: tx('tx.lib.search.mode.metadata'),
-    context: tx('tx.lib.search.mode.context')
-  };
+  const modes = [
+    { id: 'metadata', label: tx('tx.lib.search.mode.metadata') },
+    { id: 'context', label: tx('tx.lib.search.mode.context') }
+  ] as const satisfies readonly { id: LibrarySearchMode; label: string }[];
 
   return (
-    <div className={cn('font-controls text-sm opacity-80 transition-opacity hover:opacity-100 select-none', className)}>
-      <Select value={value} onValueChange={handleValueChange} items={items}>
-        <SelectTrigger noBorder className='h-7 pl-2 pr-1 gap-1 pb-0 max-w-44'>
-          <SelectValue placeholder={tx('tx.lib.search.mode.metadata')} />
-        </SelectTrigger>
-        <SelectContent align='start'>
-          <SelectItem value='metadata'>
-            <IconSearch className='text-muted-foreground' />
-            {tx('tx.lib.search.mode.metadata')}
-          </SelectItem>
-          <SelectItem value='context'>
-            <IconText className='text-primary' />
-            {tx('tx.lib.search.mode.context')}
-          </SelectItem>
-        </SelectContent>
-      </Select>
+    <div className={cn('flex gap-4', className)}>
+      {modes.map(({ id, label }) => (
+        <button
+          key={id}
+          type='button'
+          aria-pressed={id === value}
+          onClick={() => setSearchMode(id)}
+          className={cn(
+            'py-2 -mb-px cursor-pointer border-b-2 text-sm focus-outline',
+            id === value
+              ? 'border-primary text-primary font-medium'
+              : 'border-transparent text-foreground/70 hover:text-foreground'
+          )}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

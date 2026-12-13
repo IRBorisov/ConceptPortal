@@ -2,7 +2,6 @@ import { useTx } from '@/i18n/use-tx';
 
 import {
   IconAnimationOff,
-  IconContextSelection,
   IconDownload,
   IconFilter,
   IconFilterReset,
@@ -13,7 +12,6 @@ import {
   IconFolderOpened,
   IconOSS,
   IconRSModel,
-  IconSearch,
   IconShow,
   IconSortAsc,
   IconSortDesc,
@@ -30,6 +28,10 @@ export function HelpLibraryRu() {
   return (
     <>
       <h1>{tx('tx.lib.library')}</h1>
+      <p>
+        После входа звёздочка добавляет материал в избранное. В разделе «Недавние» видны последние 30 открытых
+        материалов. Оба списка доступны на ваших устройствах.
+      </p>
       <ul>
         <li>
           <span className='text-accent-green-foreground'>зеленым </span> выделены{' '}
@@ -69,14 +71,15 @@ export function HelpLibraryRu() {
       </ul>
 
       <h2>{tx('tx.general.search')}</h2>
+      <p>
+        В контекстном поиске выберите результат, чтобы прочитать фрагмент с совпадением. Нажмите «Открыть» для перехода
+        в редактор.
+      </p>
       <ul>
+        <li>режим «Метаданные» — поиск по сокращению, названию и описанию элемента библиотеки</li>
         <li>
-          <IconSearch className='inline-icon' /> режим «Метаданные» — поиск по сокращению, названию и описанию элемента
-          библиотеки
-        </li>
-        <li>
-          <IconContextSelection className='inline-icon' /> режим «Контекстный поиск» — поиск по тексту внутри схем,
-          моделей и ОСС: термины, определения, комментарии, операции и блоки
+          режим «Контекстный поиск» — поиск по тексту внутри схем, моделей и ОСС: термины, определения, комментарии,
+          операции и блоки
         </li>
         <li>
           <IconFilter className='inline-icon' /> в контекстном режиме — выбор атрибутов для поиска; по умолчанию
