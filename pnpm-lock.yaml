@@ -380,6 +380,9 @@ importers:
       react-zoom-pan-pinch:
         specifier: ^4.4.0
         version: 4.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      unicode-case-folding:
+        specifier: 2.1.0
+        version: 2.1.0
       use-debounce:
         specifier: ^10.1.1
         version: 10.1.1(react@19.3.1)
@@ -4720,6 +4723,9 @@ packages:
 
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
+
+  unicode-case-folding@2.1.0:
+    resolution: {integrity: sha512-2eASTy6/kWvKIQbh4QSbfDN7yoT9QhV083XaOg1Yn7jFCX81R1OnuAr13G2nNYC/BOzeIDCfjj0uC39P/R5Sxw==}
 
   unicode-properties@2.0.2:
     resolution: {integrity: sha512-7MWOxBC6aT/+xeMKjdnp3GEuAMLmu0uRGD3jAN3PrGnjKynnellVkvQ6OYdeSIBwSdo67+zvgs1//7Qenb9iSA==}
@@ -9181,6 +9187,8 @@ snapshots:
       quansync: 1.0.0
 
   undici-types@8.9.0: {}
+
+  unicode-case-folding@2.1.0: {}
 
   unicode-properties@2.0.2:
     dependencies:

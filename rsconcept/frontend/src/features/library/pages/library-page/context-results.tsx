@@ -11,6 +11,7 @@ import { Button } from '@/components/control';
 import { cn } from '@/components/utils';
 
 import { labelLibraryLocationPath } from '../../labels';
+import { findContextMatch } from '../../models/find-context-match';
 
 import { FavoriteButton } from './favorite-button';
 import { LibraryItemBadge } from './library-item-badge';
@@ -24,13 +25,13 @@ interface ContextResultsProps {
 }
 
 function Match({ text, query }: { text: string; query: string }) {
-  const index = text.toLowerCase().indexOf(query.toLowerCase());
-  if (index < 0) return text;
-  const end = index + query.length;
+  const match = findContextMatch(text, query);
+  if (!match) return text;
+  const { start, end } = match;
   return (
     <>
-      {text.slice(0, index)}
-      <mark className='bg-accent-orange/65 text-foreground rounded-sm'>{text.slice(index, end)}</mark>
+      {text.slice(0, start)}
+      <mark className='bg-accent-orange/65 text-foreground rounded-sm'>{text.slice(start, end)}</mark>
       {text.slice(end)}
     </>
   );

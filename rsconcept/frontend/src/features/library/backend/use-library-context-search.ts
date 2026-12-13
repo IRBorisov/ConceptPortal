@@ -56,5 +56,5 @@ export function useLibraryContextSearch({
     isFetching,
     isPlaceholder: isPlaceholderData
   });
-  return { ...view, snippets: view.phase === 'ready' && !isError && !isFetching ? data?.snippets : undefined };
+  return { ...view, snippets: view.phase === 'ready' ? data?.snippets : undefined };
 }
