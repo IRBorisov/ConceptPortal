@@ -1,32 +1,45 @@
 'use client';
 
+import { Link } from 'react-router';
+
 import { useTx } from '@/i18n';
 
-import { TextURL } from '@/components/control';
+import { IconExternalLink, IconLibrary, IconManuals } from '@/components/icons';
 import { cn } from '@/components/utils';
+import { FOOTER_HEIGHT } from '@/stores/app-layout';
 import { external_urls } from '@/utils/constants';
+
+import { urls } from './urls';
 
 export function Footer() {
   const tx = useTx();
+  const links = [
+    { href: urls.library, label: tx('tx.lib.library'), Icon: IconLibrary },
+    { href: urls.manuals, label: tx('tx.general.help'), Icon: IconManuals },
+    { href: external_urls.concept, label: tx('tx.shell.footer.conceptCenter'), Icon: IconExternalLink }
+  ];
+
   return (
     <footer
+      style={{ height: FOOTER_HEIGHT }}
       className={cn(
-        'z-navigation',
-        'mx-auto',
-        'px-3 py-2 flex flex-col items-center gap-1',
-        'text-xs sm:text-sm select-none whitespace-nowrap text-muted-foreground bg-background'
+        'flex items-center justify-between border-t bg-muted px-2 sm:px-4',
+        'whitespace-nowrap font-main text-[12px] sm:text-[13px] text-foreground/70'
       )}
     >
-      <nav className='flex gap-3' aria-label={tx('tx.shell.footer')}>
-        <TextURL text={tx('tx.lib.library')} href='/library' color='hover:text-foreground' />
-        <TextURL text={tx('tx.general.help')} href='/manuals' color='hover:text-foreground' />
-        <TextURL
-          text={tx('tx.shell.footer.conceptCenter')}
-          href={external_urls.concept}
-          color='hover:text-foreground'
-        />
+      <nav className='flex h-full items-center gap-1 xs:gap-4 sm:gap-5' aria-label={tx('tx.shell.footer')}>
+        {links.map(({ href, label, Icon }) => (
+          <Link
+            key={href}
+            to={href}
+            title={label}
+            className='flex h-full min-w-[36px] items-center justify-center rounded-md hover:text-primary focus-outline'
+          >
+            <Icon size='17px' aria-hidden className='xs:hidden' />
+            <span className='max-xs:sr-only'>{label}</span>
+          </Link>
+        ))}
       </nav>
-
       <p>{tx('tx.shell.footer.copyright')}</p>
     </footer>
   );

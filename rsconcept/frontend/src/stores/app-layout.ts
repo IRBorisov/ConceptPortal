@@ -41,34 +41,26 @@ export const useAppLayoutStore = create<AppLayoutStore>()(set => ({
   setToastBottom: value => set(state => (state.toastBottom === value ? state : { toastBottom: value }))
 }));
 
-/** Utility function that returns the height of the main area. */
-export function useMainHeight(): string {
-  const noNavigation = useAppLayoutStore(state => state.noNavigation);
-  const noFooter = useAppLayoutStore(state => state.noFooter);
-  if (noNavigation) {
-    return '100dvh';
-  } else if (noFooter) {
-    return 'calc(100dvh - 3rem)';
-  } else {
-    return 'calc(100dvh - 6.75rem)';
-  }
+export const FOOTER_HEIGHT = '32px';
+
+export function useFooterHeight(): string {
+  return useAppLayoutStore(state => (state.noNavigation || state.noFooter ? '0px' : FOOTER_HEIGHT));
 }
 
-/** Utility function that returns the height of the viewport. */
+/** Scroll viewport below the navigation, including the footer. */
 export function useViewportHeight(): string {
   const noNavigation = useAppLayoutStore(state => state.noNavigation);
-  return !noNavigation ? 'calc(100dvh - 3rem)' : '100dvh';
+  return noNavigation ? '100dvh' : 'calc(100dvh - var(--navigation-height))';
 }
 
-/** Utility function that returns the height of the viewport with a given offset. */
+export function useMainHeight(): string {
+  const viewportHeight = useViewportHeight();
+  const footerHeight = useFooterHeight();
+  return `calc(${viewportHeight} - ${footerHeight})`;
+}
+
+/** Keep compound offsets grouped when subtracting them from the main area. */
 export function useFitHeight(offset: string, minimum: string = '0px'): string {
-  const noNavigation = useAppLayoutStore(state => state.noNavigation);
-  const noFooter = useAppLayoutStore(state => state.noFooter);
-  if (noNavigation) {
-    return `max(calc(100dvh - (${offset})), ${minimum})`;
-  } else if (noFooter) {
-    return `max(calc(100dvh - 3rem - (${offset})), ${minimum})`;
-  } else {
-    return `max(calc(100dvh - 6.75rem - (${offset})), ${minimum})`;
-  }
+  const mainHeight = useMainHeight();
+  return `max(calc(${mainHeight} - (${offset})), ${minimum})`;
 }

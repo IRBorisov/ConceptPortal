@@ -34,7 +34,10 @@ export function LayoutMain() {
   return (
     <div className='min-w-80 antialiased h-full max-w-480 mx-auto'>
       <ToasterThemed
-        className={cn('sm:text-[14px]/[20px] text-[12px]/[16px]', noNavigationAnimation ? 'mt-9' : 'mt-17')}
+        className={cn(
+          'sm:text-[14px]/[20px] text-[12px]/[16px]',
+          noNavigationAnimation ? 'mt-9' : 'mt-[calc(var(--navigation-height)+1.25rem)]'
+        )}
         aria-label={tx('tx.general.notification')}
         autoClose={3000}
         draggable={false}

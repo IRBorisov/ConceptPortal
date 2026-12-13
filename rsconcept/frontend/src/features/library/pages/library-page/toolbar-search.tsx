@@ -53,7 +53,10 @@ export function ToolbarSearch({ className, pending, hasContextResults, fullTable
   }
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2 text-base sm:text-sm', className)} data-tour='library-search'>
+    <div
+      className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-base sm:text-sm', className)}
+      data-tour='library-search'
+    >
       <div className='flex items-center gap-2 grow basis-full lg:basis-64 min-w-0'>
         <MiniButton
           tabIndex={0}

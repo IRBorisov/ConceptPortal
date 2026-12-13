@@ -30,7 +30,7 @@ export function SelectorSearchMode({ className }: SelectorSearchModeProps) {
           aria-pressed={id === value}
           onClick={() => setSearchMode(id)}
           className={cn(
-            'py-2 -mb-px cursor-pointer border-b-2 text-sm focus-outline',
+            'py-1.5 -mb-px cursor-pointer border-b-2 text-sm focus-outline',
             id === value
               ? 'border-primary text-primary font-medium'
               : 'border-transparent text-foreground/70 hover:text-foreground'

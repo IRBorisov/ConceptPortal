@@ -32,11 +32,11 @@ export function CurrentTitle({ itemType, title, archiveVersionLabel }: SchemaTit
 
   return (
     <div
-      tabIndex={-1}
+      tabIndex={0}
       className={cn(
-        'cc-fade-in relative z-pop min-w-0 overflow-hidden max-w-fit',
-        'flex flex-1 items-center gap-2',
-        'text-md text-muted-foreground pointer-events-auto'
+        'cc-fade-in relative min-w-0 max-w-fit mx-auto rounded-md focus-outline',
+        'flex items-center gap-2',
+        'text-foreground/80'
       )}
       aria-label={archiveVersionLabel ? tooltipText : tx('tx.shell.activeItem.hint')}
       data-tooltip-id={globalIDs.tooltip}
@@ -44,14 +44,11 @@ export function CurrentTitle({ itemType, title, archiveVersionLabel }: SchemaTit
     >
       <ItemIcon itemType={itemType} className='shrink-0' />
       {archiveVersionLabel ? (
-        <>
-          <span className='pt-0.5 shrink-0 font-medium text-accent-orange truncate'>{archiveVersionLabel}</span>
-          <span aria-hidden className='shrink-0 text-muted-foreground/60'>
-            ·
-          </span>
-        </>
+        <span className='max-w-2/5 shrink-0 rounded-md bg-accent-orange/20 px-2 py-1 text-sm font-medium text-accent-orange-foreground truncate'>
+          {archiveVersionLabel}
+        </span>
       ) : null}
-      <span className='pt-0.5 font-medium truncate'>{title}</span>
+      <span className='text-[12px] sm:text-sm font-medium truncate'>{title}</span>
     </div>
   );
 }

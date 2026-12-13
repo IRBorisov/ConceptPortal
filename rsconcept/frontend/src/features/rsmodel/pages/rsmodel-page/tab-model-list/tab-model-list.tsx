@@ -16,7 +16,7 @@ import { type RowSelectionState } from '@/components/data-table';
 import { SearchBar } from '@/components/input';
 import { cn } from '@/components/utils';
 import { useRowsDropHandler } from '@/hooks/use-rows-drop-handler';
-import { useFitHeight } from '@/stores/app-layout';
+import { useMainHeight } from '@/stores/app-layout';
 import { usePreferencesStore } from '@/stores/preferences';
 import { withPreventDefault } from '@/utils/utils';
 
@@ -147,23 +147,21 @@ export function TabModelList() {
     return false;
   }
 
-  const tableHeight = useFitHeight('4rem + 5px');
+  const mainHeight = useMainHeight();
 
   return (
-    <div tabIndex={-1} onKeyDown={handleKeyDown} className='relative pt-8'>
-      {isContentEditable ? (
-        <ToolbarModelList
-          className={cn(
-            'cc-tab-tools',
-            'right-4 lg:right-1/2 -translate-x-1/2 lg:translate-x-0',
-            'cc-animate-position',
-            'mx-8'
-          )}
-          hasActiveFilter={hasActiveFilter}
-        />
-      ) : null}
-
-      <div className={cn('flex items-center border-b', !isContentEditable && 'justify-center pl-10')}>
+    <div
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
+      className='relative grid grid-rows-[auto_minmax(0,1fr)] pt-8'
+      style={{ height: mainHeight }}
+    >
+      <div
+        className={cn(
+          'flex min-h-8 flex-wrap items-center border-b sm:pr-12',
+          !isContentEditable && 'justify-center sm:pl-12'
+        )}
+      >
         {isContentEditable ? (
           <div className='px-2 shrink-0' data-tour='list-selection'>
             {tx('tx.general.selection.status', {
@@ -183,6 +181,12 @@ export function TabModelList() {
           stopKeyPropagation
           data-tour='list-search'
         />
+        {isContentEditable ? (
+          <ToolbarModelList
+            className='mx-auto shrink-0 max-xl:py-0.5 xl:cc-tab-tools'
+            hasActiveFilter={hasActiveFilter}
+          />
+        ) : null}
       </div>
 
       <ExportDropdown
@@ -193,10 +197,10 @@ export function TabModelList() {
         pdfConverter={createPDFList}
       />
 
-      <div data-tour='list-table'>
+      <div className='min-h-0 min-w-0' data-tour='list-table'>
         <TableModelList
           items={filtered}
-          maxHeight={tableHeight}
+          maxHeight='100%'
           enableSelection={isContentEditable}
           selected={rowSelection}
           setSelected={handleRowSelection}

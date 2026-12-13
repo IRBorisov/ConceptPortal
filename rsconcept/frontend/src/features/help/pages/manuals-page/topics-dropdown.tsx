@@ -42,7 +42,7 @@ export function TopicsDropdown({ activeTopic, onChangeTopic }: TopicsDropdownPro
       className={cn(
         'z-topmost',
         'absolute left-0 w-54',
-        noNavigation ? 'top-0' : 'top-12',
+        noNavigation ? 'top-0' : 'top-(--navigation-height)',
         'flex flex-col',
         'text-xs sm:text-sm',
         'select-none'
