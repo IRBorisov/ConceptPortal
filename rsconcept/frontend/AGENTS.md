@@ -65,3 +65,9 @@ Cross-feature: barrels for types/schemas/constants; deep paths for hooks/stores/
 - Tailwind in `src/styles`; long class strings: group via `cn`.
 - Help manuals: topic registry in `src/features/help/pages/manuals-page/topic-page.tsx`.
 - Reusable components: no positioning utilities; pass via parent `className`.
+
+## Keep help and tours in sync
+
+- When adding, moving, renaming or removing a control, or changing a workflow, check its tooltip, the relevant manual (`src/features/help/items/`) and guided tour (`src/features/onboarding/tours/`). Update affected copy and icons in the same PR for en, ru and fr.
+- For conditional controls, explain when they appear, what they change and how to return. Check both wide and narrow layouts when behavior differs.
+- Verify that tour steps still highlight the right controls. Follow `src/features/onboarding/AGENTS.md` for anchors, versioning and tests. Run the locale parity test after changing `tx.*` messages.

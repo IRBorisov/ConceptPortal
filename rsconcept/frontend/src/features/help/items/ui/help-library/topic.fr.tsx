@@ -1,9 +1,7 @@
 import { useTx } from '@/i18n/use-tx';
 
 import {
-  IconAnimationOff,
   IconDownload,
-  IconFilter,
   IconFilterReset,
   IconFolder,
   IconFolderClosed,
@@ -12,11 +10,11 @@ import {
   IconFolderOpened,
   IconOSS,
   IconRSModel,
-  IconShow,
   IconSortAsc,
   IconSortDesc,
   IconSubfolders,
-  IconUserSearch
+  IconTable,
+  IconText
 } from '@/components/icons';
 import { isMac } from '@/utils/utils';
 
@@ -50,16 +48,12 @@ export function HelpLibraryFr() {
           <kbd>{isMac() ? 'Cmd + clic' : 'Ctrl + clic'}</kbd> sur une ligne ouvre le schéma dans un nouvel onglet
         </li>
         <li>
-          <IconShow className='inline-icon' /> les filtres d'attributs s'appliquent au clic
+          Le menu Filtre permet de choisir un type, votre rôle ou les éléments masqués. Vous pouvez aussi filtrer par
+          propriétaire.
         </li>
         <li>
-          <IconAnimationOff className='inline-icon' /> filtre par type
-        </li>
-        <li>
-          <IconUserSearch className='inline-icon' /> filtre par utilisateur
-        </li>
-        <li>
-          <IconFilterReset className='inline-icon' /> réinitialiser les filtres
+          <IconFilterReset className='inline-icon' /> à gauche du champ de recherche efface la requête et réinitialise
+          les filtres
         </li>
         <li>
           <IconSortAsc className='inline-icon' />
@@ -82,10 +76,28 @@ export function HelpLibraryFr() {
           opérations et blocs
         </li>
         <li>
-          <IconFilter className='inline-icon' /> en mode contextuel — choix des attributs à rechercher ; tous les champs
-          sont activés par défaut
+          <IconText className='inline-icon' /> dans le champ de recherche contextuelle permet de choisir les champs à
+          explorer. Tous les champs sont sélectionnés par défaut.
         </li>
       </ul>
+
+      <h2>
+        <IconTable className='inline-icon' /> {tx('tx.lib.search.fullTable')}
+      </h2>
+      <p>
+        Le bouton se trouve à droite des modes de recherche. Il change la présentation des résultats et conserve la
+        requête et les filtres.
+      </p>
+      <p>
+        Sur un écran étroit, appuyez dessus pour afficher l’abréviation, le propriétaire et la date de mise à jour dans
+        des colonnes distinctes. Faites défiler le tableau horizontalement si nécessaire. Appuyez à nouveau pour revenir
+        à la vue compacte.
+      </p>
+      <p>
+        En recherche contextuelle, le bouton est aussi disponible sur grand écran. Utilisez-le pour comparer les
+        résultats dans un tableau et les trier, par exemple par date de mise à jour. Appuyez à nouveau pour retrouver
+        les extraits.
+      </p>
 
       <h2>{tx('tx.lib.location.explorer')}</h2>
       <ul>

@@ -1,6 +1,6 @@
 import { HelpTopic } from '@/features/help';
 
-import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders } from '@/components/icons';
+import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders, IconTable } from '@/components/icons';
 
 import { type TourStepContent } from '../../models/tour';
 import { TourHelpLink } from '../shared/tour-help-links';
@@ -40,11 +40,17 @@ export const libraryIntroContentEn: Record<string, TourStepContent> = {
   search: {
     title: 'Search and filters',
     body: (
-      <p>
-        Choose Metadata or Context search. Use Filter to select a type, your role or hidden items. You can also filter
-        by owner. The <IconFilterReset className='inline-icon' /> button clears the query and all filters and returns to
-        the full list.
-      </p>
+      <>
+        <p>
+          Choose Metadata or Context search. Filter by type, role or owner. The{' '}
+          <IconFilterReset className='inline-icon' /> button to the left of the search box clears the query and filters.
+        </p>
+        <p>
+          <IconTable className='inline-icon' /> Full table, to the right of the search modes, shows all columns on
+          narrow screens. In context search it replaces matching excerpts with a sortable table. Select it again to go
+          back.
+        </p>
+      </>
     )
   },
   table: {

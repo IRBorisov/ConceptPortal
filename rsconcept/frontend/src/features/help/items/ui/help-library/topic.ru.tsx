@@ -1,9 +1,7 @@
 import { useTx } from '@/i18n/use-tx';
 
 import {
-  IconAnimationOff,
   IconDownload,
-  IconFilter,
   IconFilterReset,
   IconFolder,
   IconFolderClosed,
@@ -12,11 +10,11 @@ import {
   IconFolderOpened,
   IconOSS,
   IconRSModel,
-  IconShow,
   IconSortAsc,
   IconSortDesc,
   IconSubfolders,
-  IconUserSearch
+  IconTable,
+  IconText
 } from '@/components/icons';
 import { isMac } from '@/utils/utils';
 
@@ -50,16 +48,10 @@ export function HelpLibraryRu() {
           <kbd>{isMac() ? 'Cmd + клик' : 'Ctrl + клик'}</kbd> по строке откроет схему в новой вкладке
         </li>
         <li>
-          <IconShow className='inline-icon' /> фильтры атрибутов применяются по клику
+          В меню «Фильтр» выберите тип материала, свою роль или скрытые материалы. Владельца можно выбрать отдельно.
         </li>
         <li>
-          <IconAnimationOff className='inline-icon' /> фильтр по типу
-        </li>
-        <li>
-          <IconUserSearch className='inline-icon' /> фильтр по пользователю
-        </li>
-        <li>
-          <IconFilterReset className='inline-icon' /> сбросить фильтры
+          <IconFilterReset className='inline-icon' /> слева от строки поиска очищает запрос и сбрасывает фильтры
         </li>
         <li>
           <IconSortAsc className='inline-icon' />
@@ -82,10 +74,27 @@ export function HelpLibraryRu() {
           операции и блоки
         </li>
         <li>
-          <IconFilter className='inline-icon' /> в контекстном режиме — выбор атрибутов для поиска; по умолчанию
-          используются все поля
+          <IconText className='inline-icon' /> в строке контекстного поиска позволяет выбрать поля. По умолчанию выбраны
+          все поля.
         </li>
       </ul>
+
+      <h2>
+        <IconTable className='inline-icon' /> {tx('tx.lib.search.fullTable')}
+      </h2>
+      <p>
+        Кнопка находится справа от переключателя режимов поиска. Она меняет вид результатов и сохраняет запрос и
+        фильтры.
+      </p>
+      <p>
+        На узком экране нажмите её, чтобы увидеть сокращение, владельца и дату обновления в отдельных столбцах. Если
+        таблица не помещается, прокрутите её по горизонтали. Нажмите ещё раз, чтобы вернуться к компактному виду.
+      </p>
+      <p>
+        В контекстном поиске кнопка доступна и на широком экране. Нажмите её, чтобы сравнить найденные материалы в
+        таблице и отсортировать их, например, по дате обновления. Нажмите ещё раз, чтобы вернуться к фрагментам с
+        совпадениями.
+      </p>
 
       <h2>{tx('tx.lib.location.explorer')}</h2>
       <ul>
