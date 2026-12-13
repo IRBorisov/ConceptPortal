@@ -21,7 +21,7 @@ export function NavLocaleSwitcher() {
   }
 
   return (
-    <div ref={elementRef} onBlur={handleBlur} className='relative -ml-3 flex items-center h-full'>
+    <div ref={elementRef} onBlur={handleBlur} className='relative flex items-center h-full'>
       <NavigationButton
         text={locale.toUpperCase()}
         title={tx('tx.shell.language.hint')}
@@ -29,7 +29,7 @@ export function NavLocaleSwitcher() {
         onClick={toggle}
         aria-haspopup='true'
         aria-expanded={isOpen}
-        className='text-xs'
+        className='text-[12px] lg:px-1.5'
       />
       <Dropdown isOpen={isOpen} stretchLeft margin='mt-1' className='min-w-40'>
         <div className='px-3 py-1 text-muted-foreground border-b text-nowrap'>{tx('tx.shell.language')}</div>

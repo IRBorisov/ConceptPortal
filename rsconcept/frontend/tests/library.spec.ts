@@ -42,6 +42,20 @@ test('library page shows empty state and create link', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Создать схему' })).toBeVisible();
 });
 
+test('hover highlights the material row without recoloring or bolding the title', async ({ page }) => {
+  const item = createLibraryItem(701, 'Планирование производства');
+  dataLibraryItems.push(item);
+  await page.goto('/library');
+  const title = page.getByRole('button', { name: item.title, exact: true });
+  const row = page.getByRole('row').filter({ has: title });
+  await expect(title).toHaveCSS('font-weight', '400');
+  const color = await title.evaluate(element => getComputedStyle(element).color);
+  const background = await row.evaluate(element => getComputedStyle(element).backgroundColor);
+  await title.hover();
+  await expect(row).not.toHaveCSS('background-color', background);
+  await expect(title).toHaveCSS('color', color);
+});
+
 test('subfolders can be enabled before choosing a folder and toggled on a phone', async ({ page }) => {
   authUser();
   dataLibraryItems.push(createLibraryItem(701, 'Корневая схема'), {

@@ -52,10 +52,7 @@ export function useLibraryColumns(favorites: ReadonlySet<number> | undefined, co
         const item = props.row.original;
         return (
           <div className='min-w-0'>
-            <button
-              type='button'
-              className='block text-left font-medium cursor-pointer hover:text-primary focus-outline wrap-anywhere'
-            >
+            <button type='button' className='block text-left font-normal cursor-pointer focus-outline wrap-anywhere'>
               {item.title || item.alias}
             </button>
             {compact ? (

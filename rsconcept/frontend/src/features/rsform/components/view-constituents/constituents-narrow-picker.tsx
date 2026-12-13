@@ -8,7 +8,7 @@ import { type ModelEvalFields, type SchemaIssueFields } from '@rsconcept/domain/
 
 import { cn } from '@/components/utils';
 import { useWindowSize } from '@/hooks/use-window-size';
-import { useAppLayoutStore } from '@/stores/app-layout';
+import { useAppLayoutStore, useFooterHeight } from '@/stores/app-layout';
 
 import { ConstituentsSearch } from './constituents-search';
 import { TableSideConstituents } from './table-side-constituents';
@@ -100,21 +100,6 @@ function hasOpenSelectPopup(): boolean {
   return document.querySelector('[data-slot="select-content"]:not([data-closed])') !== null;
 }
 
-function fitHeightFromViewportOffset(
-  offset: string,
-  minimum: string,
-  noNavigation: boolean,
-  noFooter: boolean
-): string {
-  if (noNavigation) {
-    return `max(calc(100dvh - (${offset})), ${minimum})`;
-  }
-  if (noFooter) {
-    return `max(calc(100dvh - 3rem - (${offset})), ${minimum})`;
-  }
-  return `max(calc(100dvh - 6.75rem - (${offset})), ${minimum})`;
-}
-
 interface NarrowPickerOverlayProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -144,11 +129,12 @@ function NarrowPickerOverlay({
 }: NarrowPickerOverlayProps) {
   const { isLg } = useWindowSize();
   const noNavigation = useAppLayoutStore(state => state.noNavigation);
-  const noFooter = useAppLayoutStore(state => state.noFooter);
+  const footerHeight = useFooterHeight();
   const [overlayTop, setOverlayTop] = useState(0);
   const [overlayLeft, setOverlayLeft] = useState(0);
   const [overlayWidth, setOverlayWidth] = useState(0);
-  const [listMaxHeight, setListMaxHeight] = useState(LIST_MIN_HEIGHT);
+  // The fixed overlay's top is viewport-relative and already includes the navigation.
+  const listMaxHeight = `max(${LIST_MIN_HEIGHT}, 100dvh - ${overlayTop}px - ${footerHeight})`;
   const overlayRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -160,11 +146,9 @@ function NarrowPickerOverlay({
       setOverlayTop(0);
       setOverlayLeft(0);
       setOverlayWidth(0);
-      setListMaxHeight(LIST_MIN_HEIGHT);
       return;
     }
 
-    const { noNavigation: navHidden, noFooter: footerHidden } = useAppLayoutStore.getState();
     const containerRect = container.getBoundingClientRect();
     const anchorRect = anchor.getBoundingClientRect();
     const listTop = anchorRect.bottom + ANCHOR_GAP_PX;
@@ -172,7 +156,6 @@ function NarrowPickerOverlay({
     setOverlayTop(listTop);
     setOverlayLeft(containerRect.left);
     setOverlayWidth(containerRect.width);
-    setListMaxHeight(fitHeightFromViewportOffset(`${listTop}px`, LIST_MIN_HEIGHT, navHidden, footerHidden));
   });
 
   function handleActivate(cst: Constituenta) {
@@ -194,7 +177,7 @@ function NarrowPickerOverlay({
         document.removeEventListener('scroll', updateOverlayGeometry, true);
       };
     },
-    [containerRef, noFooter, noNavigation, open]
+    [containerRef, footerHeight, noNavigation, open]
   );
 
   useLayoutEffect(

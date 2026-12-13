@@ -14,7 +14,8 @@
   --line-height: 1.5;
 
   --text-max-width: 75ch;
-  --scroll-padding: 3rem;
+  --navigation-height: max(36px, 2.5rem);
+  --scroll-padding: var(--navigation-height);
 }
 
 /* Light Theme */
