@@ -7,4 +7,5 @@ from .library import (
     LibraryTemplatesView,
     LibraryViewSet
 )
+from .personal import LibraryPersonalItemView, LibraryPersonalView
 from .versions import VersionViewset, create_version, export_file, retrieve_version

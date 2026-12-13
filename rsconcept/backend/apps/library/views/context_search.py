@@ -30,5 +30,6 @@ class LibraryContextSearchView(generics.GenericAPIView):
             data=context_search_query(request.query_params)
         )
         serializer.is_valid(raise_exception=True)
-        ids = ids_for_context_search(request.user, serializer.validated_data)
-        return Response(s.LibraryContextSearchResponseSerializer({'ids': ids}).data)
+        snippets: dict[int, str] = {}
+        ids = ids_for_context_search(request.user, serializer.validated_data, snippets=snippets)
+        return Response(s.LibraryContextSearchResponseSerializer({'ids': ids, 'snippets': snippets}).data)

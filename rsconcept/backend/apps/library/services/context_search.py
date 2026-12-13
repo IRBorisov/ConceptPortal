@@ -1,4 +1,5 @@
 ''' Library context search across item and nested text fields. '''
+from functools import partial
 from typing import Iterable, Optional, cast
 
 from django.db import connection
@@ -54,6 +55,7 @@ def search_library_context(
     location: Optional[str] = None,
     subfolders: bool = False,
     item_type: Optional[str] = None,
+    snippets: dict[int, str] | None = None,
 ) -> list[int]:
     ''' Return library item ids whose nested text matches *query*. '''
     normalized_query = query.strip()
@@ -71,11 +73,12 @@ def search_library_context(
         item_type=item_type,
     )
     matching_ids: set[int] = set()
+    collect = partial(_collect_matching_ids, snippets=snippets)
 
     item_text_fields = _library_item_text_fields(active_fields)
     if item_text_fields:
         matching_ids.update(
-            _collect_matching_ids(accessible, item_text_fields, normalized_query, 'pk')
+            collect(accessible, item_text_fields, normalized_query, 'pk')
         )
 
     accessible_ids = list(accessible.values_list('pk', flat=True))
@@ -85,38 +88,24 @@ def search_library_context(
     cst_text_fields = _constituenta_text_fields(active_fields)
     if cst_text_fields:
         rsform_ids = accessible.filter(item_type=LibraryItemType.RSFORM).values_list('pk', flat=True)
-        matching_ids.update(
-            _collect_matching_ids(
-                Constituenta.objects.filter(schema_id__in=rsform_ids),
-                cst_text_fields,
-                normalized_query,
-                'schema_id'
-            )
-        )
-
-        linked_schema_ids = RSModel.objects.filter(
-            model_id__in=accessible_ids,
-            schema_id__isnull=False
-        ).values_list('schema_id', flat=True)
-        accessible_linked_schema_ids = accessible.filter(
-            item_type=LibraryItemType.RSFORM,
-            pk__in=linked_schema_ids
-        ).values_list('pk', flat=True)
-        matched_schema_ids = _collect_matching_ids(
-            Constituenta.objects.filter(schema_id__in=accessible_linked_schema_ids),
+        matched_schema_ids = collect(
+            Constituenta.objects.filter(schema_id__in=rsform_ids),
             cst_text_fields,
             normalized_query,
             'schema_id'
         )
-        matching_ids.update(
-            RSModel.objects
-            .filter(model_id__in=accessible_ids, schema_id__in=matched_schema_ids)
-            .values_list('model_id', flat=True)
-        )
+        matching_ids.update(matched_schema_ids)
+
+        # Only propagate constituent hits from schemas the caller could search directly.
+        linked = RSModel.objects.filter(model_id__in=accessible_ids, schema_id__in=matched_schema_ids)
+        for model_id, schema_id in linked.values_list('model_id', 'schema_id'):
+            matching_ids.add(model_id)
+            if snippets is not None and schema_id in snippets:
+                snippets.setdefault(model_id, snippets[schema_id])
 
         if 'definition_text' in active_fields:
             matching_ids.update(
-                _collect_matching_ids(
+                collect(
                     ConstituentData.objects.filter(model_id__in=accessible_ids),
                     ['type'],
                     normalized_query,
@@ -127,7 +116,7 @@ def search_library_context(
     oss_ids = accessible.filter(item_type=LibraryItemType.OPERATION_SCHEMA).values_list('pk', flat=True)
     if 'operation' in active_fields:
         matching_ids.update(
-            _collect_matching_ids(
+            collect(
                 Operation.objects.filter(oss_id__in=oss_ids),
                 ['alias', 'title', 'description'],
                 normalized_query,
@@ -136,7 +125,7 @@ def search_library_context(
         )
     if 'block' in active_fields:
         matching_ids.update(
-            _collect_matching_ids(
+            collect(
                 Block.objects.filter(oss_id__in=oss_ids),
                 ['title', 'description'],
                 normalized_query,
@@ -186,31 +175,51 @@ def _uses_python_casefold() -> bool:
     return connection.vendor == 'sqlite'
 
 
-def _collect_ids_casefold(queryset, text_fields: list[str], query: str, id_field: str) -> set[int]:
+def _excerpt(text: str, index: int) -> str:
+    ''' Keep the first match in view and bound the amount of text sent per item. '''
+    # Some characters (e.g. ß) expand during case folding. Map back to a source offset.
+    if len(text[:index].casefold()) != index:
+        offset = 0
+        for position, char in enumerate(text):
+            offset += len(char.casefold())
+            if offset > index:
+                index = position
+                break
+    start = max(0, index - 64)
+    end = start + 240
+    return ('…' if start else '') + text[start:end] + ('…' if end < len(text) else '')
+
+
+def _collect_matching_ids(
+    queryset, text_fields: list[str], query: str, id_field: str, *, snippets: dict[int, str] | None
+) -> set[int]:
+    python_filter = _uses_python_casefold()
+    if not python_filter:
+        condition = Q()
+        for field in text_fields:
+            condition |= Q(**{f'{field}__icontains': query})
+        queryset = queryset.filter(condition)
+        if snippets is None:
+            return set(queryset.values_list(id_field, flat=True))
+        # PostgreSQL can discard subsequent hits before transferring potentially large text.
+        if connection.vendor == 'postgresql':
+            queryset = queryset.order_by(id_field, 'pk').distinct(id_field)
+
     needle = query.casefold()
     result: set[int] = set()
-    only_fields = [id_field, *text_fields]
-    for row in queryset.only(*only_fields).iterator():
-        for field in text_fields:
-            if needle in (getattr(row, field) or '').casefold():
-                result.add(getattr(row, id_field))
+    for item_id, *values in queryset.values_list(id_field, *text_fields).iterator():
+        if item_id in result:
+            continue
+        if not python_filter:
+            result.add(item_id)
+        for text in values:
+            index = (text or '').casefold().find(needle)
+            if index >= 0:
+                result.add(item_id)
+                if snippets is not None and item_id not in snippets:
+                    snippets[item_id] = _excerpt(text, index)
                 break
     return result
-
-
-def _collect_ids_icontains(queryset, text_fields: list[str], query: str, id_field: str) -> set[int]:
-    condition = Q()
-    for field in text_fields:
-        condition |= Q(**{f'{field}__icontains': query})
-    return set(queryset.filter(condition).values_list(id_field, flat=True))
-
-
-def _collect_matching_ids(queryset, text_fields: list[str], query: str, id_field: str) -> set[int]:
-    if not text_fields:
-        return set()
-    if _uses_python_casefold():
-        return _collect_ids_casefold(queryset, text_fields, query, id_field)
-    return _collect_ids_icontains(queryset, text_fields, query, id_field)
 
 
 def _library_item_text_fields(active_fields: set[str]) -> list[str]:
@@ -232,7 +241,7 @@ def context_search_query(params) -> dict:
     return {key: params[key] for key in CONTEXT_SEARCH_PARAMS if key in params}
 
 
-def ids_for_context_search(user, validated: dict) -> list[int]:
+def ids_for_context_search(user, validated: dict, *, snippets: dict[int, str] | None = None) -> list[int]:
     ''' Run context search. Admin mode is ignored unless the user is staff. '''
     admin = bool(validated.get('admin', False))
     if admin and not (getattr(user, 'is_authenticated', False) and user.is_staff):
@@ -242,6 +251,7 @@ def ids_for_context_search(user, validated: dict) -> list[int]:
         validated.get('q', ''),
         fields=validated.get('search_fields'),
         all_items=admin,
+        snippets=snippets,
         location=validated.get('location'),
         subfolders=validated.get('subfolders', False),
         item_type=validated.get('item_type'),

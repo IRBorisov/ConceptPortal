@@ -68,6 +68,20 @@ class TestLibraryContextSearch(EndpointTester):
         response = self._search(q='UniqueTermToken')
         self.assertIn(self.schema.pk, response.data['ids'])
         self.assertNotIn(self.oss.pk, response.data['ids'])
+        self.assertEqual(response.data['snippets'], {str(self.schema.pk): 'UniqueTermToken'})
+
+    @decl_endpoint('/api/library/context-search', method='get')
+    def test_bounded_snippet_propagates_to_accessible_model(self):
+        model = LibraryItem.objects.create(item_type=LibraryItemType.RSMODEL, owner=self.user)
+        RSModel.objects.create(model=model, schema=self.schema)
+        Constituenta.objects.create(
+            schema=self.schema, alias='D2', term_resolved='ß' * 400 + 'Роль' + 'Б' * 500
+        )
+        result = self._search(q='роль', search_fields='term').data
+        snippet = result['snippets'][str(self.schema.pk)]
+        self.assertLessEqual(len(snippet), 242)
+        self.assertIn('Роль', snippet)
+        self.assertEqual(result['snippets'][str(model.pk)], snippet)
 
     @decl_endpoint('/api/library/context-search', method='get')
     def test_search_is_case_insensitive(self):
@@ -136,6 +150,7 @@ class TestLibraryContextSearch(EndpointTester):
 
         response = self._search(q='SecretLinkedTerm')
         self.assertNotIn(public_model.pk, response.data['ids'])
+        self.assertEqual(response.data['snippets'], {})
 
     @decl_endpoint('/api/library/context-search', method='get')
     def test_search_anonymous_only_public(self):
