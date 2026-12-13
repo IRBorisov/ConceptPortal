@@ -18,12 +18,13 @@ import { SelectorSearchMode } from './selector-search-mode';
 
 interface ToolbarSearchProps {
   pending: boolean;
+  hasContextResults: boolean;
   fullTable: boolean;
   onToggleTable: () => void;
   className?: string;
 }
 
-export function ToolbarSearch({ className, pending, fullTable, onToggleTable }: ToolbarSearchProps) {
+export function ToolbarSearch({ className, pending, hasContextResults, fullTable, onToggleTable }: ToolbarSearchProps) {
   const tx = useTx();
   const { items } = useLibrary();
 
@@ -35,14 +36,13 @@ export function ToolbarSearch({ className, pending, fullTable, onToggleTable }: 
 
   const resetFilter = useLibrarySearchStore(state => state.resetFilter);
   const hasCustomFilter = useHasCustomFilter();
-  const tableHint =
-    searchMode === 'context'
-      ? fullTable
-        ? tx('tx.lib.search.showExcerpts')
-        : tx('tx.lib.search.hideExcerpts')
-      : fullTable
-        ? tx('tx.lib.search.compact')
-        : tx('tx.lib.search.allColumns');
+  const tableHint = hasContextResults
+    ? fullTable
+      ? tx('tx.lib.search.showExcerpts')
+      : tx('tx.lib.search.hideExcerpts')
+    : fullTable
+      ? tx('tx.lib.search.compact')
+      : tx('tx.lib.search.allColumns');
 
   function filterNonEmptyUsers(userID: number): boolean {
     return items.some(item => item.owner === userID);
@@ -97,7 +97,7 @@ export function ToolbarSearch({ className, pending, fullTable, onToggleTable }: 
           onClick={onToggleTable}
           className={cn(
             'grid size-8 place-items-center focus-visible:ring-2 aria-pressed:bg-accent-blue/50 aria-pressed:text-primary',
-            searchMode !== 'context' && 'lg:hidden'
+            !hasContextResults && 'lg:hidden'
           )}
         />
       </div>

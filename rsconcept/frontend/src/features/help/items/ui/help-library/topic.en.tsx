@@ -84,8 +84,8 @@ export function HelpLibraryEn() {
         needed. Select it again to return to the compact view.
       </p>
       <p>
-        In context search, the button is also available on wide screens. Select it to compare the matching items in a
-        table and sort them by last update, for example. Select it again to return to the matching excerpts.
+        On wide screens, the button appears when context search finds matches. Select it to compare the matching items
+        in a table and sort them by last update, for example. Select it again to return to the matching excerpts.
       </p>
 
       <h2>{tx('tx.lib.location.explorer')}</h2>

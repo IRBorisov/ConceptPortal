@@ -48,6 +48,7 @@ export function LibraryPage() {
   const { filtered } = useApplyLibraryFilter(filter, contextSearch);
   const favorites = personal.data ? new Set(personal.data.favorites) : undefined;
   const items = selectCollection(filtered, collection, personal.data);
+  const hasContextResults = contextSearch.phase === 'ready' && items.length > 0;
   const emptyLabel =
     collection !== 'all' && personal.loading
       ? tx('tx.general.loading')
@@ -110,10 +111,11 @@ export function LibraryPage() {
         </div>
         <ToolbarSearch
           pending={contextSearch.isPending}
+          hasContextResults={hasContextResults}
           fullTable={fullTable}
           onToggleTable={() => setFullTable(value => !value)}
         />
-        {!fullTable && contextSearch.phase === 'ready' && items.length > 0 ? (
+        {!fullTable && hasContextResults ? (
           <ContextResults
             key={filter.query}
             items={items}
