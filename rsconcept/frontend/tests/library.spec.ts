@@ -330,11 +330,14 @@ test('context results preview matching text and clear stale selections on mobile
   });
   await page.goto('/library');
   await page.getByRole('button', { name: 'Контекстный поиск' }).click();
+  const tableToggle = page.getByRole('button', { name: 'Полная таблица' });
+  await expect(tableToggle).toBeHidden();
   await page.locator('#library_search').fill('роль');
   const preview = page.locator('[data-tour="library-table"] section');
   await expect(preview.locator('mark')).toHaveText('Роль');
-  const tableToggle = page.getByRole('button', { name: 'Полная таблица' });
+  await expect(tableToggle).toHaveAccessibleDescription('Показать результаты в таблице без фрагментов');
   await tableToggle.click();
+  await expect(tableToggle).toHaveAccessibleDescription('Вернуться к результатам с фрагментами');
   await expect(page.locator('#library_data tbody tr')).toHaveCount(2);
   await page.getByRole('columnheader', { name: 'Название' }).click();
   await expect(page.locator('#library_data tbody tr').first()).toContainText('Процессы');
@@ -352,6 +355,9 @@ test('context results preview matching text and clear stale selections on mobile
   await page.locator('#library_search').fill('другой запрос');
   await expect(page.getByText('Список пуст')).toBeVisible();
   await expect(preview).toHaveCount(0);
+  await expect(tableToggle).toHaveAccessibleDescription('Показать все столбцы');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(tableToggle).toBeHidden();
 });
 
 test('cached context excerpts remain highlighted if refreshing the same query fails', async ({ page }) => {

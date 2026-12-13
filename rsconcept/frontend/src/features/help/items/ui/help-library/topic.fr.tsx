@@ -94,9 +94,9 @@ export function HelpLibraryFr() {
         à la vue compacte.
       </p>
       <p>
-        En recherche contextuelle, le bouton est aussi disponible sur grand écran. Utilisez-le pour comparer les
-        résultats dans un tableau et les trier, par exemple par date de mise à jour. Appuyez à nouveau pour retrouver
-        les extraits.
+        Sur grand écran, le bouton apparaît lorsque la recherche contextuelle donne des résultats. Utilisez-le pour
+        comparer les résultats dans un tableau et les trier, par exemple par date de mise à jour. Appuyez à nouveau pour
+        retrouver les extraits.
       </p>
 
       <h2>{tx('tx.lib.location.explorer')}</h2>
