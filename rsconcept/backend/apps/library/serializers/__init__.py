@@ -4,6 +4,7 @@ from .basics import (
     AccessPolicySerializer,
     LibraryContextSearchSerializer,
     LibraryItemsByIdsSerializer,
+    LibraryPersonalUpdateSerializer,
     LocationSerializer,
     ReadOnlyFlagSerializer,
     RenameLocationSerializer,
@@ -22,4 +23,4 @@ from .data_access import (
     VersionCreateSerializer,
     VersionSerializer
 )
-from .responses import LibraryContextSearchResponseSerializer, NewVersionResponse
+from .responses import LibraryContextSearchResponseSerializer, LibraryPersonalSerializer, NewVersionResponse

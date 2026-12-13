@@ -10,6 +10,13 @@ class NewVersionResponse(StrictSerializer):
     schema = serializers.JSONField()
 
 
+class LibraryPersonalSerializer(StrictSerializer):
+    ''' Personal library collections. '''
+    favorites = serializers.ListField(child=serializers.IntegerField())
+    recent = serializers.ListField(child=serializers.IntegerField())
+
+
 class LibraryContextSearchResponseSerializer(StrictSerializer):
     ''' Serializer: library context search response. '''
+    snippets = serializers.DictField(child=serializers.CharField(), required=False)
     ids = serializers.ListField(child=serializers.IntegerField())

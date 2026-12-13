@@ -63,6 +63,17 @@ class VisibleFlagSerializer(StrictSerializer):
     visible = serializers.BooleanField()
 
 
+class LibraryPersonalUpdateSerializer(StrictSerializer):
+    ''' The server assigns the time of a visit. '''
+    favorite = serializers.BooleanField(required=False)
+    opened = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        if 'favorite' not in attrs and not attrs.get('opened'):
+            raise serializers.ValidationError('Expected favorite or opened.')
+        return attrs
+
+
 class LibraryContextSearchSerializer(StrictSerializer):
     ''' Serializer: library context search query parameters. '''
     q = serializers.CharField(required=False, allow_blank=True, default='')
