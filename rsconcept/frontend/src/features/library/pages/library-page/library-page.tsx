@@ -96,7 +96,7 @@ export function LibraryPage() {
         />
       ) : null}
       <div className={cn('flex flex-col flex-1 min-w-0 pt-2', foldersOpen && 'max-md:hidden')}>
-        <div className='flex items-center gap-2 mb-1.5 mr-(--navigation-inset)'>
+        <div className='flex items-center gap-2 px-2 mb-1.5 mr-(--navigation-inset)'>
           <LocationBreadcrumb
             className='grow min-w-0'
             collection={collection}
@@ -108,6 +108,7 @@ export function LibraryPage() {
           <ExportDropdown data={items} filename='library' />
         </div>
         <ToolbarSearch
+          className='px-2'
           pending={contextSearch.isPending}
           hasContextResults={hasContextResults}
           fullTable={fullTable}
