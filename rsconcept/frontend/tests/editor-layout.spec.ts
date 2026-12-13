@@ -3,8 +3,10 @@ import { CstType } from '@rsconcept/domain/library';
 import { authAdmin, authAnonymous } from './mocks/auth';
 import {
   createCstMock,
+  createOssMock,
   createRSFormMock,
   createRSModelMock,
+  dataOss,
   dataRSForms,
   dataRSModels,
   resetConceptMocks
@@ -140,7 +142,35 @@ test('the narrow editor picker uses the remaining space below its search field',
   await expect(page.getByRole('contentinfo')).toBeHidden();
   const picker = page.getByRole('dialog');
   await expect(picker).toBeVisible();
-  await expect.poll(() => picker.evaluate(panel => panel.getBoundingClientRect().bottom)).toBe(700);
+  for (const size of [
+    { width: 390, height: 700 },
+    { width: 720, height: 240 }
+  ]) {
+    await page.setViewportSize(size);
+    await expect.poll(() => picker.evaluate(panel => panel.getBoundingClientRect().bottom)).toBe(size.height);
+    await expect(picker).toBeVisible();
+  }
+});
+
+test('the picker follows its search field when opened during navigation collapse', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 720, height: 480 });
+  await page.goto('/sandbox?tab=2');
+  const search = page.locator('#constituents_search_narrow');
+  await expect(search).toBeVisible();
+  await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
+  await search.focus();
+  const picker = page.getByRole('dialog');
+  await expect(picker).toBeVisible();
+  await expect.poll(() => page.getByRole('main').evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  await expect
+    .poll(async () => {
+      const field = await search.boundingBox();
+      const panel = await picker.boundingBox();
+      return panel!.y - field!.y - field!.height;
+    })
+    .toBeLessThan(15);
+  await expect.poll(() => picker.evaluate(panel => panel.getBoundingClientRect().bottom)).toBe(480);
 });
 
 test('a long schema title shares the mobile header with the menu without covering the editor', async ({ page }) => {
@@ -158,6 +188,27 @@ test('a long schema title shares the mobile header with the menu without coverin
   await expect(nav.getByRole('button', { name: 'Библиотека' })).toBeVisible();
   await nav.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(nav.getByText(title)).toBeVisible();
+  const menu = nav.getByRole('button', { name: 'Меню', exact: true });
+  const create = nav.getByRole('button', { name: 'Создать', exact: true });
+  await menu.click();
+  await create.click();
+  await nav.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await menu.click();
+  await expect(create).toHaveAttribute('aria-expanded', 'false');
+  await create.click();
+  await nav.getByRole('button', { name: 'Пользователь', exact: true }).click();
+  await expect(create).toHaveAttribute('aria-expanded', 'false');
+  await page.mouse.click(10, 400);
+  await expect(menu).toBeVisible();
+  await menu.press('Enter');
+  await create.press('Enter');
+  await expect(create).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  await expect(create).toBeFocused();
+  await expect(create).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
   await expect(page.getByRole('main')).toBeVisible();
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 640 });
@@ -167,4 +218,56 @@ test('a long schema title shares the mobile header with the menu without coverin
     expect(await page.getByRole('main').evaluate(scrollRange)).toBe(0);
     expect(await page.locator('[data-tour="list-table"] .table-auto').evaluate(scrollRange)).toBeGreaterThan(0);
   }
+});
+
+test('footer navigation protects unsaved changes to the schema passport', async ({ page }) => {
+  authAdmin();
+  dataRSForms.set(704, createRSFormMock(704));
+  await page.goto('/rsforms/704');
+  const alias = page.locator('#schema_alias');
+  await alias.fill('KS_EDIT');
+  const footer = page.getByRole('contentinfo');
+  const dialog = page.getByRole('dialog');
+  await footer.getByRole('link', { name: 'Библиотека' }).click();
+  await dialog.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(alias).toHaveValue('KS_EDIT');
+  await footer.getByRole('link', { name: 'Справка' }).focus();
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(page).toHaveURL(/\/manuals$/);
+});
+
+test('the floating navigation toggle leaves library actions accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 640 });
+  await page.goto('/library');
+  await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
+  const main = page.getByRole('main');
+  await expect.poll(() => main.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  async function checkLibraryActions() {
+    await main.getByRole('button', { name: 'Экспорт', exact: true }).click();
+    await expect(main.locator('.cc-dropdown.open').getByText('CSV', { exact: true })).toBeVisible();
+    await main.getByRole('button', { name: 'Проводник', exact: true }).click();
+    await main.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  }
+
+  await checkLibraryActions();
+  const toggle = page.getByRole('button', { name: 'Показать навигацию' });
+  await expect(toggle).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(toggle).toBeHidden();
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+  await checkLibraryActions();
+});
+
+test('the OSS panel can be closed with navigation hidden', async ({ page }) => {
+  authAdmin();
+  dataOss.set(705, createOssMock(705));
+  await page.goto('/oss/705?tab=1');
+  const close = page.locator('aside').getByRole('button', { name: 'Закрыть', exact: true });
+  await expect(close).toBeVisible();
+  await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
+  await expect.poll(() => page.getByRole('main').evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  await close.click();
+  await expect(close).not.toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Показать навигацию' })).toBeVisible();
 });

@@ -14,10 +14,11 @@ interface NavigationButtonProps extends Styling {
 
 type NavigationButtonDomProps = Pick<
   React.ComponentProps<'button'>,
-  'aria-controls' | 'aria-expanded' | 'aria-haspopup'
+  'ref' | 'aria-controls' | 'aria-expanded' | 'aria-haspopup'
 >;
 
 export function NavigationButton({
+  ref,
   icon,
   primary,
   current,
@@ -33,6 +34,7 @@ export function NavigationButton({
 }: NavigationButtonProps & NavigationButtonDomProps) {
   return (
     <button
+      ref={ref}
       type='button'
       aria-label={title ?? text}
       aria-current={current ? 'page' : undefined}

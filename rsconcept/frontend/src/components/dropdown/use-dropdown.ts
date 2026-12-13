@@ -12,6 +12,7 @@ import { useRef, useState } from 'react';
  */
 export function useDropdown() {
   const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const elementRef = useRef<HTMLDivElement>(null);
 
   function handleBlur(event: React.FocusEvent<HTMLDivElement>) {
@@ -30,8 +31,17 @@ export function useDropdown() {
     setIsOpen(false);
   }
 
+  function handleEscape(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!isOpen || event.key !== 'Escape') return;
+    event.stopPropagation();
+    setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }
+
   return {
     elementRef,
+    triggerRef,
+    handleEscape,
     isOpen,
     setIsOpen,
     handleBlur,

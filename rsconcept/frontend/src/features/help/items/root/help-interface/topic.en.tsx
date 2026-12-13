@@ -76,8 +76,14 @@ export function HelpInterfaceEn() {
           <kbd>{isMac() ? 'Cmd + click' : 'Ctrl + click'}</kbd> on a navigation item opens a new tab
         </li>
         <li>
-          <IconPin size='1.25rem' className='inline-icon' /> the navigation panel can be hidden with the button in the
-          upper-right corner
+          <IconPin size='1.25rem' className='inline-icon' /> The button in the upper right hides or restores the header
+          and footer. Both reappear automatically when the window becomes narrow.
+        </li>
+        <li>
+          On narrow screens, select <em>{tx('tx.general.menu')}</em> next to the item title to replace it with
+          navigation actions, including Library, Help, language and theme settings. Select{' '}
+          <em>{tx('tx.general.close')}</em> to restore the title. Press <kbd>Esc</kbd> to close a submenu first, then
+          the menu.
         </li>
         <li>
           <IconLightTheme className='inline-icon' />

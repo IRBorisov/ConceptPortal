@@ -92,7 +92,6 @@ export function ConstituentsNarrowPicker({
   );
 }
 
-const LIST_MIN_HEIGHT = '10rem';
 const ANCHOR_GAP_PX = 4;
 
 /** Detects an open (not animating out) select dropdown, e.g. the constituents filter. */
@@ -134,7 +133,7 @@ function NarrowPickerOverlay({
   const [overlayLeft, setOverlayLeft] = useState(0);
   const [overlayWidth, setOverlayWidth] = useState(0);
   // The fixed overlay's top is viewport-relative and already includes the navigation.
-  const listMaxHeight = `max(${LIST_MIN_HEIGHT}, 100dvh - ${overlayTop}px - ${footerHeight})`;
+  const listMaxHeight = `max(0px, 100dvh - ${overlayTop}px - ${footerHeight})`;
   const overlayRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -170,9 +169,14 @@ function NarrowPickerOverlay({
         return;
       }
       updateOverlayGeometry();
+      // The portaled list must follow the moving search field even without a window resize.
+      const main = containerRef.current?.closest('main');
+      const observer = new ResizeObserver(() => updateOverlayGeometry());
+      if (main) observer.observe(main);
       window.addEventListener('resize', updateOverlayGeometry);
       document.addEventListener('scroll', updateOverlayGeometry, true);
       return () => {
+        observer.disconnect();
         window.removeEventListener('resize', updateOverlayGeometry);
         document.removeEventListener('scroll', updateOverlayGeometry, true);
       };
