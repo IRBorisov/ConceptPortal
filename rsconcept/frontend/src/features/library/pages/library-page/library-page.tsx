@@ -89,14 +89,14 @@ export function LibraryPage() {
       {foldersOpen ? (
         <MiniButton
           tabIndex={0}
-          className='absolute right-2 top-1 md:hidden'
+          className='absolute right-2 top-1 mr-(--navigation-inset) md:hidden'
           icon={<IconClose size='1.25rem' />}
           title={tx('tx.general.close')}
           onClick={() => setFoldersOpen(false)}
         />
       ) : null}
       <div className={cn('flex flex-col flex-1 min-w-0 px-3 sm:px-5 lg:px-7 pt-2', foldersOpen && 'max-md:hidden')}>
-        <div className='flex items-center gap-2 mb-1.5'>
+        <div className='flex items-center gap-2 mb-1.5 mr-(--navigation-inset)'>
           <LocationBreadcrumb
             className='grow min-w-0'
             collection={collection}

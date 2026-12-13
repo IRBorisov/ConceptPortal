@@ -10,11 +10,14 @@
 }
 
 .cc-app-layout {
+  --navigation-inset: 0px;
   --visible-navigation-height: calc(var(--navigation-height) * var(--navigation-progress));
   --visible-footer-height: calc(var(--footer-height) * var(--navigation-progress));
 
   &[data-navigation-hidden='true'] {
     --navigation-progress: 0;
+    /* Reserve the upper right corner for the floating navigation toggle. */
+    --navigation-inset: var(--navigation-height);
   }
 
   @media (prefers-reduced-motion: no-preference) {

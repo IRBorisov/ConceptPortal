@@ -78,8 +78,14 @@ export function HelpInterfaceFr() {
           <kbd>{isMac() ? 'Cmd + clic' : 'Ctrl + clic'}</kbd> sur un élément de navigation ouvre un nouvel onglet
         </li>
         <li>
-          <IconPin size='1.25rem' className='inline-icon' /> le panneau de navigation peut être masqué avec le bouton en
-          haut à droite
+          <IconPin size='1.25rem' className='inline-icon' /> Le bouton en haut à droite masque ou rétablit les barres de
+          navigation et de pied de page. Elles réapparaissent automatiquement quand la fenêtre devient étroite.
+        </li>
+        <li>
+          Sur un écran étroit, sélectionnez <em>{tx('tx.general.menu')}</em> à côté du titre du document. Les commandes
+          de navigation, dont la bibliothèque, l’aide, la langue et le thème, remplacent le titre. Sélectionnez{' '}
+          <em>{tx('tx.general.close')}</em> pour réafficher le titre. La touche <kbd>Échap</kbd> ferme d’abord le
+          sous-menu ouvert, puis le menu.
         </li>
         <li>
           <IconLightTheme className='inline-icon' />

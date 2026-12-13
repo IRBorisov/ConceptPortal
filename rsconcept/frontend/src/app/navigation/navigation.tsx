@@ -37,6 +37,8 @@ export function Navigation() {
     isOpen: isCreateOpen,
     toggle: toggleCreate,
     hide: hideCreate,
+    triggerRef,
+    handleEscape,
     handleBlur: handleCreateBlur
   } = useDropdown();
 
@@ -95,8 +97,9 @@ export function Navigation() {
           onClick={navigateSandbox}
         />
       ) : (
-        <div ref={createRef} onBlur={handleCreateBlur} className='relative'>
+        <div ref={createRef} onKeyDown={handleEscape} onBlur={handleCreateBlur} className='relative'>
           <NavigationButton
+            ref={triggerRef}
             aria-expanded={isCreateOpen}
             hideTitle={isCreateOpen}
             text={tx('tx.general.create')}

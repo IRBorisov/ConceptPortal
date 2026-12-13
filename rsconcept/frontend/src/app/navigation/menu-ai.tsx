@@ -21,6 +21,8 @@ export function MenuAI() {
     elementRef: menuRef,
     isOpen: isMenuOpen,
     toggle: toggleMenu,
+    triggerRef,
+    handleEscape,
     handleBlur: handleMenuBlur,
     hide: hideMenu
   } = useDropdown();
@@ -45,8 +47,9 @@ export function MenuAI() {
   }
 
   return (
-    <div ref={menuRef} onBlur={handleMenuBlur} className='relative flex items-center'>
+    <div ref={menuRef} onKeyDown={handleEscape} onBlur={handleMenuBlur} className='relative flex items-center'>
       <NavigationButton
+        ref={triggerRef}
         title={tx('tx.ai')}
         hideTitle={isMenuOpen}
         aria-expanded={isMenuOpen}

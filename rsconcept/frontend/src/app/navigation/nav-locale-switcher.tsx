@@ -13,7 +13,7 @@ export function NavLocaleSwitcher() {
   const tx = useTx();
   const locale = usePreferencesStore(state => state.locale);
   const setLocale = usePreferencesStore(state => state.setLocale);
-  const { elementRef, isOpen, toggle, hide, handleBlur } = useDropdown();
+  const { elementRef, triggerRef, isOpen, toggle, hide, handleEscape, handleBlur } = useDropdown();
 
   function pickLocale(next: AppLocale) {
     setLocale(next);
@@ -21,8 +21,9 @@ export function NavLocaleSwitcher() {
   }
 
   return (
-    <div ref={elementRef} onBlur={handleBlur} className='relative flex items-center h-full'>
+    <div ref={elementRef} onKeyDown={handleEscape} onBlur={handleBlur} className='relative flex items-center h-full'>
       <NavigationButton
+        ref={triggerRef}
         text={locale.toUpperCase()}
         title={tx('tx.shell.language.hint')}
         hideTitle={isOpen}

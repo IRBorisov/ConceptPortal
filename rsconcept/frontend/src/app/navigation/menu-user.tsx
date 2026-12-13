@@ -17,13 +17,21 @@ export function MenuUser() {
     elementRef: menuRef,
     isOpen: isMenuOpen,
     toggle: toggleMenu,
+    triggerRef,
+    handleEscape,
     handleBlur: handleMenuBlur,
     hide: hideMenu
   } = useDropdown();
   return (
-    <div ref={menuRef} onBlur={handleMenuBlur} className='flex items-center justify-start relative h-full'>
+    <div
+      ref={menuRef}
+      onKeyDown={handleEscape}
+      onBlur={handleMenuBlur}
+      className='flex items-center justify-start relative h-full'
+    >
       <Suspense fallback={<Loader variant='circular' scale={1.25} />}>
         <UserButton
+          ref={triggerRef}
           onLogin={() => router.push({ path: urls.login, force: true })}
           onClickUser={toggleMenu}
           isOpen={isMenuOpen}

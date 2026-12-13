@@ -11,18 +11,20 @@ import { globalIDs } from '@/utils/constants';
 import { NavigationButton } from './navigation-button';
 
 interface UserButtonProps {
+  ref: React.Ref<HTMLButtonElement>;
   onLogin: () => void;
   onClickUser: () => void;
   isOpen: boolean;
 }
 
-export function UserButton({ onLogin, onClickUser, isOpen }: UserButtonProps) {
+export function UserButton({ ref, onLogin, onClickUser, isOpen }: UserButtonProps) {
   const tx = useTx();
   const { user, isAnonymous } = useAuth();
   const adminMode = usePreferencesStore(state => state.adminMode);
   if (isAnonymous) {
     return (
       <NavigationButton
+        ref={ref}
         title={tx('tx.general.login.hint')}
         icon={<IconLogin size='1.25rem' className='icon-primary' />}
         onClick={onLogin}
@@ -31,6 +33,7 @@ export function UserButton({ onLogin, onClickUser, isOpen }: UserButtonProps) {
   } else {
     return (
       <NavigationButton
+        ref={ref}
         title={tx('tx.general.user')}
         hideTitle={isOpen}
         aria-haspopup='true'

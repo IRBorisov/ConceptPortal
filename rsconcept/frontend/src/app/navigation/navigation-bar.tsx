@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { useMatch } from 'react-router';
 
 import { useTx } from '@/i18n';
@@ -28,7 +29,8 @@ interface NavigationBarProps {
 export function NavigationBar({ title, children, account }: NavigationBarProps) {
   const tx = useTx();
   const { push } = useConceptNavigation();
-  const { elementRef, isOpen, toggle, hide, handleBlur } = useDropdown();
+  const actionsId = useId();
+  const { elementRef, triggerRef, isOpen, toggle, handleEscape, handleBlur } = useDropdown();
   const library = useMatch(urls.library);
   const manuals = useMatch(urls.manuals);
   const hidden = useAppLayoutStore(state => state.noNavigation);
@@ -40,6 +42,16 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
     return (event: React.MouseEvent<Element>) => push({ path, newTab: event.ctrlKey || event.metaKey });
   }
 
+  // WebKit does not focus buttons on click. Keep focus inside the active dropdown
+  // so moving between triggers dismisses just the previous submenu.
+  function focusNavigationButton(event: React.MouseEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    event.preventDefault();
+    button.focus({ preventScroll: true });
+  }
+
   return (
     <nav
       aria-label={tx('tx.general.navigation')}
@@ -49,9 +61,8 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
       <div
         ref={elementRef}
         onBlur={handleBlur}
-        onKeyDown={event => {
-          if (event.key === 'Escape') hide();
-        }}
+        onMouseDown={focusNavigationButton}
+        onKeyDown={handleEscape}
         inert={hidden}
         className={cn(
           'flex h-(--navigation-height) items-center justify-between gap-1 px-2 sm:pl-4 sm:pr-12 sm:gap-3',
@@ -71,15 +82,20 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
           <>
             <div className={cn('min-w-0 flex-1', isOpen && 'max-xs:hidden')}>{title}</div>
             <NavigationButton
+              ref={triggerRef}
               className='order-last xs:hidden'
               title={isOpen ? tx('tx.general.close') : tx('tx.general.menu')}
               icon={isOpen ? <IconClose size='20px' /> : <IconMenu size='20px' />}
+              aria-controls={actionsId}
               aria-expanded={isOpen}
               onClick={toggle}
             />
           </>
         ) : null}
-        <div className={cn('flex h-full shrink-0 items-center gap-0.5 xs:gap-1', title && !isOpen && 'max-xs:hidden')}>
+        <div
+          id={actionsId}
+          className={cn('flex h-full shrink-0 items-center gap-0.5 xs:gap-1', title && !isOpen && 'max-xs:hidden')}
+        >
           {children}
           <NavigationButton
             text={tx('tx.lib.library')}
