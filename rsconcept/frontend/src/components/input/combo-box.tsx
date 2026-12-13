@@ -1,7 +1,6 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDownIcon } from 'lucide-react';
 
 import { useTx } from '@/i18n';
 
@@ -12,6 +11,8 @@ import { type Styling } from '../props';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '../utils';
+
+import { SelectChevron } from './select-chevron';
 
 interface ComboBoxProps<Option> extends Styling, Pick<React.AriaAttributes, 'aria-label'> {
   /** Id of the trigger button. */
@@ -147,12 +148,7 @@ export function ComboBox<Option>({
             <span ref={labelRef} className='min-w-0 flex-1 truncate' {...tooltipAnchor}>
               {value ? labelText : placeholder}
             </span>
-            <ChevronDownIcon
-              className={cn(
-                'shrink-0 text-muted-foreground cc-hover-pulse hover:text-primary',
-                clearable && !!value && 'opacity-0'
-              )}
-            />
+            <SelectChevron className={cn(clearable && !!value && 'opacity-0')} />
             {clearable && !!value ? (
               <IconRemove
                 tabIndex={-1}

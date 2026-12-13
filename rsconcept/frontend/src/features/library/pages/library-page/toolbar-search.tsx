@@ -46,29 +46,29 @@ export function ToolbarSearch({ className, pending, fullTable, onToggleTable }: 
 
   return (
     <div className={cn('flex flex-wrap items-center gap-2 text-base sm:text-sm', className)} data-tour='library-search'>
-      <div className='flex items-center gap-1 grow basis-full lg:basis-64 min-w-0 rounded-lg border bg-input px-1 focus-within:border-primary'>
-        <SearchBar
-          id='library_search'
-          placeholder={searchMode === 'context' ? tx('tx.lib.search.inside') : tx('tx.lib.search.placeholder')}
-          noBorder
-          loading={pending}
-          className='min-w-0'
-          query={query}
-          onChangeQuery={setQuery}
-        />
-        {searchMode === 'context' ? <PopoverContextFields /> : null}
-      </div>
-      <div className='flex items-center gap-1'>
-        <SelectorLibraryFilter />
+      <div className='flex items-center gap-2 grow basis-full lg:basis-64 min-w-0'>
         <MiniButton
           tabIndex={0}
-          className='size-9 grid place-items-center focus-visible:ring-2'
+          className='size-9 shrink-0 grid place-items-center focus-visible:ring-2'
           title={tx('tx.general.filter.reset')}
           icon={<IconFilterReset size='1.25rem' className='icon-primary' />}
           onClick={resetFilter}
           disabled={!hasCustomFilter}
         />
+        <div className='flex items-center gap-1 flex-1 min-w-0 rounded-lg border bg-input px-1 focus-within:border-primary'>
+          <SearchBar
+            id='library_search'
+            placeholder={searchMode === 'context' ? tx('tx.lib.search.inside') : tx('tx.lib.search.placeholder')}
+            noBorder
+            loading={pending}
+            className='min-w-0'
+            query={query}
+            onChangeQuery={setQuery}
+          />
+          {searchMode === 'context' ? <PopoverContextFields /> : null}
+        </div>
       </div>
+      <SelectorLibraryFilter />
       <SelectUser
         aria-label={tx('tx.lib.search.byOwner')}
         placeholder={tx('tx.general.role.owner')}
