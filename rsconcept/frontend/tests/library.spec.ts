@@ -288,6 +288,22 @@ test('favorites survive reload and do not open the item', async ({ page }) => {
   await expect(page.getByText('Список пуст')).toBeVisible();
 });
 
+test('an acknowledged favorite survives a failed collection refresh', async ({ page }) => {
+  authUser();
+  dataLibraryItems.push(createLibraryItem(403, 'Сохранённая схема'));
+  await page.goto('/library');
+  const row = page.getByRole('row', { name: /Сохранённая схема/ });
+  const add = row.getByRole('button', { name: 'Добавить в избранное' });
+  await expect(add).toBeVisible();
+  const url = `${BACKEND_URL}/api/library/personal`;
+  await page.route(`${url}*`, route => route.fulfill({ status: 500, json: {} }));
+  await clickAndWaitForApi(page, add, { url, method: 'GET', ok: false });
+  const remove = row.getByRole('button', { name: 'Убрать из избранного' });
+  await expect(remove).toHaveAttribute('aria-busy', 'false');
+  await clickAndWaitForApi(page, remove, { url, method: 'GET', ok: false });
+  await expect(add).toBeVisible();
+});
+
 test('recent order follows the personal list, ignoring inaccessible ids', async ({ page }) => {
   authUser();
   dataLibraryItems.push(createLibraryItem(501, 'Первая схема'), createLibraryItem(502, 'Вторая схема'));
@@ -336,6 +352,37 @@ test('context results preview matching text and clear stale selections on mobile
   await page.locator('#library_search').fill('другой запрос');
   await expect(page.getByText('Список пуст')).toBeVisible();
   await expect(preview).toHaveCount(0);
+});
+
+test('cached context excerpts remain highlighted if refreshing the same query fails', async ({ page }) => {
+  authUser();
+  dataLibraryItems.push(createLibraryItem(303, 'Структура'));
+  const url = `${BACKEND_URL}/api/library/context-search`;
+  await page.route(`${url}*`, route => route.fulfill({ json: { ids: [303], snippets: { 303: 'İ Straße!' } } }));
+  await page.goto('/library');
+  const context = page.getByRole('button', { name: 'Контекстный поиск' });
+  await context.click();
+  await page.locator('#library_search').fill('strasse');
+  const match = page.locator('[data-tour="library-table"] section mark');
+  await expect(match).toHaveText('Straße');
+  await page.getByRole('button', { name: 'Метаданные' }).click();
+  await page.route(`${url}*`, route => route.fulfill({ status: 500, json: {} }));
+  await clickAndWaitForApi(page, context, { url, method: 'GET', ok: false });
+  await expect(match).toHaveText('Straße');
+});
+
+test('staff can record a visit after enabling admin access on the open page', async ({ page }) => {
+  dataRSForms.set(703, createRSFormMock(703));
+  const url = `${BACKEND_URL}/api/library/703/personal`;
+  await page.route(url, route => route.fulfill({ status: 404, json: {} }));
+  const denied = waitForApiResponse(page, { url, method: 'PATCH', ok: false });
+  await page.goto('/rsforms/703');
+  expect((await denied).status()).toBe(404);
+  await page.getByRole('button', { name: 'Пользователь', exact: true }).click();
+  await clickAndWaitForApi(page, page.getByRole('button', { name: 'Работа в режиме администратора' }), {
+    url: `${url}?admin=1`,
+    method: 'PATCH'
+  });
 });
 
 test('opening a model records the model only, not its embedded schema', async ({ page }) => {
