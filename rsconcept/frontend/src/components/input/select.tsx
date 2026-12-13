@@ -7,6 +7,8 @@ import { globalIDs } from '@/utils/constants';
 
 import { cn } from '../utils';
 
+import { SelectChevron } from './select-chevron';
+
 /** Root select primitive; controls open state and selected value. */
 const Select = SelectPrimitive.Root;
 
@@ -45,9 +47,7 @@ function SelectTrigger({
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon
-        render={<ChevronDownIcon className='size-4 shrink-0 cc-hover-pulse hover:text-primary' />}
-      />
+      <SelectPrimitive.Icon render={<SelectChevron />} />
     </SelectPrimitive.Trigger>
   );
 }

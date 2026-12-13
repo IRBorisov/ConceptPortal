@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ChevronDownIcon } from 'lucide-react';
 
 import { useTx } from '@/i18n';
 
@@ -10,6 +9,8 @@ import { type Styling } from '../props';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '../utils';
+
+import { SelectChevron } from './select-chevron';
 
 interface ComboMultiPropsBase<Option> extends Styling {
   /** Id of the trigger button. */
@@ -79,6 +80,7 @@ export function ComboMulti<Option>({
   const [open, setOpen] = useState(false);
   const [popoverWidth, setPopoverWidth] = useState<number | undefined>(undefined);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const showClear = value.length > 0 && !disabled;
 
   function handleOpenChange(isOpen: boolean) {
     setOpen(isOpen);
@@ -144,7 +146,7 @@ export function ComboMulti<Option>({
               'focus-outline border',
               "[&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0",
               open && 'cursor-auto',
-              !value && 'text-muted-foreground',
+              value.length === 0 && 'text-muted-foreground',
               className
             )}
             style={style}
@@ -174,13 +176,13 @@ export function ComboMulti<Option>({
               ))}
             </div>
 
-            <ChevronDownIcon className={cn('text-muted-foreground', !!value && 'opacity-0')} />
-            {!!value && !disabled ? (
+            <SelectChevron className={cn(showClear && 'opacity-0')} />
+            {showClear ? (
               <IconRemove
                 tabIndex={-1}
                 size='1rem'
                 className='cc-remove absolute pointer-events-auto right-3 cc-hover-pulse hover:text-primary'
-                onClick={value.length === 0 ? undefined : handleClear}
+                onClick={handleClear}
               />
             ) : null}
           </button>
