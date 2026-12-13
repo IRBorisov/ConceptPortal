@@ -95,7 +95,7 @@ export function LibraryPage() {
           onClick={() => setFoldersOpen(false)}
         />
       ) : null}
-      <div className={cn('flex flex-col flex-1 min-w-0 px-3 sm:px-5 lg:px-7 pt-2', foldersOpen && 'max-md:hidden')}>
+      <div className={cn('flex flex-col flex-1 min-w-0 pt-2', foldersOpen && 'max-md:hidden')}>
         <div className='flex items-center gap-2 mb-1.5 mr-(--navigation-inset)'>
           <LocationBreadcrumb
             className='grow min-w-0'
