@@ -26,17 +26,16 @@ export function LayoutSandbox() {
   const mainHeight = useMainHeight();
   const viewportHeight = useViewportHeight();
   const noNavigation = useAppLayoutStore(state => state.noNavigation);
-  const noNavigationAnimation = useAppLayoutStore(state => state.noNavigationAnimation);
   const toastBottom = useAppLayoutStore(state => state.toastBottom);
   const noFooter = useAppLayoutStore(state => state.noFooter);
   const dialogInert = useDialogInert();
 
   return (
-    <div className='min-w-80 antialiased h-full max-w-480 mx-auto'>
+    <div className='cc-app-layout min-w-80 antialiased h-full max-w-480 mx-auto' data-navigation-hidden={noNavigation}>
       <ToasterThemed
         className={cn(
           'sm:text-[14px]/[20px] text-[12px]/[16px]',
-          noNavigationAnimation ? 'mt-9' : 'mt-[calc(var(--navigation-height)+1.25rem)]'
+          noNavigation ? 'mt-9' : 'mt-[calc(var(--navigation-height)+1.25rem)]'
         )}
         aria-label={tx('tx.general.notification')}
         autoClose={3000}
@@ -62,7 +61,7 @@ export function LayoutSandbox() {
             <Outlet />
           </RouteTransition>
         </main>
-        {!noNavigation && !noFooter ? <Footer /> : null}
+        {!noFooter ? <Footer /> : null}
       </div>
     </div>
   );

@@ -2,6 +2,26 @@
  * Module: Utility classes for specific react components.
  */
 
+/* One reversible transition drives both panel sizes and every dependent height. */
+@property --navigation-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.cc-app-layout {
+  --visible-navigation-height: calc(var(--navigation-height) * var(--navigation-progress));
+  --visible-footer-height: calc(var(--footer-height) * var(--navigation-progress));
+
+  &[data-navigation-hidden='true'] {
+    --navigation-progress: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: --navigation-progress var(--duration-move) var(--ease-bezier);
+  }
+}
+
 @utility cc-btn-primary {
   color: var(--color-foreground);
   background-color: color-mix(in oklab, var(--clr-sec-200) 90%, transparent);

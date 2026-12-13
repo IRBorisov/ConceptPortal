@@ -1,11 +1,8 @@
 import { create } from 'zustand';
 
-import { PARAMETER } from '@/utils/constants';
-
 /** Application layout state manager. */
 interface AppLayoutStore {
   noNavigation: boolean;
-  noNavigationAnimation: boolean;
   toggleNoNavigation: () => void;
 
   noFooter: boolean;
@@ -17,18 +14,7 @@ interface AppLayoutStore {
 
 export const useAppLayoutStore = create<AppLayoutStore>()(set => ({
   noNavigation: false,
-  noNavigationAnimation: false,
-  toggleNoNavigation: () =>
-    set(state => {
-      if (state.noNavigation) {
-        return { noNavigation: false, noNavigationAnimation: false };
-      } else {
-        setTimeout(function hideNavigationAfterAnimation() {
-          set({ noNavigation: true, noNavigationAnimation: true });
-        }, PARAMETER.moveDuration);
-        return { noNavigation: false, noNavigationAnimation: true };
-      }
-    }),
+  toggleNoNavigation: () => set(state => ({ noNavigation: !state.noNavigation })),
 
   noFooter: false,
   hideFooter: value =>
@@ -41,16 +27,17 @@ export const useAppLayoutStore = create<AppLayoutStore>()(set => ({
   setToastBottom: value => set(state => (state.toastBottom === value ? state : { toastBottom: value }))
 }));
 
-export const FOOTER_HEIGHT = '32px';
-
+// Portaled dialogs outside the layout inherit only the static dimensions.
 export function useFooterHeight(): string {
-  return useAppLayoutStore(state => (state.noNavigation || state.noFooter ? '0px' : FOOTER_HEIGHT));
+  const noFooter = useAppLayoutStore(state => state.noFooter);
+  const hidden = useAppLayoutStore(state => state.noNavigation);
+  return noFooter ? '0px' : `var(--visible-footer-height, ${hidden ? '0px' : 'var(--footer-height)'})`;
 }
 
 /** Scroll viewport below the navigation, including the footer. */
 export function useViewportHeight(): string {
-  const noNavigation = useAppLayoutStore(state => state.noNavigation);
-  return noNavigation ? '100dvh' : 'calc(100dvh - var(--navigation-height))';
+  const hidden = useAppLayoutStore(state => state.noNavigation);
+  return `calc(100dvh - var(--visible-navigation-height, ${hidden ? '0px' : 'var(--navigation-height)'}))`;
 }
 
 export function useMainHeight(): string {

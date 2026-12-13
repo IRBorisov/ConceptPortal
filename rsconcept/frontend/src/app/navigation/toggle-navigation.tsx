@@ -9,10 +9,10 @@ import { globalIDs } from '@/utils/constants';
 
 export function ToggleNavigation() {
   const tx = useTx();
-  const noNavigationAnimation = useAppLayoutStore(state => state.noNavigationAnimation);
+  const noNavigation = useAppLayoutStore(state => state.noNavigation);
   const toggleNoNavigation = useAppLayoutStore(state => state.toggleNoNavigation);
-  const label = noNavigationAnimation ? tx('tx.shell.visibility.show') : tx('tx.shell.visibility.hide');
-  const Icon = noNavigationAnimation ? IconUnpin : IconPin;
+  const label = noNavigation ? tx('tx.shell.visibility.show') : tx('tx.shell.visibility.hide');
+  const Icon = noNavigation ? IconUnpin : IconPin;
 
   return (
     <button
@@ -20,7 +20,7 @@ export function ToggleNavigation() {
       className={cn(
         'absolute right-1 top-1 z-navigation size-8 cursor-pointer place-items-center rounded-lg',
         'text-muted-foreground hover:bg-accent-blue/30 hover:text-foreground focus-outline',
-        noNavigationAnimation ? 'grid bg-background shadow-sm' : 'hidden sm:grid'
+        noNavigation ? 'grid bg-background shadow-sm' : 'hidden sm:grid'
       )}
       onClick={toggleNoNavigation}
       data-tooltip-id={globalIDs.tooltip}

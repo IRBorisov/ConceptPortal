@@ -98,6 +98,41 @@ test('the active section and available height follow navigation visibility', asy
   await expect(nav.getByRole('button', { name: 'Справка' })).toHaveAttribute('aria-current', 'page');
 });
 
+test('navigation and content move together and a second click reverses the transition', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/library');
+  const toggle = page.getByRole('button', { name: 'Скрыть навигацию' });
+  await expect(toggle).toBeVisible();
+  const halfway = await toggle.evaluate(async button => {
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Missing navigation button');
+    const main = document.querySelector('main')!;
+    const footer = document.querySelector('footer')!;
+    const bar = button.closest('nav')!.firstElementChild!;
+    const initial = main.getBoundingClientRect();
+    button.click();
+    await new Promise(requestAnimationFrame);
+    const transition = document
+      .getAnimations()
+      .find(
+        animation => animation instanceof CSSTransition && animation.transitionProperty === '--navigation-progress'
+      );
+    if (!transition) throw new Error('Missing navigation transition');
+    transition.pause();
+    transition.currentTime = Number(transition.effect!.getTiming().duration) / 2;
+    const rect = main.getBoundingClientRect();
+    const gaps = [bar.getBoundingClientRect().bottom - rect.top, footer.getBoundingClientRect().top - rect.bottom];
+    button.click();
+    return { top: rect.top, initialTop: initial.top, gaps };
+  });
+  expect(halfway.top).toBeGreaterThan(0);
+  expect(halfway.top).toBeLessThan(halfway.initialTop);
+  for (const gap of halfway.gaps) expect(Math.abs(gap)).toBeLessThan(1);
+  await expect(toggle).toBeVisible();
+  await expect
+    .poll(() => page.getByRole('main').evaluate(main => main.getBoundingClientRect().top))
+    .toBe(halfway.initialTop);
+});
+
 test('the narrow editor picker uses the remaining space below its search field', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.goto('/sandbox?tab=2');
