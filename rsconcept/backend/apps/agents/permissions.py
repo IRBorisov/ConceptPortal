@@ -9,11 +9,16 @@ from .models import AGENT_CREDENTIAL_TYPES
 class AgentDataAccess(BasePermission):
     ''' Allow public reads; require a scoped key for writes and identity. '''
 
+    @staticmethod
+    def allows_anonymous(method: str | None, view: APIView) -> bool:
+        ''' Shared with the OpenAPI description of optional Bearer authentication. '''
+        return method in SAFE_METHODS and not getattr(view, 'agent_require_key', False)
+
     def has_permission(self, request: Request, view: APIView) -> bool:
         user = request.user
         key = request.auth
         if not isinstance(key, AGENT_CREDENTIAL_TYPES):
-            return request.method in SAFE_METHODS and not getattr(view, 'agent_require_key', False)
+            return self.allows_anonymous(request.method, view)
         if not bool(user and user.is_authenticated) or not key.is_active:
             return False
         required = getattr(view, 'agent_scope', 'read' if request.method in SAFE_METHODS else 'write')

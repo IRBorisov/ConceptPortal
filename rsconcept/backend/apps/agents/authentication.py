@@ -1,10 +1,12 @@
 ''' Authentication: Bearer API keys for /api/agents data routes. '''
 from __future__ import annotations
 
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework import authentication, exceptions
 from rest_framework.request import Request
 
 from .models import ApiKey
+from .permissions import AgentDataAccess
 from .services.mcp_oauth import authenticate_delegation
 
 
@@ -36,3 +38,18 @@ class ApiKeyAuthentication(authentication.BaseAuthentication):
     def authenticate_header(self, request: Request) -> str:
         ''' So a failed key is 401, not 403. 403 stays for a valid key without permission. '''
         return self.keyword
+
+
+class AgentBearerScheme(OpenApiAuthenticationExtension):
+    ''' Document agent tokens only on endpoints using ApiKeyAuthentication. '''
+    target_class = ApiKeyAuthentication
+    name = 'agentBearerAuth'
+
+    def get_security_definition(self, auto_schema):
+        return {'type': 'http', 'scheme': 'bearer'}
+
+    def get_security_requirement(self, auto_schema):
+        requirement = super().get_security_requirement(auto_schema)
+        if AgentDataAccess.allows_anonymous(auto_schema.method, auto_schema.view):
+            return [requirement, {}]
+        return requirement

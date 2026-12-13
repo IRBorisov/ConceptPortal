@@ -16,10 +16,10 @@ class RelativizationInputSerializer(StrictSerializer):
 class CreateStandaloneRelativizationSerializer(RelativizationInputSerializer):
     ''' Create a new library schema from the projection. '''
 
-    class ItemDataSerializer(StrictSerializer):
+    class RelativizationItemDataSerializer(StrictSerializer):
         ''' User-supplied metadata for the result. '''
         title = serializers.CharField()
         alias = serializers.CharField(max_length=255)
         description = serializers.CharField(required=False, allow_blank=True, default='')
 
-    item_data = ItemDataSerializer()
+    item_data = RelativizationItemDataSerializer()

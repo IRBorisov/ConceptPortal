@@ -4,7 +4,7 @@ from typing import cast
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status as c
 from rest_framework import viewsets
 from rest_framework.authentication import SessionAuthentication
@@ -25,9 +25,12 @@ from ..serializers import (
 )
 
 
+KEY_ID = OpenApiParameter('id', int, OpenApiParameter.PATH)
+
+
 @extend_schema(tags=['Agents'])
 @extend_schema_view(
-    list=extend_schema(summary='List own API keys'),
+    list=extend_schema(summary='List own API keys', responses={c.HTTP_200_OK: ApiKeySerializer(many=True)}),
     create=extend_schema(
         summary='Create API key (secret shown once)',
         request=ApiKeyCreateSerializer,
@@ -35,10 +38,11 @@ from ..serializers import (
     ),
     partial_update=extend_schema(
         summary='Rename API key',
+        parameters=[KEY_ID],
         request=ApiKeyUpdateSerializer,
         responses={c.HTTP_200_OK: ApiKeySerializer},
     ),
-    destroy=extend_schema(summary='Revoke API key'),
+    destroy=extend_schema(summary='Revoke API key', parameters=[KEY_ID], responses={c.HTTP_204_NO_CONTENT: None}),
 )
 class ApiKeyViewSet(viewsets.ViewSet):
     ''' CRUD for the current user's API keys. Session auth only. '''
