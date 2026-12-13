@@ -10,6 +10,7 @@ import { useTx } from '@/i18n';
 import { urls, useConceptNavigation } from '@/app';
 import { OssTabID } from '@/app/navigation/navigation-context';
 import { tabQuerySchema } from '@/app/navigation/tab-query';
+import { RecordLibraryVisit } from '@/features/library/components/record-library-visit';
 import { ConstituentaTooltip } from '@/features/rsform/components/constituenta-tooltip';
 
 import { isAxiosError } from '@/backend/api-transport';
@@ -63,6 +64,7 @@ export function OssPage() {
       <OperationTooltip />
       <ConstituentaTooltip />
       <OssEditState itemID={urlData.id}>
+        <RecordLibraryVisit itemID={urlData.id} />
         <OssTabs activeTab={urlData.tab} />
       </OssEditState>
     </ErrorBoundary>

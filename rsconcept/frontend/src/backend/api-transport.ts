@@ -198,6 +198,7 @@ export function axiosDelete<RequestData, ResponseData = void>({
 
 export function axiosPatch<RequestData, ResponseData = void>({
   endpoint,
+  notifyOnError = true,
   request,
   options,
   schema,
@@ -211,7 +212,7 @@ export function axiosPatch<RequestData, ResponseData = void>({
       return response.data;
     })
     .catch((error: Error | AxiosError | ZodError) => {
-      if (!isAbortedRequestError(error)) {
+      if (notifyOnError && !isAbortedRequestError(error)) {
         notifyError(error);
       }
       throw error;

@@ -8,7 +8,7 @@ import { libraryIntroContentRu } from './content.ru';
 /** Guided walkthrough of the library browser. */
 export const libraryIntroTour: Tour = {
   id: LibraryTourID.INTRO,
-  version: 2,
+  version: 3,
   route: '/library',
   autoStart: true,
   steps: [

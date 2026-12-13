@@ -2,7 +2,6 @@ import { useTx } from '@/i18n/use-tx';
 
 import {
   IconAnimationOff,
-  IconContextSelection,
   IconDownload,
   IconFilter,
   IconFilterReset,
@@ -13,7 +12,6 @@ import {
   IconFolderOpened,
   IconOSS,
   IconRSModel,
-  IconSearch,
   IconShow,
   IconSortAsc,
   IconSortDesc,
@@ -30,6 +28,10 @@ export function HelpLibraryEn() {
   return (
     <>
       <h1>{tx('tx.lib.library')}</h1>
+      <p>
+        Sign in to star items. Recently opened shows the last 30 items you opened. Both lists are available across your
+        devices.
+      </p>
       <ul>
         <li>
           <span className='text-accent-green-foreground'>green </span> highlights{' '}
@@ -69,14 +71,12 @@ export function HelpLibraryEn() {
       </ul>
 
       <h2>{tx('tx.general.search')}</h2>
+      <p>Select a context search result to preview a matching excerpt. Choose Open to go to the editor.</p>
       <ul>
+        <li>Metadata mode — search by alias, title, and description of a library item</li>
         <li>
-          <IconSearch className='inline-icon' /> Metadata mode — search by alias, title, and description of a library
-          item
-        </li>
-        <li>
-          <IconContextSelection className='inline-icon' /> Context search mode — search inside schemas, models, and OSS:
-          terms, definitions, comments, operations, and blocks
+          Context search mode — search inside schemas, models, and OSS: terms, definitions, comments, operations, and
+          blocks
         </li>
         <li>
           <IconFilter className='inline-icon' /> in context mode — choose which attributes to search; all fields are

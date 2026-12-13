@@ -181,5 +181,14 @@ export const schemaCreateVersion = schemaVersionInput.extend({
 });
 
 export const schemaContextSearchResponse = z.object({
-  ids: z.array(z.number())
+  ids: z.array(z.number()),
+  snippets: z.record(z.string(), z.string()).optional()
 });
+
+export type ContextSearchResponse = z.infer<typeof schemaContextSearchResponse>;
+
+export const schemaPersonalLibrary = z.object({
+  favorites: z.array(z.number()),
+  recent: z.array(z.number())
+});
+export type PersonalLibrary = z.infer<typeof schemaPersonalLibrary>;

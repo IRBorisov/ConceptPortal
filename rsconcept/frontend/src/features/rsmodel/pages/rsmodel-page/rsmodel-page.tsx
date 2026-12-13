@@ -10,6 +10,7 @@ import { useTx } from '@/i18n';
 import { urls, useConceptNavigation } from '@/app';
 import { RSModelTabID } from '@/app/navigation/navigation-context';
 import { tabQuerySchema } from '@/app/navigation/tab-query';
+import { RecordLibraryVisit } from '@/features/library/components/record-library-visit';
 import { ConstituentaTooltip } from '@/features/rsform/components/constituenta-tooltip';
 
 import { isAxiosError } from '@/backend/api-transport';
@@ -62,6 +63,7 @@ export function RSModelPage() {
     <ErrorBoundary FallbackComponent={({ error }) => <ProcessError error={error as ErrorData} />}>
       <ConstituentaTooltip />
       <ModelEditState itemID={urlData.id}>
+        <RecordLibraryVisit itemID={urlData.id} />
         <ModelTabs activeID={urlData.activeID} activeTab={urlData.tab} />
       </ModelEditState>
     </ErrorBoundary>

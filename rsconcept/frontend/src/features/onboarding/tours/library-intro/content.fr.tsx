@@ -1,13 +1,6 @@
 import { HelpTopic } from '@/features/help';
 
-import {
-  IconFilterReset,
-  IconFolderEdit,
-  IconSearch,
-  IconSortAsc,
-  IconSubfolders,
-  IconText
-} from '@/components/icons';
+import { IconFilterReset, IconFolderEdit, IconSortAsc, IconSubfolders } from '@/components/icons';
 
 import { type TourStepContent } from '../../models/tour';
 import { TourHelpLink } from '../shared/tour-help-links';
@@ -29,8 +22,9 @@ export const libraryIntroContentFr: Record<string, TourStepContent> = {
     title: 'Dossiers',
     body: (
       <p>
-        Le panneau gauche est l&apos;explorateur. Cliquez sur un dossier pour afficher ses éléments à droite.
-        Ctrl/Cmd+clic copie le chemin. Les icônes indiquent si un dossier contient des éléments ou des sous-dossiers.
+        Sur petit écran, ouvrez l’explorateur avec le bouton à gauche du titre. Cliquez sur un dossier pour afficher son
+        contenu. Ctrl/Cmd+clic copie le chemin. Les icônes indiquent si un dossier contient des éléments ou des
+        sous-dossiers.
       </p>
     )
   },
@@ -48,10 +42,10 @@ export const libraryIntroContentFr: Record<string, TourStepContent> = {
     title: 'Recherche et filtres',
     body: (
       <p>
-        Le sélecteur « Filtre » restreint la liste (type, rôle, masqués…). Basculez Métadonnées (
-        <IconSearch className='inline-icon' />) et Recherche contextuelle (<IconText className='inline-icon' />) avec le
-        commutateur de mode ; utilisez éventuellement « Recherche par propriétaire ».{' '}
-        <IconFilterReset className='inline-icon' /> réinitialise le filtre.
+        Choisissez Métadonnées ou Recherche contextuelle. Le menu Filtre permet de choisir un type, votre rôle ou les
+        éléments masqués. Vous pouvez aussi filtrer par propriétaire. Le bouton{' '}
+        <IconFilterReset className='inline-icon' /> efface la recherche et tous les filtres et rétablit la liste
+        complète.
       </p>
     )
   },
@@ -64,8 +58,8 @@ export const libraryIntroContentFr: Record<string, TourStepContent> = {
           en-têtes <IconSortAsc className='inline-icon' />.
         </p>
         <p>
-          La couleur de ligne indique le type : vert pour les OSS, orange pour les modèles conceptuels, le reste pour
-          les schémas.
+          Le badge en début de ligne indique le type. Une fois connecté, utilisez l’étoile pour ajouter un élément aux
+          favoris.
         </p>
       </>
     )

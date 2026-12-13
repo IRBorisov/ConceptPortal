@@ -1,18 +1,26 @@
 'use client';
 
+import { useState } from 'react';
+
 import { useTx } from '@/i18n';
 
 import { useAuth } from '@/features/auth/backend/use-auth';
 
+import { MiniButton } from '@/components/control';
 import { ExportDropdown } from '@/components/control/export-dropdown';
+import { IconClose } from '@/components/icons';
+import { cn } from '@/components/utils';
 
 import { useApplyLibraryFilter } from '../../backend/use-apply-library-filter';
 import { useLibrary } from '../../backend/use-library';
 import { useLibraryContextSearch } from '../../backend/use-library-context-search';
+import { usePersonalLibrary } from '../../backend/use-personal-library';
 import { useRenameLocation } from '../../backend/use-rename-location';
 import { useLibraryDialogsStore } from '../../dialogs/library-dialog-store';
+import { selectCollection } from '../../models/select-collection';
 import { useCreateLibraryFilter, useLibrarySearchStore } from '../../stores/library-search';
 
+import { ContextResults } from './context-results';
 import { LocationBreadcrumb } from './location-breadcrumb';
 import { TableLibraryItems } from './table-library-items';
 import { ToolbarSearch } from './toolbar-search';
@@ -27,6 +35,10 @@ export function LibraryPage() {
   const location = useLibrarySearchStore(state => state.location);
   const setLocation = useLibrarySearchStore(state => state.setLocation);
 
+  const [foldersOpen, setFoldersOpen] = useState(false);
+  const [fullTable, setFullTable] = useState(false);
+  const personal = usePersonalLibrary();
+  const collection = useLibrarySearchStore(state => (isAnonymous ? 'all' : state.collection));
   const filter = useCreateLibraryFilter();
   const contextSearch = useLibraryContextSearch({
     query: filter.query,
@@ -34,12 +46,18 @@ export function LibraryPage() {
     enabled: filter.searchMode === 'context'
   });
   const { filtered } = useApplyLibraryFilter(filter, contextSearch);
+  const favorites = personal.data ? new Set(personal.data.favorites) : undefined;
+  const items = selectCollection(filtered, collection, personal.data);
   const emptyLabel =
-    contextSearch.phase === 'pending'
-      ? tx('tx.lib.search.context.pending')
-      : contextSearch.phase === 'error'
-        ? tx('tx.lib.search.context.error')
-        : undefined;
+    collection !== 'all' && personal.loading
+      ? tx('tx.general.loading')
+      : collection !== 'all' && personal.failed
+        ? tx('tx.lib.collection.error')
+        : contextSearch.phase === 'pending'
+          ? tx('tx.lib.search.context.pending')
+          : contextSearch.phase === 'error'
+            ? tx('tx.lib.search.context.error')
+            : undefined;
 
   const showChangeLocation = useLibraryDialogsStore(state => state.showChangeLocation);
   const canRename = (() => {
@@ -62,23 +80,57 @@ export function LibraryPage() {
   }
 
   return (
-    <div className='relative flex max-h-full'>
-      <ViewSideLocation className='w-46 sm:w-60 shrink-0' />
-
-      <div className='grow min-w-0 flex flex-col'>
-        <LocationBreadcrumb
-          className='shrink-0 bg-input'
-          canRename={canRename}
-          onRenameLocation={() => showChangeLocation({ initial: location, onChangeLocation: handleRenameLocation })}
+    <div className='relative flex h-full min-h-0 overflow-x-clip bg-card'>
+      <ViewSideLocation
+        className={cn('w-full md:w-52 lg:w-60 shrink-0', !foldersOpen && 'max-md:hidden')}
+        onNavigate={() => setFoldersOpen(false)}
+      />
+      {foldersOpen ? (
+        <MiniButton
+          tabIndex={0}
+          className='absolute right-2 top-1 md:hidden'
+          icon={<IconClose size='1.25rem' />}
+          title={tx('tx.general.close')}
+          onClick={() => setFoldersOpen(false)}
         />
-
-        <div className='flex min-h-0 flex-col overflow-hidden border-b rounded-b-none'>
-          <div className='flex shrink-0 items-center gap-2 border-b rounded-b-none bg-input w-full'>
-            <ToolbarSearch className='h-8 w-full' />
-            <ExportDropdown data={filtered} filename='library' className='mr-1 hidden sm:block' />
-          </div>
-          <TableLibraryItems items={filtered} emptyLabel={emptyLabel} />
+      ) : null}
+      <div
+        className={cn('flex flex-col flex-1 min-w-0 px-3 sm:px-5 lg:px-7 pt-3 sm:pt-5', foldersOpen && 'max-md:hidden')}
+      >
+        <div className='flex items-center gap-2 mb-3'>
+          <LocationBreadcrumb
+            className='grow min-w-0'
+            collection={collection}
+            count={items.length}
+            onShowFolders={() => setFoldersOpen(true)}
+            canRename={canRename}
+            onRenameLocation={() => showChangeLocation({ initial: location, onChangeLocation: handleRenameLocation })}
+          />
+          <ExportDropdown data={items} filename='library' />
         </div>
+        <ToolbarSearch
+          pending={contextSearch.isPending}
+          fullTable={fullTable}
+          onToggleTable={() => setFullTable(value => !value)}
+        />
+        {!fullTable && contextSearch.phase === 'ready' && items.length > 0 ? (
+          <ContextResults
+            key={filter.query}
+            items={items}
+            query={filter.query.trim()}
+            snippets={contextSearch.snippets}
+            favorites={favorites}
+          />
+        ) : (
+          <TableLibraryItems
+            key={collection}
+            fullTable={fullTable}
+            items={items}
+            recent={collection === 'recent'}
+            favorites={favorites}
+            emptyLabel={emptyLabel}
+          />
+        )}
       </div>
     </div>
   );

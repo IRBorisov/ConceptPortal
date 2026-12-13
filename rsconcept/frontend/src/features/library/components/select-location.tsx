@@ -9,7 +9,7 @@ import { useAuth } from '@/features/auth/backend/use-auth';
 import { useLabelUser } from '@/features/users/backend/use-label-user';
 
 import { MiniButton } from '@/components/control';
-import { IconFolder, IconFolderClosed, IconFolderEmpty, IconFolderOpened } from '@/components/icons';
+import { IconDropArrow, IconFolder, IconFolderClosed, IconFolderEmpty, IconFolderOpened } from '@/components/icons';
 import { type Styling } from '@/components/props';
 import { cn } from '@/components/utils';
 
@@ -58,46 +58,24 @@ export function SelectLocation({
   const items = groupUserFoldersByOwner
     ? prioritizeCurrentUserFolderGroups(folders.getTree(), user.id)
     : folders.getTree();
-  const baseFolded = items.filter(item => item !== activeNode && !activeNode?.hasPredecessor(item));
-
-  // Manual overrides: true => force folded, false => force unfolded
-  const [manualOverrides, setManualOverrides] = useState<Map<FolderNode, boolean>>(new Map());
-
-  const folded = (() => {
-    const set = new Set<FolderNode>(baseFolded);
-    manualOverrides.forEach((isFolded, node) => {
-      if (isFolded) {
-        set.add(node);
-      } else {
-        set.delete(node);
-      }
-    });
-    return Array.from(set);
-  })();
-
-  function onFoldItem(target: FolderNode, showChildren: boolean) {
-    setManualOverrides(prev => {
-      const next = new Map(prev);
-      if (showChildren) {
-        // Currently folded -> unfold target only
-        next.set(target, false);
-      } else {
-        // Currently unfolded -> fold target and all its descendants
-        next.set(target, true);
-        for (const item of items) {
-          if (item !== target && item.hasPredecessor(target)) {
-            next.set(item, true);
-          }
-        }
-      }
-      return next;
-    });
+  const [tree, setTree] = useState(() => revealLocation(new Set<string>(), value));
+  if (tree.value !== value) {
+    // Navigation via breadcrumbs or a renamed folder also reveals the selected path.
+    setTree(revealLocation(tree.expanded, value));
   }
 
-  function onClickFold(event: React.MouseEvent<Element>, target: FolderNode) {
-    event.preventDefault();
-    event.stopPropagation();
-    onFoldItem(target, folded.includes(target));
+  function toggleFolder(path: string, trigger?: HTMLButtonElement) {
+    const expanded = new Set(tree.expanded);
+    if (expanded.has(path)) {
+      expanded.delete(path);
+    } else {
+      expanded.add(path);
+      if (trigger && !dense) {
+        // Wait for the new rows to extend the scroll area before revealing the first children.
+        requestAnimationFrame(() => trigger.scrollIntoView({ block: 'nearest' }));
+      }
+    }
+    setTree({ value, expanded });
   }
 
   function onClickRow(event: React.MouseEvent<Element>, target: FolderNode) {
@@ -105,6 +83,9 @@ export function SelectLocation({
     if (onControlClick && (event.ctrlKey || event.metaKey)) {
       onControlClick(target);
       return;
+    }
+    if (target === activeNode && !tree.expanded.has(value)) {
+      toggleFolder(value);
     }
     onSelect(target);
   }
@@ -120,60 +101,101 @@ export function SelectLocation({
     return labelFolderNode(item);
   }
 
+  const visible = visibleFolders(items, tree.expanded);
   return (
     <div className={cn('flex flex-col cc-scroll-y', className)} style={style}>
-      {items.map((item, index) =>
-        !item.parent || !folded.includes(item.parent) ? (
+      {visible.map(item => {
+        const path = item.getPath();
+        const expanded = tree.expanded.has(path);
+        const hasChildren = item.children.size > 0;
+        const label = folderLabel(item);
+        const ClosedIcon = item.filesInside ? IconFolderClosed : IconFolderEmpty;
+        const LeafIcon = item.filesInside ? IconFolder : IconFolderEmpty;
+        return (
           <div
-            tabIndex={-1}
-            key={`${prefix}${index}`}
+            key={prefix + path}
             className={cn(
-              !dense && (item.parent ? 'min-h-7 sm:min-h-8' : 'min-h-9 sm:min-h-10'),
-              item.parent ? 'pr-3 py-1' : 'px-3 py-2',
-              'flex items-center gap-2',
-              'cc-scroll-row',
-              'cc-hover-bg cc-animate-color duration-fade',
-              'cursor-pointer',
-              'leading-3 sm:leading-4',
-              'shrink-0',
+              'flex shrink-0 items-stretch cc-scroll-row cc-hover-bg cc-animate-color duration-fade',
+              dense ? 'leading-4' : 'min-h-12 md:min-h-8 leading-5',
               !item.parent && 'font-controls text-muted-foreground',
-              activeNode === item && 'cc-selected',
-              !item.parent && activeNode === item && 'text-foreground'
+              activeNode === item && 'cc-selected text-foreground'
             )}
-            style={{ paddingLeft: `${(item.rank > 5 ? 5 : item.rank) * 0.5 + 0.5}rem` }}
-            onClick={event => onClickRow(event, item)}
+            style={{ paddingLeft: `${Math.min(item.rank, 5) * (dense ? 0.5 : 0.875) + (dense ? 0.5 : 0.25)}rem` }}
           >
-            {item.children.size > 0 ? (
+            {hasChildren ? (
               <MiniButton
                 noPadding
-                icon={
-                  folded.includes(item) ? (
-                    item.filesInside ? (
-                      <IconFolderClosed size='1rem' className='icon-primary' />
-                    ) : (
-                      <IconFolderEmpty size='1rem' className='icon-primary' />
-                    )
-                  ) : (
-                    <IconFolderOpened size='1rem' className='icon-green' />
-                  )
-                }
-                title={folded.includes(item) ? tx('tx.lib.folder.expand') : tx('tx.lib.folder.collapse')}
-                aria-label={folded.includes(item) ? tx('tx.lib.folder.expand') : tx('tx.lib.folder.collapse')}
-                onClick={event => onClickFold(event, item)}
-              />
-            ) : (
-              <div>
-                {item.filesInside ? (
-                  <IconFolder size='1rem' className='text-foreground' />
-                ) : (
-                  <IconFolderEmpty size='1rem' className='text-foreground-muted' />
+                tabIndex={dense ? -1 : 0}
+                aria-expanded={expanded}
+                aria-description={label}
+                className={cn(
+                  'flex shrink-0 items-center gap-1 focus-visible:ring-2',
+                  !dense && 'scroll-mb-20 max-md:w-12'
                 )}
-              </div>
-            )}
-            <div className='self-center text-start'>{folderLabel(item)}</div>
+                icon={
+                  <>
+                    {!dense && (
+                      <IconDropArrow size='0.875rem' className={cn('max-md:ml-auto', !expanded && '-rotate-90')} />
+                    )}
+                    {expanded ? (
+                      <IconFolderOpened size='1rem' className='icon-green' />
+                    ) : (
+                      <ClosedIcon size='1rem' className='icon-primary' />
+                    )}
+                  </>
+                }
+                title={expanded ? tx('tx.lib.folder.collapse') : tx('tx.lib.folder.expand')}
+                onClick={event => toggleFolder(path, event.currentTarget)}
+              />
+            ) : null}
+            <button
+              type='button'
+              ref={!dense && activeNode === item ? revealSelectedFolder : undefined}
+              tabIndex={dense ? -1 : 0}
+              aria-current={activeNode === item ? 'location' : undefined}
+              className={cn(
+                'flex flex-1 min-w-0 gap-2 items-center text-start wrap-anywhere cursor-pointer focus-outline pr-2',
+                !dense && 'scroll-my-12',
+                item.parent ? 'py-1' : 'py-2',
+                hasChildren ? 'pl-2' : !dense && 'pl-4.5 max-md:pl-8'
+              )}
+              onClick={event => onClickRow(event, item)}
+            >
+              {!hasChildren && <LeafIcon size='1rem' className='shrink-0 text-muted-foreground' />}
+              {label}
+            </button>
           </div>
-        ) : null
-      )}
+        );
+      })}
     </div>
   );
+}
+
+// The mobile explorer stays mounted while hidden. Reveal a restored selection when it becomes visible.
+function revealSelectedFolder(button: HTMLButtonElement | null) {
+  if (!button) return;
+  const observer = new ResizeObserver(() => {
+    if (button.clientHeight) button.scrollIntoView({ block: 'nearest' });
+  });
+  observer.observe(button);
+  return () => observer.disconnect();
+}
+
+// Paths survive refreshed FolderNode instances and include virtual admin owner segments.
+function revealLocation(previous: Set<string>, value: string) {
+  const expanded = new Set(previous);
+  for (let path = value; path; path = path.slice(0, path.lastIndexOf('/'))) {
+    expanded.add(path);
+  }
+  return { value, expanded };
+}
+
+function visibleFolders(items: FolderNode[], expanded: Set<string>) {
+  // getTree() visits parents first. A collapsed ancestor hides the whole branch.
+  const open = new Set<FolderNode>();
+  return items.filter(item => {
+    if (item.parent && !open.has(item.parent)) return false;
+    if (expanded.has(item.getPath())) open.add(item);
+    return true;
+  });
 }

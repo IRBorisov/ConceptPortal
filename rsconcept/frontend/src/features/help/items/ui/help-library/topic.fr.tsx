@@ -2,7 +2,6 @@ import { useTx } from '@/i18n/use-tx';
 
 import {
   IconAnimationOff,
-  IconContextSelection,
   IconDownload,
   IconFilter,
   IconFilterReset,
@@ -13,7 +12,6 @@ import {
   IconFolderOpened,
   IconOSS,
   IconRSModel,
-  IconSearch,
   IconShow,
   IconSortAsc,
   IconSortDesc,
@@ -30,6 +28,10 @@ export function HelpLibraryFr() {
   return (
     <>
       <h1>{tx('tx.lib.library')}</h1>
+      <p>
+        Connectez-vous pour ajouter des éléments aux favoris avec l’étoile. La liste des éléments récents contient les
+        30 derniers éléments ouverts. Les deux listes sont disponibles sur tous vos appareils.
+      </p>
       <ul>
         <li>
           <span className='text-accent-green-foreground'>vert </span> indique les{' '}
@@ -69,14 +71,15 @@ export function HelpLibraryFr() {
       </ul>
 
       <h2>{tx('tx.general.search')}</h2>
+      <p>
+        Sélectionnez un résultat de recherche contextuelle pour lire un extrait. Cliquez sur Ouvrir pour accéder à
+        l’éditeur.
+      </p>
       <ul>
+        <li>mode Métadonnées — recherche par abréviation, titre et description de l'élément de bibliothèque</li>
         <li>
-          <IconSearch className='inline-icon' /> mode Métadonnées — recherche par abréviation, titre et description de
-          l'élément de bibliothèque
-        </li>
-        <li>
-          <IconContextSelection className='inline-icon' /> mode Recherche contextuelle — recherche dans les schémas,
-          modèles et OSS : termes, définitions, commentaires, opérations et blocs
+          mode Recherche contextuelle — recherche dans les schémas, modèles et OSS : termes, définitions, commentaires,
+          opérations et blocs
         </li>
         <li>
           <IconFilter className='inline-icon' /> en mode contextuel — choix des attributs à rechercher ; tous les champs

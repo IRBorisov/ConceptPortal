@@ -44,6 +44,8 @@ export { LuMoon as IconDarkTheme } from 'react-icons/lu';
 export { LuSun as IconLightTheme } from 'react-icons/lu';
 export { IoVideocamOutline as IconVideo } from 'react-icons/io5';
 export { LuFolderTree as IconFolderTree } from 'react-icons/lu';
+export { LuTable as IconTable } from 'react-icons/lu';
+export { LuHistory as IconRecent, LuStar as IconFavorite } from 'react-icons/lu';
 export { LuFolder as IconFolder } from 'react-icons/lu';
 export { LuFolderSearch as IconFolderSearch } from 'react-icons/lu';
 export { LuFolders as IconSubfolders } from 'react-icons/lu';

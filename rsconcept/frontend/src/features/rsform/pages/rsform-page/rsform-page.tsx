@@ -10,6 +10,7 @@ import { useTx } from '@/i18n';
 import { urls, useConceptNavigation } from '@/app';
 import { RSTabID } from '@/app/navigation/navigation-context';
 import { tabQuerySchema } from '@/app/navigation/tab-query';
+import { RecordLibraryVisit } from '@/features/library/components/record-library-visit';
 
 import { isAxiosError } from '@/backend/api-transport';
 import { Divider } from '@/components/container';
@@ -70,6 +71,7 @@ export function RSFormPage() {
     >
       <ConstituentaTooltip />
       <SchemaEditState itemID={urlData.id} activeVersion={urlData.version}>
+        <RecordLibraryVisit itemID={urlData.id} />
         <RSFormTabs activeID={urlData.activeID} activeTab={urlData.tab} />
       </SchemaEditState>
     </ErrorBoundary>

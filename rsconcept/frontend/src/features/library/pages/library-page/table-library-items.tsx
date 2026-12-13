@@ -2,64 +2,44 @@
 
 import { useTx } from '@/i18n';
 import { type LibraryItem } from '@rsconcept/domain/library';
-import { LibraryItemType } from '@rsconcept/domain/library';
-
-import { useConceptNavigation } from '@/app';
 
 import { TextURL } from '@/components/control';
-import { DataTable, type IConditionalStyle, type VisibilityState } from '@/components/data-table';
+import { DataTable, type VisibilityState } from '@/components/data-table';
+import { cn } from '@/components/utils';
 import { useWindowSize } from '@/hooks/use-window-size';
 import { usePreferencesStore } from '@/stores/preferences';
 
 import { useLibrarySearchStore } from '../../stores/library-search';
 
 import { useLibraryColumns } from './use-library-columns';
+import { useOpenLibraryItem } from './use-open-library-item';
 
 interface TableLibraryItemsProps {
   items: LibraryItem[];
+  fullTable: boolean;
+  favorites: ReadonlySet<number> | undefined;
+  recent: boolean;
   /** Replaces the finished-empty copy while a context search is unfinished or failed. */
   emptyLabel?: string;
 }
 
-export function TableLibraryItems({ items, emptyLabel }: TableLibraryItemsProps) {
+export function TableLibraryItems({ items, emptyLabel, favorites, recent, fullTable }: TableLibraryItemsProps) {
   const tx = useTx();
-  const router = useConceptNavigation();
-  const { isSmall } = useWindowSize();
+  const handleOpenItem = useOpenLibraryItem();
+  const { isSmall, isLg } = useWindowSize();
   const resetFilter = useLibrarySearchStore(state => state.resetFilter);
 
   const itemsPerPage = usePreferencesStore(state => state.libraryPagination);
   const setItemsPerPage = usePreferencesStore(state => state.setLibraryPagination);
 
-  const columns = useLibraryColumns();
-  const columnVisibility: VisibilityState = { owner: !isSmall };
-  const conditionalRowStyles: IConditionalStyle<LibraryItem>[] = [
-    {
-      when: (item: LibraryItem) => item.item_type === LibraryItemType.OSS,
-      className: 'text-accent-green-foreground'
-    },
-    {
-      when: (item: LibraryItem) => item.item_type === LibraryItemType.RSMODEL,
-      className: 'text-accent-orange-foreground'
-    }
-  ];
-
-  function handleOpenItem(item: LibraryItem, event: React.MouseEvent<Element>) {
-    const selection = window.getSelection();
-    if (!!selection && selection.toString().length > 0) {
-      return;
-    }
-    switch (item.item_type) {
-      case LibraryItemType.RSFORM:
-        router.gotoRSForm(item.id, undefined, event.ctrlKey || event.metaKey);
-        break;
-      case LibraryItemType.OSS:
-        router.gotoOss(item.id, event.ctrlKey || event.metaKey);
-        break;
-      case LibraryItemType.RSMODEL:
-        router.gotoRSModel(item.id, event.ctrlKey || event.metaKey);
-        break;
-    }
-  }
+  const compact = !isLg && !fullTable;
+  const columns = useLibraryColumns(favorites, compact);
+  const columnVisibility: VisibilityState = {
+    owner: !compact,
+    alias: !compact,
+    time_update: !compact || !isSmall,
+    favorite: !!favorites
+  };
 
   return (
     <div data-tour='library-table' className='flex min-h-0 flex-col'>
@@ -67,7 +47,11 @@ export function TableLibraryItems({ items, emptyLabel }: TableLibraryItemsProps)
         id='library_data'
         columns={columns}
         data={items}
-        className='cc-scroll-y text-xs sm:text-sm'
+        className={cn(
+          'cc-scroll-y text-base sm:text-sm [&_td]:py-2.5 [&_td]:border-border/50 [&_th]:text-foreground/70',
+          fullTable && 'max-lg:[&_table]:min-w-160'
+        )}
+        conditionalRowStyles={[{ when: () => true, className: 'bg-card' }]}
         noDataComponent={
           <div className='cc-column dense p-3 items-center min-h-24'>
             <p>{emptyLabel ?? tx('tx.list.empty')}</p>
@@ -82,15 +66,18 @@ export function TableLibraryItems({ items, emptyLabel }: TableLibraryItemsProps)
         columnVisibility={columnVisibility}
         onRowClicked={handleOpenItem}
         enableSorting
-        initialSorting={{
-          id: 'time_update',
-          desc: true
-        }}
+        initialSorting={
+          recent
+            ? undefined
+            : {
+                id: 'time_update',
+                desc: true
+              }
+        }
         enablePagination
         paginationPerPage={itemsPerPage}
         onChangePaginationOption={setItemsPerPage}
         paginationOptions={[10, 20, 30, 50, 100]}
-        conditionalRowStyles={conditionalRowStyles}
       />
     </div>
   );
