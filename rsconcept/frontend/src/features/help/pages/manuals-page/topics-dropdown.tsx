@@ -9,7 +9,7 @@ import { useDropdown } from '@/components/dropdown';
 import { IconMenuFold, IconMenuUnfold } from '@/components/icons';
 import { SearchBar, SelectTree } from '@/components/input';
 import { cn } from '@/components/utils';
-import { useAppLayoutStore, useFitHeight } from '@/stores/app-layout';
+import { useFitHeight } from '@/stores/app-layout';
 import { prefixes } from '@/utils/constants';
 
 import { describeHelpTopic, labelHelpTopic } from '../../labels';
@@ -25,7 +25,6 @@ interface TopicsDropdownProps {
 export function TopicsDropdown({ activeTopic, onChangeTopic }: TopicsDropdownProps) {
   const tx = useTx();
   const { elementRef, isOpen, toggle, handleBlur, hide } = useDropdown();
-  const noNavigation = useAppLayoutStore(state => state.noNavigation);
   const treeHeight = useFitHeight('4rem + 2px');
   const [query, setQuery] = useState('');
 
@@ -42,7 +41,7 @@ export function TopicsDropdown({ activeTopic, onChangeTopic }: TopicsDropdownPro
       className={cn(
         'z-topmost',
         'absolute left-0 w-54',
-        noNavigation ? 'top-0' : 'top-(--navigation-height)',
+        'top-(--visible-navigation-height)',
         'flex flex-col',
         'text-xs sm:text-sm',
         'select-none'

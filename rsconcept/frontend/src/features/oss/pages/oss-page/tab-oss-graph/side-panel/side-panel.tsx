@@ -25,7 +25,7 @@ interface SidePanelProps {
 
 export function SidePanel({ isMounted, className }: SidePanelProps) {
   const tx = useTx();
-  const noNavigationAnimation = useAppLayoutStore(state => state.noNavigationAnimation);
+  const noNavigation = useAppLayoutStore(state => state.noNavigation);
   const setToastBottom = useAppLayoutStore(state => state.setToastBottom);
   const onSetToastBottom = useEffectEvent(setToastBottom);
   const { isMutable, selectedItems } = useOssEdit();
@@ -61,7 +61,7 @@ export function SidePanel({ isMounted, className }: SidePanelProps) {
         icon={<IconClose size='1.25rem' />}
         className={cn(
           'absolute z-pop transition-transform duration-move right-0 top-0',
-          noNavigationAnimation ? '-translate-x-4 translate-y-0' : 'translate-x-0 translate-y-1'
+          noNavigation ? '-translate-x-4 translate-y-0' : 'translate-x-0 translate-y-1'
         )}
         onClick={closePanel}
       />

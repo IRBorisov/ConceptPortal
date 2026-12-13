@@ -31,8 +31,7 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
   const { elementRef, isOpen, toggle, hide, handleBlur } = useDropdown();
   const library = useMatch(urls.library);
   const manuals = useMatch(urls.manuals);
-  const collapsed = useAppLayoutStore(state => state.noNavigation);
-  const hidden = useAppLayoutStore(state => state.noNavigationAnimation);
+  const hidden = useAppLayoutStore(state => state.noNavigation);
   const dialogInert = useDialogInert();
   const darkMode = usePreferencesStore(state => state.darkMode);
   const toggleDarkMode = usePreferencesStore(state => state.toggleDarkMode);
@@ -44,7 +43,7 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
   return (
     <nav
       aria-label={tx('tx.general.navigation')}
-      className='z-navigation sticky top-0 select-none bg-background'
+      className='z-navigation sticky top-0 h-(--visible-navigation-height) select-none bg-background'
       inert={dialogInert}
     >
       <div
@@ -57,9 +56,7 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
         className={cn(
           'flex h-(--navigation-height) items-center justify-between gap-1 px-2 sm:pl-4 sm:pr-12 sm:gap-3',
           'bg-linear-to-r from-accent-blue/20 via-background to-accent-teal/10 shadow-[inset_0_-1px_var(--color-border)]',
-          'transition-transform ease-bezier duration-move',
-          hidden && '-translate-y-full overflow-hidden',
-          collapsed && 'h-0'
+          'relative top-[calc(var(--visible-navigation-height)-var(--navigation-height))]'
         )}
       >
         <button
