@@ -1,35 +1,19 @@
 import { AccessPolicy, CstType, LibraryItemType } from '@rsconcept/domain/library';
 
-import { authAdmin, authAnonymous } from './mocks/auth';
-import {
-  createCstMock,
-  createRSFormMock,
-  createRSModelMock,
-  dataRSForms,
-  dataRSModels,
-  resetConceptMocks
-} from './mocks/concepts';
+import { createCstMock, createRSFormMock, createRSModelMock } from './mocks/concepts';
 import { BACKEND_URL } from './mocks/constants';
 import { clickAndWaitForApi, clickAndWaitForURL } from './navigation';
 import { expect, test } from './setup';
 
-test.describe.configure({ mode: 'serial' });
-
-test.beforeEach(() => {
-  authAdmin();
-  resetConceptMocks();
+test.beforeEach(({ api }) => {
+  api.authAdmin();
 });
 
-test.afterEach(() => {
-  authAnonymous();
-  resetConceptMocks();
-});
-
-test('RSModel page loads, switches to data tab, and shows 404 for missing model', async ({ page }) => {
+test('RSModel page loads, switches to data tab, and shows 404 for missing model', async ({ page, api }) => {
   const rsformID = 501;
   const modelID = 601;
-  dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Схема для модели'));
-  dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Тестовая модель'));
+  api.dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Схема для модели'));
+  api.dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Тестовая модель'));
 
   await page.goto(`/models/${modelID}`, { waitUntil: 'domcontentloaded' });
 
@@ -49,11 +33,11 @@ test('RSModel page loads, switches to data tab, and shows 404 for missing model'
   await expect(page.getByRole('link', { name: 'Библиотека' }).first()).toBeVisible();
 });
 
-test('RSModel card mutation saves model title', async ({ page }) => {
+test('RSModel card mutation saves model title', async ({ page, api }) => {
   const rsformID = 504;
   const modelID = 604;
-  dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Схема для сохранения'));
-  dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Исходная модель'));
+  api.dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Схема для сохранения'));
+  api.dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Исходная модель'));
 
   await page.route(`${BACKEND_URL}/api/library/${modelID}`, async route => {
     if (route.request().method() !== 'PATCH') {
@@ -61,7 +45,7 @@ test('RSModel card mutation saves model title', async ({ page }) => {
       return;
     }
     const payload = route.request().postDataJSON() as { title: string; alias: string; description: string };
-    const currentModel = dataRSModels.get(modelID);
+    const currentModel = api.dataRSModels.get(modelID);
     if (!currentModel) {
       await route.fulfill({ status: 404, json: { detail: 'Not found' } });
       return;
@@ -72,7 +56,7 @@ test('RSModel card mutation saves model title', async ({ page }) => {
       alias: payload.alias,
       description: payload.description
     };
-    dataRSModels.set(modelID, updatedModel);
+    api.dataRSModels.set(modelID, updatedModel);
     await route.fulfill({
       status: 200,
       json: {
@@ -103,14 +87,14 @@ test('RSModel card mutation saves model title', async ({ page }) => {
   await expect(page.locator('#schema_title')).toHaveValue('Модель после мутации');
 });
 
-test('RSModel displays the derived value after recalculation', async ({ page }) => {
+test('RSModel displays the derived value after recalculation', async ({ page, api }) => {
   const schemaID = 507;
   const modelID = 607;
   const termID = 7101;
   const schema = createRSFormMock(schemaID);
   schema.items = [createCstMock(termID, 'D1', CstType.TERM, '40+2')];
-  dataRSForms.set(schemaID, schema);
-  dataRSModels.set(modelID, createRSModelMock(modelID, schemaID));
+  api.dataRSForms.set(schemaID, schema);
+  api.dataRSModels.set(modelID, createRSModelMock(modelID, schemaID));
 
   await page.goto(`/models/${modelID}?tab=4&active=${termID}`, { waitUntil: 'domcontentloaded' });
   const recalculate = page.getByRole('button', { name: 'Пересчитать все вычисления в модели' });
@@ -120,11 +104,11 @@ test('RSModel displays the derived value after recalculation', async ({ page }) 
   await expect(value).toHaveValue('42');
 });
 
-test('RSModel menu navigates to linked schema', async ({ page }) => {
+test('RSModel menu navigates to linked schema', async ({ page, api }) => {
   const rsformID = 505;
   const modelID = 605;
-  dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Связанная схема'));
-  dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Модель перехода'));
+  api.dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Связанная схема'));
+  api.dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Модель перехода'));
 
   await page.goto(`/models/${modelID}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Меню' }).click();
@@ -134,11 +118,11 @@ test('RSModel menu navigates to linked schema', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Паспорт' })).toBeVisible();
 });
 
-test('RSModel card save shows error when update is rejected', async ({ page }) => {
+test('RSModel card save shows error when update is rejected', async ({ page, api }) => {
   const rsformID = 506;
   const modelID = 606;
-  dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Схема для отклонённого сохранения'));
-  dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Модель с ошибкой'));
+  api.dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Схема для отклонённого сохранения'));
+  api.dataRSModels.set(modelID, createRSModelMock(modelID, rsformID, 'Модель с ошибкой'));
 
   await page.route(`${BACKEND_URL}/api/library/${modelID}`, async route => {
     if (route.request().method() !== 'PATCH') {

@@ -1,16 +1,5 @@
-import { authAdmin, authAnonymous } from './mocks/auth';
 import { BACKEND_URL } from './mocks/constants';
 import { expect, test } from './setup';
-
-test.describe.configure({ mode: 'serial' });
-
-test.beforeEach(() => {
-  authAnonymous();
-});
-
-test.afterEach(() => {
-  authAnonymous();
-});
 
 test('anonymous user is prompted to login on protected routes', async ({ page }) => {
   await page.route(`${BACKEND_URL}/users/api/profile`, async route => {
@@ -42,8 +31,8 @@ test('anonymous user is prompted to login on protected routes', async ({ page })
   await expect(page.getByRole('link', { name: 'Начальная страница' })).toBeVisible();
 });
 
-test('authenticated user can open protected pages', async ({ page }) => {
-  authAdmin();
+test('authenticated user can open protected pages', async ({ page, api }) => {
+  api.authAdmin();
   await page.route(`${BACKEND_URL}/users/api/profile`, async route => {
     await route.fulfill({
       status: 200,

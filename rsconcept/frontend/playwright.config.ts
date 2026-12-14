@@ -6,6 +6,8 @@ import { E2E_TIMEOUTS } from './tests/timeouts';
 
 const liveSite = process.env.PORTAL_TEST_SITE?.trim() || undefined;
 const runAllBrowsers = !!process.env.CI || process.env.PLAYWRIGHT_ALL_BROWSERS === '1';
+const crossBrowser = process.env.PLAYWRIGHT_PR === '1' ? /@cross-browser/ : undefined;
+const liveSpec = '**/live-relativization.spec.ts';
 
 /** Presets include `locale: en-US`, which wins over top-level `use` and yields English UI; specs assert Russian. */
 const chrome = { ...devices['Desktop Chrome'], locale: 'ru-RU' as const };
@@ -14,6 +16,7 @@ const safari = { ...devices['Desktop Safari'], locale: 'ru-RU' as const };
 
 export default defineConfig({
   testDir: 'tests',
+  ...(liveSite ? { testMatch: liveSpec } : { testIgnore: liveSpec }),
   timeout: E2E_TIMEOUTS.test,
   expect: {
     timeout: E2E_TIMEOUTS.expect
@@ -21,18 +24,15 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  /** Vite `webServer` is one process; parallel workers share mutable API mocks and flake. Override with PLAYWRIGHT_WORKERS only after mocks are per-worker isolated. */
-  workers: process.env.PLAYWRIGHT_WORKERS ? Number(process.env.PLAYWRIGHT_WORKERS) : 1,
+  workers: process.env.PLAYWRIGHT_WORKERS ? Number(process.env.PLAYWRIGHT_WORKERS) : 2,
   fullyParallel: true,
   /** Firefox/Safari stay configured but skipped locally; run one with `--project="Desktop Firefox"`. */
   projects: [
-    { name: 'Desktop Chrome', use: chrome },
-    { name: 'Desktop Firefox', use: firefox, default: runAllBrowsers },
-    { name: 'Desktop Safari', use: safari, default: runAllBrowsers }
+    { name: 'Desktop Chrome', use: { ...chrome, launchOptions: { executablePath: process.env.CHROMIUM_PATH } } },
+    { name: 'Desktop Firefox', use: firefox, default: runAllBrowsers, grep: crossBrowser },
+    { name: 'Desktop Safari', use: safari, default: runAllBrowsers, grep: crossBrowser }
   ],
   use: {
-    /** Cloud agent containers ship a preinstalled Chromium; see scripts/cloud/README.md. */
-    launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
     actionTimeout: E2E_TIMEOUTS.action,
     baseURL: liveSite ?? 'http://localhost:3000',
     navigationTimeout: E2E_TIMEOUTS.navigation,

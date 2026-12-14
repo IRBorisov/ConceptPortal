@@ -25,6 +25,6 @@ Legend: [ ] open   [~] partial   [x] done — remove when shipped
     - Yandex SmartCaptcha: https://yandex.cloud/ru/docs/smartcaptcha
 
 ## Engineering
-[~] Playwright E2E coverage — CI runs test:e2e:ci; specs for auth, profile, library, create-item, rsform, oss, rsmodel
+[~] Playwright E2E coverage — CI runs test:e2e; specs for auth, profile, library, create-item, rsform, oss, rsmodel
 [ ] Semantic JSON diff (schema / version comparison)
     - Research: https://stackoverflow.com/questions/28838170/multilevel-json-diff-in-python

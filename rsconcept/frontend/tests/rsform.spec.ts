@@ -1,29 +1,18 @@
 import { AccessPolicy, CstType, LibraryItemType } from '@rsconcept/domain/library';
 
 import { type UpdateConstituentaDTO } from '../src/features/rsform/backend/types';
-import { authAdmin, authAnonymous } from './mocks/auth';
-import { createCstMock, createRSFormMock, dataRSForms, resetConceptMocks } from './mocks/concepts';
+import { createCstMock, createRSFormMock } from './mocks/concepts';
 import { BACKEND_URL } from './mocks/constants';
-import { dataLibraryItems } from './mocks/library';
 import { clickAndWaitForApi, clickAndWaitForURL, submitAndWaitForURL } from './navigation';
 import { expect, test } from './setup';
 
-test.describe.configure({ mode: 'serial' });
-
-test.beforeEach(() => {
-  authAdmin();
-  resetConceptMocks();
+test.beforeEach(({ api }) => {
+  api.authAdmin();
 });
 
-test.afterEach(() => {
-  authAnonymous();
-  resetConceptMocks();
-  dataLibraryItems.splice(0, dataLibraryItems.length);
-});
-
-test('RSForm page loads, switches tabs, and shows 404 for missing schema', async ({ page }) => {
+test('RSForm page loads, switches tabs, and shows 404 for missing schema', async ({ page, api }) => {
   const rsformID = 301;
-  dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Тестовая КС'));
+  api.dataRSForms.set(rsformID, createRSFormMock(rsformID, 'Тестовая КС'));
 
   await page.goto(`/rsforms/${rsformID}`, { waitUntil: 'domcontentloaded' });
 
@@ -41,12 +30,12 @@ test('RSForm page loads, switches tabs, and shows 404 for missing schema', async
   await expect(page.getByRole('link', { name: 'Библиотека' }).first()).toBeVisible();
 });
 
-test('RSForm flow creates model from schema and redirects to new model', async ({ page }) => {
+test('RSForm flow creates model from schema and redirects to new model', async ({ page, api }) => {
   const rsformID = 307;
   const newModelID = 607;
   const schema = createRSFormMock(rsformID, 'Схема для мутации');
-  dataRSForms.set(rsformID, schema);
-  dataLibraryItems.push({
+  api.dataRSForms.set(rsformID, schema);
+  api.dataLibraryItems.push({
     id: schema.id,
     item_type: LibraryItemType.RSFORM,
     alias: schema.alias,
@@ -122,11 +111,11 @@ test('RSForm flow creates model from schema and redirects to new model', async (
   await expect(page.getByRole('tab', { name: 'Паспорт' })).toBeVisible();
 });
 
-test('RSForm create-model flow shows error when API rejects creation', async ({ page }) => {
+test('RSForm create-model flow shows error when API rejects creation', async ({ page, api }) => {
   const rsformID = 308;
   const schema = createRSFormMock(rsformID, 'Схема с ошибкой создания модели');
-  dataRSForms.set(rsformID, schema);
-  dataLibraryItems.push({
+  api.dataRSForms.set(rsformID, schema);
+  api.dataLibraryItems.push({
     id: schema.id,
     item_type: LibraryItemType.RSFORM,
     alias: schema.alias,
@@ -167,10 +156,10 @@ test('RSForm create-model flow shows error when API rejects creation', async ({ 
   await expect(page).toHaveURL(/\/library\/create/);
 });
 
-test('RSForm passport save shows error when update is rejected', async ({ page }) => {
+test('RSForm passport save shows error when update is rejected', async ({ page, api }) => {
   const rsformID = 309;
   const schema = createRSFormMock(rsformID, 'Схема с ошибкой сохранения');
-  dataRSForms.set(rsformID, schema);
+  api.dataRSForms.set(rsformID, schema);
 
   await page.route(`${BACKEND_URL}/api/library/${rsformID}`, async route => {
     if (route.request().method() !== 'PATCH') {
@@ -198,10 +187,10 @@ test('RSForm passport save shows error when update is rejected', async ({ page }
   expect(await page.pageErrors()).toEqual([]);
 });
 
-test('RSForm reorder shows a network error and can be retried', async ({ page }) => {
+test('RSForm reorder shows a network error and can be retried', async ({ page, api }) => {
   const rsformID = 311;
   const schema = createRSFormMock(rsformID, 'Схема для упорядочивания');
-  dataRSForms.set(rsformID, schema);
+  api.dataRSForms.set(rsformID, schema);
 
   const reorderUrl = `${BACKEND_URL}/api/rsforms/${rsformID}/restore-order`;
   await page.route(reorderUrl, route => route.fulfill({ json: schema }));
@@ -223,73 +212,77 @@ test('RSForm reorder shows a network error and can be retried', async ({ page })
   expect(await page.pageErrors()).toEqual([]);
 });
 
-test('RSForm keeps unsaved expression when another user saved the schema first', async ({ page }) => {
-  const rsformID = 310;
-  const schema = createRSFormMock(rsformID, 'Схема с параллельным редактированием');
-  schema.items = [
-    createCstMock(3101, 'X1', CstType.BASE),
-    createCstMock(3102, 'S1', CstType.STRUCTURED, 'ℬ(X1)'),
-    createCstMock(3103, 'D1', CstType.TERM, 'X1')
-  ];
-  dataRSForms.set(rsformID, schema);
+test(
+  'RSForm keeps unsaved expression when another user saved the schema first',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    const rsformID = 310;
+    const schema = createRSFormMock(rsformID, 'Схема с параллельным редактированием');
+    schema.items = [
+      createCstMock(3101, 'X1', CstType.BASE),
+      createCstMock(3102, 'S1', CstType.STRUCTURED, 'ℬ(X1)'),
+      createCstMock(3103, 'D1', CstType.TERM, 'X1')
+    ];
+    api.dataRSForms.set(rsformID, schema);
 
-  const patchBodies: UpdateConstituentaDTO[] = [];
-  await page.route(`${BACKEND_URL}/api/rsforms/${rsformID}/update-cst`, async route => {
-    const current = dataRSForms.get(rsformID)!;
-    if ((await route.request().headerValue('X-Expected-Time-Update')) !== current.time_update) {
-      await route.fulfill({ status: 409, json: { detail: 'Схема была изменена другим пользователем' } });
-      return;
-    }
-    const body = route.request().postDataJSON() as UpdateConstituentaDTO;
-    patchBodies.push(body);
-    const updated = {
-      ...current,
-      time_update: '2026-01-04T00:00:00+00:00',
-      items: current.items.map(cst => (cst.id === body.target ? { ...cst, ...body.item_data } : cst))
-    };
-    dataRSForms.set(rsformID, updated);
-    await route.fulfill({ json: updated });
-  });
+    const patchBodies: UpdateConstituentaDTO[] = [];
+    await page.route(`${BACKEND_URL}/api/rsforms/${rsformID}/update-cst`, async route => {
+      const current = api.dataRSForms.get(rsformID)!;
+      if ((await route.request().headerValue('X-Expected-Time-Update')) !== current.time_update) {
+        await route.fulfill({ status: 409, json: { detail: 'Схема была изменена другим пользователем' } });
+        return;
+      }
+      const body = route.request().postDataJSON() as UpdateConstituentaDTO;
+      patchBodies.push(body);
+      const updated = {
+        ...current,
+        time_update: '2026-01-04T00:00:00+00:00',
+        items: current.items.map(cst => (cst.id === body.target ? { ...cst, ...body.item_data } : cst))
+      };
+      api.dataRSForms.set(rsformID, updated);
+      await route.fulfill({ json: updated });
+    });
 
-  await page.goto(`/rsforms/${rsformID}?tab=2&active=3103`, { waitUntil: 'domcontentloaded' });
-  const expression = page.locator('#cst_expression .cm-content');
-  await expect(expression).toHaveText('X1');
+    await page.goto(`/rsforms/${rsformID}?tab=2&active=3103`, { waitUntil: 'domcontentloaded' });
+    const expression = page.locator('#cst_expression .cm-content');
+    await expect(expression).toHaveText('X1');
 
-  // Another user edits a different constituenta in the same schema.
-  dataRSForms.set(rsformID, {
-    ...schema,
-    time_update: '2026-01-03T00:00:00+00:00',
-    items: schema.items.map(cst => (cst.id === 3102 ? { ...cst, convention: 'Комментарий коллеги' } : cst))
-  });
+    // Another user edits a different constituenta in the same schema.
+    api.dataRSForms.set(rsformID, {
+      ...schema,
+      time_update: '2026-01-03T00:00:00+00:00',
+      items: schema.items.map(cst => (cst.id === 3102 ? { ...cst, convention: 'Комментарий коллеги' } : cst))
+    });
 
-  await expression.click();
-  await page.keyboard.press('End');
-  await page.keyboard.insertText('∪X1');
-  await expect(expression).toHaveText('X1∪X1');
+    await expression.click();
+    await page.keyboard.press('End');
+    await page.keyboard.insertText('∪X1');
+    await expect(expression).toHaveText('X1∪X1');
 
-  await Promise.all([
-    page.waitForResponse(
-      response => response.url().endsWith(`/api/rsforms/${rsformID}/update-cst`) && response.status() === 409
-    ),
-    page.keyboard.press('Control+s')
-  ]);
-  const conflictDialog = page.getByRole('alertdialog');
-  await expect(conflictDialog.getByText('Элемент был изменён в другом месте')).toBeVisible();
-  await conflictDialog.getByRole('button', { name: 'Закрыть' }).click();
-  // The conflict refetches the newer server state; the colleague's edit shows up in the list...
-  await expect(page.getByRole('cell', { name: 'Комментарий коллеги' })).toBeVisible();
-  // ...while the local draft survives.
-  await expect(expression).toHaveText('X1∪X1');
+    await Promise.all([
+      page.waitForResponse(
+        response => response.url().endsWith(`/api/rsforms/${rsformID}/update-cst`) && response.status() === 409
+      ),
+      page.keyboard.press('Control+s')
+    ]);
+    const conflictDialog = page.getByRole('alertdialog');
+    await expect(conflictDialog.getByText('Элемент был изменён в другом месте')).toBeVisible();
+    await conflictDialog.getByRole('button', { name: 'Закрыть' }).click();
+    // The conflict refetches the newer server state; the colleague's edit shows up in the list...
+    await expect(page.getByRole('cell', { name: 'Комментарий коллеги' })).toBeVisible();
+    // ...while the local draft survives.
+    await expect(expression).toHaveText('X1∪X1');
 
-  const saveButton = page.getByRole('button', { name: 'Сохранить изменения' });
-  await expect(saveButton).toBeEnabled();
-  await clickAndWaitForApi(page, saveButton, {
-    url: `${BACKEND_URL}/api/rsforms/${rsformID}/update-cst`,
-    method: 'PATCH'
-  });
-  expect(patchBodies).toHaveLength(1);
-  expect(patchBodies[0].item_data.definition_formal).toBe('X1∪X1');
-  expect(dataRSForms.get(rsformID)!.items.find(cst => cst.id === 3102)!.convention).toBe('Комментарий коллеги');
-  await expect(expression).toHaveText('X1∪X1');
-  expect(await page.pageErrors()).toEqual([]);
-});
+    const saveButton = page.getByRole('button', { name: 'Сохранить изменения' });
+    await expect(saveButton).toBeEnabled();
+    await clickAndWaitForApi(page, saveButton, {
+      url: `${BACKEND_URL}/api/rsforms/${rsformID}/update-cst`,
+      method: 'PATCH'
+    });
+    expect(patchBodies).toHaveLength(1);
+    expect(patchBodies[0].item_data.definition_formal).toBe('X1∪X1');
+    expect(api.dataRSForms.get(rsformID)!.items.find(cst => cst.id === 3102)!.convention).toBe('Комментарий коллеги');
+    await expect(expression).toHaveText('X1∪X1');
+    expect(await page.pageErrors()).toEqual([]);
+  }
+);

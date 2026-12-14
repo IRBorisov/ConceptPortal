@@ -1,267 +1,290 @@
 import { CstType } from '@rsconcept/domain/library';
 
-import { authAdmin, authAnonymous } from './mocks/auth';
-import {
-  createCstMock,
-  createOssMock,
-  createRSFormMock,
-  createRSModelMock,
-  dataOss,
-  dataRSForms,
-  dataRSModels,
-  resetConceptMocks
-} from './mocks/concepts';
+import { createCstMock, createOssMock, createRSFormMock, createRSModelMock } from './mocks/concepts';
 import { expect, test } from './setup';
 
 const scrollRange = (element: Element) => element.scrollHeight - element.clientHeight;
 
-test.afterEach(() => {
-  authAnonymous();
-  resetConceptMocks();
-});
+test(
+  'short editor windows keep the lists and panels inside the main area',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    api.authAdmin();
+    const schema = createRSFormMock(701);
+    schema.items = Array.from({ length: 32 }, (_, index) => createCstMock(index + 1, `X${index + 1}`, CstType.BASE));
+    api.dataRSForms.set(schema.id, schema);
+    api.dataRSModels.set(702, createRSModelMock(702, schema.id));
+    await page.setViewportSize({ width: 1100, height: 320 });
 
-test('short editor windows keep the lists and panels inside the main area', async ({ page }) => {
-  authAdmin();
-  const schema = createRSFormMock(701);
-  schema.items = Array.from({ length: 32 }, (_, index) => createCstMock(index + 1, `X${index + 1}`, CstType.BASE));
-  dataRSForms.set(schema.id, schema);
-  dataRSModels.set(702, createRSModelMock(702, schema.id));
-  await page.setViewportSize({ width: 1100, height: 320 });
+    const main = page.getByRole('main');
+    const list = page.locator('[data-tour="list-table"] .table-auto');
+    for (const path of ['/rsforms/701?tab=1', '/models/702?tab=1', '/sandbox?tab=1']) {
+      await page.goto(path);
+      await expect(list.locator('tbody tr').first()).toBeVisible();
+      await expect.poll(() => main.evaluate(scrollRange)).toBe(0);
+      expect(await list.evaluate(scrollRange)).toBeGreaterThan(0);
+    }
 
-  const main = page.getByRole('main');
-  const list = page.locator('[data-tour="list-table"] .table-auto');
-  for (const path of ['/rsforms/701?tab=1', '/models/702?tab=1', '/sandbox?tab=1']) {
-    await page.goto(path);
-    await expect(list.locator('tbody tr').first()).toBeVisible();
-    await expect.poll(() => main.evaluate(scrollRange)).toBe(0);
-    expect(await list.evaluate(scrollRange)).toBeGreaterThan(0);
-  }
-
-  await page.setViewportSize({ width: 1100, height: 260 });
-  const sidebar = page.locator('.react-tabs__tab-panel--selected .table-auto');
-  for (const path of ['/rsforms/701?tab=2', '/models/702?tab=4', '/models/702?tab=5', '/sandbox?tab=2']) {
-    await page.goto(path);
-    await expect(sidebar.locator('tbody tr').first()).toBeVisible();
-    await expect.poll(() => main.evaluate(scrollRange)).toBe(0);
-    expect(await sidebar.evaluate(scrollRange)).toBeGreaterThan(0);
-    expect(
-      await sidebar.evaluate(element => {
-        return element.getBoundingClientRect().bottom - element.closest('main')!.getBoundingClientRect().bottom;
-      })
-    ).toBeLessThanOrEqual(0);
-  }
-});
-
-test('portal and sandbox fit the header, content and one-line footer into the viewport', async ({ page }) => {
-  authAnonymous();
-  for (const path of ['/library', '/sandbox?tab=0']) {
-    await page.goto(path);
-    const footer = page.getByRole('contentinfo');
-    await expect(footer.getByRole('link')).toHaveCount(3);
-    await expect(footer.getByRole('link', { name: 'Библиотека' })).toBeVisible();
-    for (const width of [1275, 640, 475, 390, 320]) {
-      await page.setViewportSize({ width, height: 700 });
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            const header = document.querySelector('nav')!;
-            const main = document.querySelector('main')!.getBoundingClientRect();
-            const footer = document.querySelector('footer')!;
-            const links = footer.querySelector('nav')!.getBoundingClientRect();
-            const copyright = footer.querySelector('p')!.getBoundingClientRect();
-            return (
-              document.documentElement.scrollWidth === innerWidth &&
-              header.scrollWidth === header.clientWidth &&
-              header.getBoundingClientRect().bottom === main.top &&
-              main.bottom === footer.getBoundingClientRect().top &&
-              footer.getBoundingClientRect().bottom === innerHeight &&
-              links.right < copyright.left &&
-              copyright.right <= innerWidth &&
-              links.top <= copyright.top &&
-              links.bottom >= copyright.bottom
-            );
-          })
-        )
-        .toBe(true);
+    await page.setViewportSize({ width: 1100, height: 260 });
+    const sidebar = page.locator('.react-tabs__tab-panel--selected .table-auto');
+    for (const path of ['/rsforms/701?tab=2', '/models/702?tab=4', '/models/702?tab=5', '/sandbox?tab=2']) {
+      await page.goto(path);
+      await expect(sidebar.locator('tbody tr').first()).toBeVisible();
+      await expect.poll(() => main.evaluate(scrollRange)).toBe(0);
+      expect(await sidebar.evaluate(scrollRange)).toBeGreaterThan(0);
+      expect(
+        await sidebar.evaluate(element => {
+          return element.getBoundingClientRect().bottom - element.closest('main')!.getBoundingClientRect().bottom;
+        })
+      ).toBeLessThanOrEqual(0);
     }
   }
-});
+);
 
-test('the active section and available height follow navigation visibility', async ({ page }) => {
-  await page.goto('/library');
-  const nav = page.getByRole('navigation').first();
-  await expect(nav.getByRole('button', { name: 'Библиотека' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('button', { name: 'Скрыть навигацию' }).click();
-  await expect(page.getByRole('contentinfo')).toBeHidden();
-  await expect.poll(() => page.getByRole('main').evaluate(main => main.clientHeight)).toBe(page.viewportSize()!.height);
-  await nav.getByRole('button', { name: 'Показать навигацию' }).click();
-  await expect(page.getByRole('contentinfo')).toBeVisible();
-  await nav.getByRole('button', { name: 'Справка' }).click();
-  await expect(nav.getByRole('button', { name: 'Справка' })).toHaveAttribute('aria-current', 'page');
-});
+test(
+  'portal and sandbox fit the header, content and one-line footer into the viewport',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    api.authAnonymous();
+    for (const path of ['/library', '/sandbox?tab=0']) {
+      await page.goto(path);
+      const footer = page.getByRole('contentinfo');
+      await expect(footer.getByRole('link')).toHaveCount(3);
+      await expect(footer.getByRole('link', { name: 'Библиотека' })).toBeVisible();
+      for (const width of [1275, 640, 475, 390, 320]) {
+        await page.setViewportSize({ width, height: 700 });
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const header = document.querySelector('nav')!;
+              const main = document.querySelector('main')!.getBoundingClientRect();
+              const footer = document.querySelector('footer')!;
+              const links = footer.querySelector('nav')!.getBoundingClientRect();
+              const copyright = footer.querySelector('p')!.getBoundingClientRect();
+              return (
+                document.documentElement.scrollWidth === innerWidth &&
+                header.scrollWidth === header.clientWidth &&
+                header.getBoundingClientRect().bottom === main.top &&
+                main.bottom === footer.getBoundingClientRect().top &&
+                footer.getBoundingClientRect().bottom === innerHeight &&
+                links.right < copyright.left &&
+                copyright.right <= innerWidth &&
+                links.top <= copyright.top &&
+                links.bottom >= copyright.bottom
+              );
+            })
+          )
+          .toBe(true);
+      }
+    }
+  }
+);
 
-test('navigation and content move together and a second click reverses the transition', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/library');
-  const toggle = page.getByRole('button', { name: 'Скрыть навигацию' });
-  await expect(toggle).toBeVisible();
-  const halfway = await toggle.evaluate(async button => {
-    if (!(button instanceof HTMLButtonElement)) throw new Error('Missing navigation button');
-    const main = document.querySelector('main')!;
-    const footer = document.querySelector('footer')!;
-    const bar = button.closest('nav')!.firstElementChild!;
-    const initial = main.getBoundingClientRect();
-    button.click();
-    await new Promise(requestAnimationFrame);
-    const transition = document
-      .getAnimations()
-      .find(
-        animation => animation instanceof CSSTransition && animation.transitionProperty === '--navigation-progress'
-      );
-    if (!transition) throw new Error('Missing navigation transition');
-    transition.pause();
-    transition.currentTime = Number(transition.effect!.getTiming().duration) / 2;
-    const rect = main.getBoundingClientRect();
-    const gaps = [bar.getBoundingClientRect().bottom - rect.top, footer.getBoundingClientRect().top - rect.bottom];
-    button.click();
-    return { top: rect.top, initialTop: initial.top, gaps };
-  });
-  expect(halfway.top).toBeGreaterThan(0);
-  expect(halfway.top).toBeLessThan(halfway.initialTop);
-  for (const gap of halfway.gaps) expect(Math.abs(gap)).toBeLessThan(1);
-  await expect(toggle).toBeVisible();
-  await expect
-    .poll(() => page.getByRole('main').evaluate(main => main.getBoundingClientRect().top))
-    .toBe(halfway.initialTop);
-});
+test(
+  'the active section and available height follow navigation visibility',
+  { tag: '@cross-browser' },
+  async ({ page }) => {
+    await page.goto('/library');
+    const nav = page.getByRole('navigation').first();
+    await expect(nav.getByRole('button', { name: 'Библиотека' })).toHaveAttribute('aria-current', 'page');
+    await nav.getByRole('button', { name: 'Скрыть навигацию' }).click();
+    await expect(page.getByRole('contentinfo')).toBeHidden();
+    await expect
+      .poll(() => page.getByRole('main').evaluate(main => main.clientHeight))
+      .toBe(page.viewportSize()!.height);
+    await nav.getByRole('button', { name: 'Показать навигацию' }).click();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await nav.getByRole('button', { name: 'Справка' }).click();
+    await expect(nav.getByRole('button', { name: 'Справка' })).toHaveAttribute('aria-current', 'page');
+  }
+);
 
-test('the narrow editor picker uses the remaining space below its search field', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 700 });
-  await page.goto('/sandbox?tab=2');
-  await page.locator('#constituents_search_narrow').focus();
-  await expect(page.getByRole('contentinfo')).toBeHidden();
-  const picker = page.getByRole('dialog');
-  await expect(picker).toBeVisible();
-  for (const size of [
-    { width: 390, height: 700 },
-    { width: 720, height: 240 }
-  ]) {
-    await page.setViewportSize(size);
-    await expect.poll(() => picker.evaluate(panel => panel.getBoundingClientRect().bottom)).toBe(size.height);
+test(
+  'navigation and content move together and a second click reverses the transition',
+  { tag: '@cross-browser' },
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/library');
+    const toggle = page.getByRole('button', { name: 'Скрыть навигацию' });
+    await expect(toggle).toBeVisible();
+    const halfway = await toggle.evaluate(async button => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error('Missing navigation button');
+      const main = document.querySelector('main')!;
+      const footer = document.querySelector('footer')!;
+      const bar = button.closest('nav')!.firstElementChild!;
+      const initial = main.getBoundingClientRect();
+      button.click();
+      await new Promise(requestAnimationFrame);
+      const transition = document
+        .getAnimations()
+        .find(
+          animation => animation instanceof CSSTransition && animation.transitionProperty === '--navigation-progress'
+        );
+      if (!transition) throw new Error('Missing navigation transition');
+      transition.pause();
+      transition.currentTime = Number(transition.effect!.getTiming().duration) / 2;
+      const rect = main.getBoundingClientRect();
+      const gaps = [bar.getBoundingClientRect().bottom - rect.top, footer.getBoundingClientRect().top - rect.bottom];
+      button.click();
+      return { top: rect.top, initialTop: initial.top, gaps };
+    });
+    expect(halfway.top).toBeGreaterThan(0);
+    expect(halfway.top).toBeLessThan(halfway.initialTop);
+    for (const gap of halfway.gaps) expect(Math.abs(gap)).toBeLessThan(1);
+    await expect(toggle).toBeVisible();
+    await expect
+      .poll(() => page.getByRole('main').evaluate(main => main.getBoundingClientRect().top))
+      .toBe(halfway.initialTop);
+  }
+);
+
+test(
+  'the narrow editor picker uses the remaining space below its search field',
+  { tag: '@cross-browser' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto('/sandbox?tab=2');
+    await page.locator('#constituents_search_narrow').focus();
+    await expect(page.getByRole('contentinfo')).toBeHidden();
+    const picker = page.getByRole('dialog');
     await expect(picker).toBeVisible();
+    for (const size of [
+      { width: 390, height: 700 },
+      { width: 720, height: 240 }
+    ]) {
+      await page.setViewportSize(size);
+      await expect.poll(() => picker.evaluate(panel => panel.getBoundingClientRect().bottom)).toBe(size.height);
+      await expect(picker).toBeVisible();
+    }
   }
-});
+);
 
-test('the picker follows its search field when opened during navigation collapse', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.setViewportSize({ width: 720, height: 480 });
-  await page.goto('/sandbox?tab=2');
-  const search = page.locator('#constituents_search_narrow');
-  await expect(search).toBeVisible();
-  await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
-  await search.focus();
-  const picker = page.getByRole('dialog');
-  await expect(picker).toBeVisible();
-  await expect.poll(() => page.getByRole('main').evaluate(el => el.getBoundingClientRect().top)).toBe(0);
-  await expect
-    .poll(async () => {
-      const field = await search.boundingBox();
-      const panel = await picker.boundingBox();
-      return panel!.y - field!.y - field!.height;
-    })
-    .toBeLessThan(15);
-  await expect.poll(() => picker.evaluate(panel => panel.getBoundingClientRect().bottom)).toBe(480);
-});
-
-test('a long schema title shares the mobile header with the menu without covering the editor', async ({ page }) => {
-  authAdmin();
-  const title = 'Планирование производственных мощностей и распределение ресурсов предприятия';
-  const schema = createRSFormMock(703, title);
-  delete schema.version;
-  schema.items = Array.from({ length: 32 }, (_, index) => createCstMock(index + 1, `X${index + 1}`, CstType.BASE));
-  dataRSForms.set(schema.id, schema);
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/rsforms/703?tab=1');
-  const nav = page.getByRole('navigation', { name: 'Навигация', exact: true });
-  await expect(nav.getByText(title)).toBeVisible();
-  await nav.getByRole('button', { name: 'Меню', exact: true }).click();
-  await expect(nav.getByRole('button', { name: 'Библиотека' })).toBeVisible();
-  await nav.getByRole('button', { name: 'Закрыть', exact: true }).click();
-  await expect(nav.getByText(title)).toBeVisible();
-  const menu = nav.getByRole('button', { name: 'Меню', exact: true });
-  const create = nav.getByRole('button', { name: 'Создать', exact: true });
-  await menu.click();
-  await create.click();
-  await nav.getByRole('button', { name: 'Закрыть', exact: true }).click();
-  await menu.click();
-  await expect(create).toHaveAttribute('aria-expanded', 'false');
-  await create.click();
-  await nav.getByRole('button', { name: 'Пользователь', exact: true }).click();
-  await expect(create).toHaveAttribute('aria-expanded', 'false');
-  await page.mouse.click(10, 400);
-  await expect(menu).toBeVisible();
-  await menu.press('Enter');
-  await create.press('Enter');
-  await expect(create).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Escape');
-  await expect(create).toBeFocused();
-  await expect(create).toHaveAttribute('aria-expanded', 'false');
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeFocused();
-  await expect(page.getByRole('main')).toBeVisible();
-  for (const width of [320, 390, 768, 1280]) {
-    await page.setViewportSize({ width, height: 640 });
-    const search = await page.locator('[data-tour="list-search"]').boundingBox();
-    const tools = await page.locator('[data-tour="list-toolbar"]').boundingBox();
-    expect(search!.x + search!.width <= tools!.x || search!.y + search!.height <= tools!.y).toBe(true);
-    expect(await page.getByRole('main').evaluate(scrollRange)).toBe(0);
-    expect(await page.locator('[data-tour="list-table"] .table-auto').evaluate(scrollRange)).toBeGreaterThan(0);
+test(
+  'the picker follows its search field when opened during navigation collapse',
+  { tag: '@cross-browser' },
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 720, height: 480 });
+    await page.goto('/sandbox?tab=2');
+    const search = page.locator('#constituents_search_narrow');
+    await expect(search).toBeVisible();
+    await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
+    await search.focus();
+    const picker = page.getByRole('dialog');
+    await expect(picker).toBeVisible();
+    await expect.poll(() => page.getByRole('main').evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+    await expect
+      .poll(async () => {
+        const field = await search.boundingBox();
+        const panel = await picker.boundingBox();
+        return panel!.y - field!.y - field!.height;
+      })
+      .toBeLessThan(15);
+    await expect.poll(() => picker.evaluate(panel => panel.getBoundingClientRect().bottom)).toBe(480);
   }
-});
+);
 
-test('footer navigation protects unsaved changes to the schema passport', async ({ page }) => {
-  authAdmin();
-  dataRSForms.set(704, createRSFormMock(704));
-  await page.goto('/rsforms/704');
-  const alias = page.locator('#schema_alias');
-  await alias.fill('KS_EDIT');
-  const footer = page.getByRole('contentinfo');
-  const dialog = page.getByRole('dialog');
-  await footer.getByRole('link', { name: 'Библиотека' }).click();
-  await dialog.getByRole('button', { name: 'Назад', exact: true }).click();
-  await expect(alias).toHaveValue('KS_EDIT');
-  await footer.getByRole('link', { name: 'Справка' }).focus();
-  await page.keyboard.press('Enter');
-  await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
-  await expect(page).toHaveURL(/\/manuals$/);
-});
-
-test('the floating navigation toggle leaves library actions accessible', async ({ page }) => {
-  await page.setViewportSize({ width: 700, height: 640 });
-  await page.goto('/library');
-  await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
-  const main = page.getByRole('main');
-  await expect.poll(() => main.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
-  async function checkLibraryActions() {
-    await main.getByRole('button', { name: 'Экспорт', exact: true }).click();
-    await expect(main.locator('.cc-dropdown.open').getByText('CSV', { exact: true })).toBeVisible();
-    await main.getByRole('button', { name: 'Проводник', exact: true }).click();
-    await main.getByRole('button', { name: 'Закрыть', exact: true }).click();
+test(
+  'a long schema title shares the mobile header with the menu without covering the editor',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    api.authAdmin();
+    const title = 'Планирование производственных мощностей и распределение ресурсов предприятия';
+    const schema = createRSFormMock(703, title);
+    delete schema.version;
+    schema.items = Array.from({ length: 32 }, (_, index) => createCstMock(index + 1, `X${index + 1}`, CstType.BASE));
+    api.dataRSForms.set(schema.id, schema);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/rsforms/703?tab=1');
+    const nav = page.getByRole('navigation', { name: 'Навигация', exact: true });
+    await expect(nav.getByText(title)).toBeVisible();
+    await nav.getByRole('button', { name: 'Меню', exact: true }).click();
+    await expect(nav.getByRole('button', { name: 'Библиотека' })).toBeVisible();
+    await nav.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await expect(nav.getByText(title)).toBeVisible();
+    const menu = nav.getByRole('button', { name: 'Меню', exact: true });
+    const create = nav.getByRole('button', { name: 'Создать', exact: true });
+    await menu.click();
+    await create.click();
+    await nav.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await menu.click();
+    await expect(create).toHaveAttribute('aria-expanded', 'false');
+    await create.click();
+    await nav.getByRole('button', { name: 'Пользователь', exact: true }).click();
+    await expect(create).toHaveAttribute('aria-expanded', 'false');
+    await page.mouse.click(10, 400);
+    await expect(menu).toBeVisible();
+    await menu.press('Enter');
+    await create.press('Enter');
+    await expect(create).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await expect(create).toBeFocused();
+    await expect(create).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await expect(page.getByRole('main')).toBeVisible();
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 640 });
+      const search = await page.locator('[data-tour="list-search"]').boundingBox();
+      const tools = await page.locator('[data-tour="list-toolbar"]').boundingBox();
+      expect(search!.x + search!.width <= tools!.x || search!.y + search!.height <= tools!.y).toBe(true);
+      expect(await page.getByRole('main').evaluate(scrollRange)).toBe(0);
+      expect(await page.locator('[data-tour="list-table"] .table-auto').evaluate(scrollRange)).toBeGreaterThan(0);
+    }
   }
+);
 
-  await checkLibraryActions();
-  const toggle = page.getByRole('button', { name: 'Показать навигацию' });
-  await expect(toggle).toBeVisible();
-  await page.setViewportSize({ width: 320, height: 640 });
-  await expect(toggle).toBeHidden();
-  await expect(page.getByRole('contentinfo')).toBeVisible();
-  await checkLibraryActions();
-});
+test(
+  'footer navigation protects unsaved changes to the schema passport',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    api.authAdmin();
+    api.dataRSForms.set(704, createRSFormMock(704));
+    await page.goto('/rsforms/704');
+    const alias = page.locator('#schema_alias');
+    await alias.fill('KS_EDIT');
+    const footer = page.getByRole('contentinfo');
+    const dialog = page.getByRole('dialog');
+    await footer.getByRole('link', { name: 'Библиотека' }).click();
+    await dialog.getByRole('button', { name: 'Назад', exact: true }).click();
+    await expect(alias).toHaveValue('KS_EDIT');
+    await footer.getByRole('link', { name: 'Справка' }).focus();
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
+    await expect(page).toHaveURL(/\/manuals$/);
+  }
+);
 
-test('the OSS panel can be closed with navigation hidden', async ({ page }) => {
-  authAdmin();
-  dataOss.set(705, createOssMock(705));
+test(
+  'the floating navigation toggle leaves library actions accessible',
+  { tag: '@cross-browser' },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 700, height: 640 });
+    await page.goto('/library');
+    await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
+    const main = page.getByRole('main');
+    await expect.poll(() => main.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+    async function checkLibraryActions() {
+      await main.getByRole('button', { name: 'Экспорт', exact: true }).click();
+      await expect(main.locator('.cc-dropdown.open').getByText('CSV', { exact: true })).toBeVisible();
+      await main.getByRole('button', { name: 'Проводник', exact: true }).click();
+      await main.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    }
+
+    await checkLibraryActions();
+    const toggle = page.getByRole('button', { name: 'Показать навигацию' });
+    await expect(toggle).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(toggle).toBeHidden();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await checkLibraryActions();
+  }
+);
+
+test('the OSS panel can be closed with navigation hidden', { tag: '@cross-browser' }, async ({ page, api }) => {
+  api.authAdmin();
+  api.dataOss.set(705, createOssMock(705));
   await page.goto('/oss/705?tab=1');
   const close = page.locator('aside').getByRole('button', { name: 'Закрыть', exact: true });
   await expect(close).toBeVisible();

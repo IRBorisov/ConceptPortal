@@ -13,14 +13,12 @@ const rsformVersionPattern = /\/api\/library\/(\d+)\/versions\/(\d+)$/;
 const ossDetailsPattern = /\/api\/oss\/(\d+)\/details$/;
 const rsmodelDetailsPattern = /\/api\/models\/(\d+)\/details$/;
 
-export const dataRSForms = new Map<number, RSFormDTO>();
-export const dataOss = new Map<number, OperationSchemaDTO>();
-export const dataRSModels = new Map<number, RSModelDTO>();
-
-export function resetConceptMocks() {
-  dataRSForms.clear();
-  dataOss.clear();
-  dataRSModels.clear();
+export function createConceptMocks() {
+  return {
+    dataRSForms: new Map<number, RSFormDTO>(),
+    dataOss: new Map<number, OperationSchemaDTO>(),
+    dataRSModels: new Map<number, RSModelDTO>()
+  };
 }
 
 export function createRSFormMock(id: number, title = `КС ${id}`): RSFormDTO {
@@ -116,7 +114,10 @@ export function createRSModelMock(id: number, schemaID: number, title = `Мод�
   };
 }
 
-export async function setupConcepts(page: Page) {
+export async function setupConcepts(
+  page: Page,
+  { dataRSForms, dataOss, dataRSModels }: ReturnType<typeof createConceptMocks>
+) {
   await page.route(new RegExp(`${BACKEND_URL}/api/rsforms/(\\d+)/details$`), async route => {
     const url = route.request().url();
     const matched = rsformDetailsPattern.exec(url);

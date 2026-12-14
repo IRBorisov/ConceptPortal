@@ -6,20 +6,13 @@ import {
   schemaCreateStandaloneRelativization
 } from '../src/features/rsform/backend/relativization';
 import { type RSFormDTO } from '../src/features/rsform/backend/types';
-import { authAdmin, authAnonymous, setupAuth } from './mocks/auth';
-import { createCstMock, createRSFormMock, dataRSForms, resetConceptMocks } from './mocks/concepts';
+import { createCstMock, createRSFormMock } from './mocks/concepts';
 import { BACKEND_URL } from './mocks/constants';
 import { waitForApiResponse, waitForAppURL } from './navigation';
 import { expect, test } from './setup';
 
-test.beforeEach(() => {
-  authAdmin();
-  resetConceptMocks();
-});
-
-test.afterEach(() => {
-  authAnonymous();
-  resetConceptMocks();
+test.beforeEach(({ api }) => {
+  api.authAdmin();
 });
 
 function createdSchema(result: RSFormDTO) {
@@ -47,54 +40,58 @@ function boxInDialog(field: Locator) {
   });
 }
 
-test('keeps the relativization fields in their columns with a long selected term', async ({ page }) => {
-  const source = createRSFormMock(355, 'Соседство ячеек');
-  const term = 'соседство ячеек '.repeat(12).trim();
-  source.items = [
-    { ...createCstMock(11, 'S1', CstType.STRUCTURED), term_raw: term, term_resolved: term },
-    createCstMock(12, 'X1', CstType.BASE)
-  ];
-  dataRSForms.set(source.id, source);
+test(
+  'keeps the relativization fields in their columns with a long selected term',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    const source = createRSFormMock(355, 'Соседство ячеек');
+    const term = 'соседство ячеек '.repeat(12).trim();
+    source.items = [
+      { ...createCstMock(11, 'S1', CstType.STRUCTURED), term_raw: term, term_resolved: term },
+      createCstMock(12, 'X1', CstType.BASE)
+    ];
+    api.dataRSForms.set(source.id, source);
 
-  await page.goto(`/rsforms/${source.id}`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Редактирование' }).click();
-  await page.getByRole('button', { name: 'Создать самостоятельную КС релятивизацией' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
-  const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
-  const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
-  await expect(context).toHaveValue('');
-  const emptyTargetBox = await boxInDialog(target);
-  const contextBox = await boxInDialog(context);
+    await page.goto(`/rsforms/${source.id}`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Редактирование' }).click();
+    await page.getByRole('button', { name: 'Создать самостоятельную КС релятивизацией' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
+    const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
+    const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+    await expect(context).toHaveValue('');
+    const emptyTargetBox = await boxInDialog(target);
+    const contextBox = await boxInDialog(context);
 
-  await target.click();
-  await page.getByRole('button', { name: /^S1.*соседство ячеек/ }).click();
-  await expect(target).toContainText(term);
-  const targetBox = await boxInDialog(target);
-  expect(targetBox).toEqual(emptyTargetBox);
-  expect(await boxInDialog(context)).toEqual(contextBox);
-  expect(targetBox.y).toBe(contextBox.y);
-  expect(targetBox.x + targetBox.width).toBeLessThan(contextBox.x);
+    await target.click();
+    await page.getByRole('button', { name: /^S1.*соседство ячеек/ }).click();
+    await expect(target).toContainText(term);
+    const targetBox = await boxInDialog(target);
+    expect(targetBox).toEqual(emptyTargetBox);
+    expect(await boxInDialog(context)).toEqual(contextBox);
+    expect(targetBox.y).toBe(contextBox.y);
+    expect(targetBox.x + targetBox.width).toBeLessThan(contextBox.x);
 
-  await page.setViewportSize({ width: 390, height: 860 });
-  await expect
-    .poll(async () => {
-      const targetBox = await boxInDialog(target);
-      const contextBox = await boxInDialog(context);
-      return targetBox.y + targetBox.height < contextBox.y && targetBox.width === contextBox.width;
-    })
-    .toBe(true);
+    await page.setViewportSize({ width: 390, height: 860 });
+    await expect
+      .poll(async () => {
+        const targetBox = await boxInDialog(target);
+        const contextBox = await boxInDialog(context);
+        return targetBox.y + targetBox.height < contextBox.y && targetBox.width === contextBox.width;
+      })
+      .toBe(true);
 
-  await dialog.getByText('Исключённые конституенты', { exact: true }).click();
-  const exclusion = dialog.getByRole('checkbox', { name: /^X1/ });
-  await expect(exclusion).not.toBeChecked();
-  await exclusion.press('Space');
-  await expect(exclusion).toBeChecked();
-});
+    await dialog.getByText('Исключённые конституенты', { exact: true }).click();
+    const exclusion = dialog.getByRole('checkbox', { name: /^X1/ });
+    await expect(exclusion).not.toBeChecked();
+    await exclusion.press('Space');
+    await expect(exclusion).toBeChecked();
+  }
+);
 
-test('opens relativization help from the schema dialog and follows a term link', async ({ page }) => {
+test('opens relativization help from the schema dialog and follows a term link', async ({ page, api }) => {
   const source = createRSFormMock(353, 'Вершины');
   source.items = [createCstMock(11, 'X1', CstType.BASE)];
-  dataRSForms.set(source.id, source);
+  api.dataRSForms.set(source.id, source);
 
   await page.goto(`/rsforms/${source.id}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Редактирование' }).click();
@@ -102,7 +99,7 @@ test('opens relativization help from the schema dialog and follows a term link',
   const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
   const alias = dialog.getByLabel('Сокращение');
   await alias.fill('VerticesByContext');
-  await setupAuth(page.context());
+  await api.setupAuth(page.context());
   const newPage = page.context().waitForEvent('page');
   await dialog.locator('#help-concept-relativization').getByRole('button').click();
 
@@ -117,7 +114,7 @@ test('opens relativization help from the schema dialog and follows a term link',
   await expect(alias).toHaveValue('VerticesByContext');
 });
 
-test('submits the source language for a French schema in the Russian interface', async ({ page }) => {
+test('submits the source language for a French schema in the Russian interface', async ({ page, api }) => {
   const source = createRSFormMock(354, 'Граф');
   source.items = [
     {
@@ -127,7 +124,7 @@ test('submits the source language for a French schema in the Russian interface',
       convention: 'Ensemble des sommets qui appartiennent au graphe.'
     }
   ];
-  dataRSForms.set(source.id, source);
+  api.dataRSForms.set(source.id, source);
 
   await page.goto(`/rsforms/${source.id}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Редактирование' }).click();
@@ -174,59 +171,64 @@ test('submits the source language for a French schema in the Russian interface',
   await expect(page.getByRole('button', { name: 'Редактирование' })).toBeFocused();
 });
 
-test('uses the dialog focus when another constituent is selected in the schema', async ({ page }) => {
-  const source = createRSFormMock(356, 'Вершины');
-  source.items = [createCstMock(11, 'X1', CstType.BASE), createCstMock(12, 'X2', CstType.BASE)];
-  const result = createRSFormMock(357, 'Релятивизированные вершины');
-  dataRSForms.set(source.id, source);
-  dataRSForms.set(result.id, result);
-  const endpoint = `${BACKEND_URL}/api/rsforms/${source.id}/create-relativization`;
-  await page.route(endpoint, route => route.fulfill({ status: 201, json: createdSchema(result) }));
+test(
+  'uses the dialog focus when another constituent is selected in the schema',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    const source = createRSFormMock(356, 'Вершины');
+    source.items = [createCstMock(11, 'X1', CstType.BASE), createCstMock(12, 'X2', CstType.BASE)];
+    const result = createRSFormMock(357, 'Релятивизированные вершины');
+    api.dataRSForms.set(source.id, source);
+    api.dataRSForms.set(result.id, result);
+    const endpoint = `${BACKEND_URL}/api/rsforms/${source.id}/create-relativization`;
+    await page.route(endpoint, route => route.fulfill({ status: 201, json: createdSchema(result) }));
 
-  await page.goto(`/rsforms/${source.id}`, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('tab', { name: 'Список' }).click();
-  const sourceRow = page.getByRole('row').filter({ hasText: 'X2' });
-  await sourceRow.click();
-  await expect(sourceRow).toHaveClass(/\bcc-selected\b/);
-  await page.getByRole('button', { name: 'Редактирование' }).click();
-  await page.getByRole('button', { name: 'Создать самостоятельную КС релятивизацией' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
-  await page.setViewportSize({ width: 360, height: 640 });
-  const create = dialog.getByRole('button', { name: 'Создать', exact: true });
-  const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
-  await expect(target).toBeFocused();
-  await expect(target).toHaveText('Фокус релятивизации');
-  await dialog.getByRole('textbox', { name: 'Название' }).fill(result.title);
-  await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('Relative');
-  await expect(create).toBeDisabled();
-  await target.press('Enter');
-  await page.getByRole('button', { name: /^X1/ }).click();
-  const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
-  await expect(context).toHaveValue('');
-  await expect(create).toBeDisabled();
-  await context.fill('   ');
-  await expect(create).toBeDisabled();
-  await context.fill('  группа  ');
-  await expect(create).toBeEnabled();
-  await expect(create).toBeInViewport();
-  await expect(dialog.getByRole('button', { name: 'Отмена' })).toBeInViewport();
+    await page.goto(`/rsforms/${source.id}`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: 'Список' }).click();
+    const sourceRow = page.getByRole('row').filter({ hasText: 'X2' });
+    await sourceRow.click();
+    await expect(sourceRow).toHaveClass(/\bcc-selected\b/);
+    await page.getByRole('button', { name: 'Редактирование' }).click();
+    await page.getByRole('button', { name: 'Создать самостоятельную КС релятивизацией' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
+    await page.setViewportSize({ width: 360, height: 640 });
+    const create = dialog.getByRole('button', { name: 'Создать', exact: true });
+    const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
+    await expect(target).toBeFocused();
+    await expect(target).toHaveText('Фокус релятивизации');
+    await dialog.getByRole('textbox', { name: 'Название' }).fill(result.title);
+    await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('Relative');
+    await expect(create).toBeDisabled();
+    await target.press('Enter');
+    await page.getByRole('button', { name: /^X1/ }).click();
+    const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+    await expect(context).toHaveValue('');
+    await expect(create).toBeDisabled();
+    await context.fill('   ');
+    await expect(create).toBeDisabled();
+    await context.fill('  группа  ');
+    await expect(create).toBeEnabled();
+    await expect(create).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Отмена' })).toBeInViewport();
 
-  const saved = waitForApiResponse(page, { url: endpoint, method: 'POST' });
-  const opened = waitForAppURL(page, new RegExp(`/rsforms/${result.id}(?:[/?]|$)`));
-  await create.press('Enter');
-  const submission = schemaCreateStandaloneRelativization.parse((await saved).request().postDataJSON());
-  await opened;
-  await expect(dialog).toHaveCount(0);
-  expect(submission).toMatchObject({
-    target: 11,
-    source_time_update: source.time_update,
-    context_name: 'группа'
-  });
-  expect(submission).not.toHaveProperty('schema_data');
-});
+    const saved = waitForApiResponse(page, { url: endpoint, method: 'POST' });
+    const opened = waitForAppURL(page, new RegExp(`/rsforms/${result.id}(?:[/?]|$)`));
+    await create.press('Enter');
+    const submission = schemaCreateStandaloneRelativization.parse((await saved).request().postDataJSON());
+    await opened;
+    await expect(dialog).toHaveCount(0);
+    expect(submission).toMatchObject({
+      target: 11,
+      source_time_update: source.time_update,
+      context_name: 'группа'
+    });
+    expect(submission).not.toHaveProperty('schema_data');
+  }
+);
 
 test('relativizes a schema from its editing menu and keeps operation parameters after a rejected save', async ({
-  page
+  page,
+  api
 }) => {
   const source = createRSFormMock(351, 'Вершины');
   source.items = [
@@ -239,8 +241,8 @@ test('relativizes a schema from its editing menu and keeps operation parameters 
     createCstMock(12, 'D1', CstType.TERM, 'X1')
   ];
   const result = createRSFormMock(352, 'Релятивизированные вершины');
-  dataRSForms.set(source.id, source);
-  dataRSForms.set(result.id, result);
+  api.dataRSForms.set(source.id, source);
+  api.dataRSForms.set(result.id, result);
   await page.route('**/api/cctext/inflect', route => route.fulfill({ json: { result: 'вершин' } }));
   const endpoint = `${BACKEND_URL}/api/rsforms/${source.id}/create-relativization`;
   const submissions: CreateStandaloneRelativizationDTO[] = [];

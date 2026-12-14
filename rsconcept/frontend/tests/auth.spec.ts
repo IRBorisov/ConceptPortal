@@ -1,10 +1,9 @@
-import { authAdmin, setupLogin, setupLogout } from './mocks/auth';
 import { BACKEND_URL } from './mocks/constants';
 import { clickAndWaitForURL, submitAndWaitForURL, waitForAppURL } from './navigation';
 import { expect, test } from './setup';
 
-test('should display error message when login with wrong credentials', async ({ page }) => {
-  await setupLogin(page);
+test('should display error message when login with wrong credentials', async ({ page, api }) => {
+  await api.setupLogin(page);
 
   await page.goto('/login');
   await page.getByRole('textbox', { name: 'Логин или email' }).fill('123');
@@ -14,8 +13,8 @@ test('should display error message when login with wrong credentials', async ({ 
   await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeEnabled();
 });
 
-test('should login as admin successfully', async ({ page }) => {
-  await setupLogin(page);
+test('should login as admin successfully', { tag: '@cross-browser' }, async ({ page, api }) => {
+  await api.setupLogin(page);
 
   await page.goto('/login');
   await page.getByRole('textbox', { name: 'Логин или email' }).fill('admin');
@@ -29,9 +28,9 @@ test('should login as admin successfully', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Войти', exact: true })).toHaveCount(0);
 });
 
-test('logout procedure and consequence', async ({ page }) => {
-  authAdmin();
-  await setupLogout(page);
+test('logout procedure and consequence', async ({ page, api }) => {
+  api.authAdmin();
+  await api.setupLogout(page);
 
   await page.goto('/manuals');
 

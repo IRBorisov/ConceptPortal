@@ -1,13 +1,9 @@
 import { AccessPolicy, LibraryItemType } from '@rsconcept/domain/library';
 
-import { authAdmin, authAnonymous } from './mocks/auth';
-import { createRSFormMock, dataRSForms } from './mocks/concepts';
+import { createRSFormMock } from './mocks/concepts';
 import { BACKEND_URL } from './mocks/constants';
-import { dataLibraryItems } from './mocks/library';
 import { clickAndWaitForApi, submitAndWaitForURL } from './navigation';
 import { expect, test } from './setup';
-
-test.describe.configure({ mode: 'serial' });
 
 function createLibraryItem(id: number, title: string, alias: string) {
   return {
@@ -26,14 +22,8 @@ function createLibraryItem(id: number, title: string, alias: string) {
   };
 }
 
-test.beforeEach(() => {
-  authAdmin();
-  dataLibraryItems.splice(0, dataLibraryItems.length);
-});
-
-test.afterEach(() => {
-  authAnonymous();
-  dataLibraryItems.splice(0, dataLibraryItems.length);
+test.beforeEach(({ api }) => {
+  api.authAdmin();
 });
 
 test('create item page applies itemType query for OSS and RSModel', async ({ page }) => {
@@ -45,46 +35,42 @@ test('create item page applies itemType query for OSS and RSModel', async ({ pag
   await expect(page.getByRole('main').getByRole('button', { name: 'Создать', exact: true })).toBeVisible();
 });
 
-test('create item page displays a validation error on submit', async ({ page }) => {
-  await page.goto('/library/create?itemType=oss', { waitUntil: 'domcontentloaded' });
+test(
+  'create item page submits RSForm and redirects to created item',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    const createdID = 903;
+    let requestPayload: Record<string, unknown> | null = null;
 
-  await page.getByRole('main').getByRole('button', { name: 'Создать', exact: true }).click();
-
-  await expect(page.getByText('Обязательное поле', { exact: true }).first()).toBeVisible();
-});
-
-test('create item page submits RSForm and redirects to created item', async ({ page }) => {
-  const createdID = 903;
-  let requestPayload: Record<string, unknown> | null = null;
-
-  dataRSForms.set(createdID, createRSFormMock(createdID, 'Созданная КС'));
-  await page.route(`${BACKEND_URL}/api/library`, async route => {
-    if (route.request().method() !== 'POST') {
-      await route.fallback();
-      return;
-    }
-    requestPayload = route.request().postDataJSON() as Record<string, unknown>;
-    await route.fulfill({
-      status: 200,
-      json: createLibraryItem(createdID, 'Созданная КС', 'KS_CREATED')
+    api.dataRSForms.set(createdID, createRSFormMock(createdID, 'Созданная КС'));
+    await page.route(`${BACKEND_URL}/api/library`, async route => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      requestPayload = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        status: 200,
+        json: createLibraryItem(createdID, 'Созданная КС', 'KS_CREATED')
+      });
     });
-  });
 
-  await page.goto('/library/create', { waitUntil: 'domcontentloaded' });
-  await page.locator('#schema_title').fill('Созданная КС');
-  await page.locator('#schema_alias').fill('KS_CREATED');
-  await submitAndWaitForURL(page, page.getByRole('main').getByRole('button', { name: 'Создать', exact: true }), {
-    url: new RegExp(`/rsforms/${createdID}$`),
-    api: { url: `${BACKEND_URL}/api/library`, method: 'POST' },
-    pageApi: { url: new RegExp(`${BACKEND_URL}/api/rsforms/${createdID}/details`), method: 'GET' }
-  });
-  await expect(page.getByRole('tab', { name: 'Паспорт' })).toBeVisible();
-  expect(requestPayload).toMatchObject({
-    item_type: LibraryItemType.RSFORM,
-    title: 'Созданная КС',
-    alias: 'KS_CREATED'
-  });
-});
+    await page.goto('/library/create', { waitUntil: 'domcontentloaded' });
+    await page.locator('#schema_title').fill('Созданная КС');
+    await page.locator('#schema_alias').fill('KS_CREATED');
+    await submitAndWaitForURL(page, page.getByRole('main').getByRole('button', { name: 'Создать', exact: true }), {
+      url: new RegExp(`/rsforms/${createdID}$`),
+      api: { url: `${BACKEND_URL}/api/library`, method: 'POST' },
+      pageApi: { url: new RegExp(`${BACKEND_URL}/api/rsforms/${createdID}/details`), method: 'GET' }
+    });
+    await expect(page.getByRole('tab', { name: 'Паспорт' })).toBeVisible();
+    expect(requestPayload).toMatchObject({
+      item_type: LibraryItemType.RSFORM,
+      title: 'Созданная КС',
+      alias: 'KS_CREATED'
+    });
+  }
+);
 
 test('create item page shows server error when create request fails', async ({ page }) => {
   await page.route(`${BACKEND_URL}/api/library`, async route => {

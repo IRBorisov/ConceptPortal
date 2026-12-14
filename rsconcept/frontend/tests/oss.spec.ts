@@ -1,33 +1,17 @@
 import { CstType, OperationType } from '@rsconcept/domain/library';
 
 import { type CreateRelativizationDTO } from '../src/features/oss/backend/types';
-import { authAdmin, authAnonymous, setupAuth } from './mocks/auth';
-import {
-  createCstMock,
-  createOssMock,
-  createRSFormMock,
-  dataOss,
-  dataRSForms,
-  resetConceptMocks
-} from './mocks/concepts';
+import { createCstMock, createOssMock, createRSFormMock } from './mocks/concepts';
 import { waitForApiResponse, waitForAppURL } from './navigation';
 import { expect, test } from './setup';
 
-test.describe.configure({ mode: 'serial' });
-
-test.beforeEach(() => {
-  authAdmin();
-  resetConceptMocks();
+test.beforeEach(({ api }) => {
+  api.authAdmin();
 });
 
-test.afterEach(() => {
-  authAnonymous();
-  resetConceptMocks();
-});
-
-test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({ page }) => {
+test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({ page, api }) => {
   const ossID = 401;
-  dataOss.set(ossID, createOssMock(ossID, 'Тестовая ОСС'));
+  api.dataOss.set(ossID, createOssMock(ossID, 'Тестовая ОСС'));
 
   await page.goto(`/oss/${ossID}`, { waitUntil: 'domcontentloaded' });
 
@@ -53,7 +37,7 @@ test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({
   await expect(page.getByRole('link', { name: 'Библиотека' }).first()).toBeVisible();
 });
 
-test('OSS Add offers an editable title and saves relativization from the parameters', async ({ page }) => {
+test('OSS Add offers an editable title and saves relativization from the parameters', async ({ page, api }) => {
   const schema = createRSFormMock(402, 'Родственные отношения');
   schema.items.push({
     id: 1,
@@ -70,7 +54,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
     term_resolved: 'индивиды',
     term_forms: []
   });
-  dataRSForms.set(schema.id, schema);
+  api.dataRSForms.set(schema.id, schema);
 
   const oss = createOssMock(403);
   oss.operations.push({
@@ -86,7 +70,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
     result: schema.id
   });
   oss.layout.push({ nodeID: 'o1', x: 0, y: 0, width: 150, height: 40 });
-  dataOss.set(oss.id, oss);
+  api.dataOss.set(oss.id, oss);
 
   await page.route('**/api/cctext/inflect', async route => {
     expect(route.request().postDataJSON()).toEqual({ text: 'индивиды', grams: 'gent' });
@@ -133,7 +117,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await add.click();
   await page.getByRole('button', { name: 'Релятивизация', exact: true }).click();
   await dialog.getByRole('button', { name: 'Открыть варианты справки' }).click();
-  await setupAuth(page.context());
+  await api.setupAuth(page.context());
   const newPage = page.context().waitForEvent('page');
   await dialog.getByRole('button', { name: 'Читать справку' }).click();
   const manual = await newPage;
@@ -143,7 +127,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await expect(dialog).toBeVisible();
 
   const result = createRSFormMock(404, 'Результат');
-  dataRSForms.set(result.id, result);
+  api.dataRSForms.set(result.id, result);
   const created = {
     ...oss.operations[0],
     id: 2,
@@ -195,7 +179,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await expect(dialog).toHaveCount(0);
 });
 
-test('OSS relativization locks the projected expression and leaves its texts editable', async ({ page }) => {
+test('OSS relativization locks the projected expression and leaves its texts editable', async ({ page, api }) => {
   const result = createRSFormMock(405, 'Результат релятивизации');
   result.is_produced = true;
   result.items = [
@@ -205,7 +189,7 @@ test('OSS relativization locks the projected expression and leaves its texts edi
   ];
   result.projected = [41, 42, 43];
   result.inheritance = [{ child: 42, child_source: result.id, parent: 1, parent_source: 402 }];
-  dataRSForms.set(result.id, result);
+  api.dataRSForms.set(result.id, result);
 
   await page.goto('/rsforms/' + result.id + '?tab=2&active=42', { waitUntil: 'domcontentloaded' });
   const expression = page.locator('#cst_expression .cm-content');
