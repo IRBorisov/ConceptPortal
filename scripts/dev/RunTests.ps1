@@ -1,53 +1,54 @@
-# Run tests
+[CmdletBinding()]
+param(
+  [ValidateSet('domain', 'rstool', 'rstool-mcp', 'backend', 'frontend', 'e2e')]
+  [string[]]$Packages = @('domain', 'rstool', 'rstool-mcp', 'backend', 'frontend'),
+  [switch]$E2E
+)
 
-$root = Resolve-Path -Path "$PSScriptRoot\..\.."
-$backend = Resolve-Path -Path "$PSScriptRoot\..\..\rsconcept\backend"
+$ErrorActionPreference = 'Stop'
 
-function RunTests() {
-  TestDomain
-  TestRstool
-  TestRstoolMcp
-  TestBackend
-  TestFrontend
+function Invoke-TestStep([string]$Command, [string[]]$Arguments) {
+  Write-Host "Running $Command $Arguments"
+  & $Command @Arguments
+  if ($LASTEXITCODE -ne 0) {
+    throw "$Command $Arguments failed with exit code $LASTEXITCODE"
+  }
 }
 
-function TestBackend() {
-  $djangoSrc = "$backend\manage.py"
-
-  Set-Location $root
-  & pnpm --filter @rsconcept/domain run build:model-types
-
-  Set-Location $backend
-  & uv run python $djangoSrc check
-  & uv run python $djangoSrc test
+Push-Location (Resolve-Path "$PSScriptRoot/../..")
+try {
+  if ($E2E) { $Packages += 'e2e' }
+  foreach ($package in 'domain', 'rstool', 'rstool-mcp', 'frontend') {
+    if ($Packages -contains $package) {
+      $filter = if ($package -eq 'frontend') { 'frontend' } else { "@rsconcept/$package" }
+      Invoke-TestStep pnpm @('--filter', $filter, 'run', 'typecheck')
+      Invoke-TestStep pnpm @('--filter', $filter, 'test')
+    }
+    if ($package -eq 'domain' -and ($Packages -match '^(rstool|rstool-mcp|frontend|e2e)$')) {
+      Invoke-TestStep pnpm @('--filter', '@rsconcept/domain', 'run', 'build')
+    }
+    if ($package -eq 'rstool' -and $Packages -contains 'rstool-mcp') {
+      Invoke-TestStep pnpm @('--filter', '@rsconcept/rstool', 'run', 'build')
+    }
+  }
+  if ($Packages -contains 'backend') {
+    Invoke-TestStep pnpm @('--filter', '@rsconcept/domain', 'run', 'build:model-types')
+    Push-Location rsconcept/backend
+    try {
+      Invoke-TestStep uv @('run', 'python', 'manage.py', 'check')
+      Invoke-TestStep uv @('run', 'python', 'manage.py', 'makemigrations', '--check', '--dry-run')
+      Invoke-TestStep uv @('run', 'python', 'manage.py', 'test')
+    } finally {
+      Pop-Location
+    }
+  }
+  if ($Packages -contains 'e2e') {
+    if ($env:CI -and -not $env:PORTAL_TEST_SITE) {
+      Invoke-TestStep pnpm @('--filter', 'frontend', 'run', 'build')
+    }
+    Invoke-TestStep pnpm @('--filter', 'frontend', 'run', 'test:e2e')
+  }
+  Write-Host "Passed: $($Packages -join ', ')"
+} finally {
+  Pop-Location
 }
-
-function TestDomain() {
-  Set-Location $root
-  & pnpm --filter @rsconcept/domain run typecheck
-  & pnpm --filter @rsconcept/domain test
-}
-
-function TestFrontend() {
-  Set-Location $root
-  & pnpm --filter @rsconcept/domain run build
-  & pnpm --filter frontend run typecheck
-  & pnpm --filter frontend test
-}
-
-function TestRstool() {
-  Set-Location $root
-  & pnpm --filter @rsconcept/domain run build
-  & pnpm --filter @rsconcept/rstool run typecheck
-  & pnpm --filter @rsconcept/rstool test
-}
-
-function TestRstoolMcp() {
-  Set-Location $root
-  & pnpm --filter @rsconcept/domain run build
-  & pnpm --filter @rsconcept/rstool run build
-  & pnpm --filter @rsconcept/rstool-mcp run typecheck
-  & pnpm --filter @rsconcept/rstool-mcp test
-}
-
-RunTests
