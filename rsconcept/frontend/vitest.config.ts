@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, mergeConfig } from 'vitest/config';
 import config from './vite.config.ts';
 
@@ -19,6 +20,8 @@ export default mergeConfig(
     },
     test: {
       watch: false,
+      // Concurrent cold module transforms can starve tests that load modules on demand.
+      maxWorkers: Math.min(4, availableParallelism()),
       exclude: ['tests/**', 'node_modules/**']
     }
   })
