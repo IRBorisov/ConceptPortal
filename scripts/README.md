@@ -10,7 +10,7 @@ Helper scripts for local development, load testing, and production operations. R
 | [`RunServer.ps1`](dev/RunServer.ps1)                   | Start Django (`runserver`) and the Vite frontend in separate windows; opens `http://localhost:8000` and `http://localhost:3000`. Use `-freshStart` to flush SQLite, migrate, collect static, and load fixtures (or create `admin` / `1234`). |
 | [`PopulateDevData.ps1`](dev/PopulateDevData.ps1)       | Load `fixtures/InitialData.json` into a running **Docker** backend container. Prompts for the container name (e.g. `local-portal-backend`). Development builds only.                                                                         |
 | [`UpdateDependencies.ps1`](dev/UpdateDependencies.ps1) | Upgrade Node (`pnpm update -r`) and Python (`uv sync --upgrade`) dependencies across the workspace.                                                                                                                                          |
-| [`RunTests.ps1`](dev/RunTests.ps1)                     | Run the full test suite: domain, rstool, rstool-mcp, Django (`check` + `test`), and frontend (typecheck + Vitest).                                                                                                                           |
+| [`RunTests.ps1`](dev/RunTests.ps1)                     | Run domain, rstool, rstool-mcp, Django and frontend checks. Use `-Packages backend,frontend` in PowerShell to select suites or `-E2E` to include Playwright. Stops on first failure.                                                                                                                           |
 | [`RunLint.ps1`](dev/RunLint.ps1)                       | Run linters: Pylint + MyPy (backend), ESLint (domain, frontend), typecheck (rstool, rstool-mcp).                                                                                                                                             |
 | [`RunCoverage.ps1`](dev/RunCoverage.ps1)               | Backend test coverage with `coverage`; opens `rsconcept/backend/htmlcov/index.html`.                                                                                                                                                         |
 | [`RunE2ETests.ps1`](dev/RunE2ETests.ps1)               | Build domain and run Playwright E2E tests (`frontend test:e2e`).                                                                                                                                                                             |
@@ -65,6 +65,14 @@ docker compose -f docker-compose-prod-local.yml up --build -d
 .\scripts\dev\PopulateDevData.ps1   # container: local-portal-backend
 .\scripts\dev\load-test\RunLoadTest.ps1 -Scenario mixed-read
 ```
+
+### Browser tests
+
+Run `./scripts/dev/RunTests.ps1 -Packages e2e` for Chromium. Set `PLAYWRIGHT_ALL_BROWSERS=1` to include Firefox and WebKit. Install browsers with `pnpm --filter frontend run test:e2e:install`. Each test has its own API fixtures. The default is two workers, configurable with `PLAYWRIGHT_WORKERS`.
+
+Frontend CI runs all Chromium scenarios on pull requests and repeats `@cross-browser` cases in Firefox and WebKit. Tag scenarios that exercise layout, focus, input or critical navigation. The full matrix runs on matching pushes to main, weekly and via workflow dispatch. With `CI` set, Playwright uses the production preview built by the workflow or PowerShell runner.
+
+[Portal integration](../.github/workflows/integration.yml) runs weekly, on relevant pull requests and on demand. It provisions disposable PostgreSQL, checks row locks and exercises Django with Chromium. To run the browser step against your own **isolated local** stack, set `PORTAL_TEST_SITE`, `PORTAL_TEST_API`, `PORTAL_TEST_USER` and `PORTAL_TEST_PASSWORD`, then run `pnpm --filter frontend run test:e2e live-relativization.spec.ts --project "Desktop Chrome"`. Setting `PORTAL_TEST_SITE` selects only the live test. It creates records, so discard the test database afterwards.
 
 ## `prod/` — production server
 

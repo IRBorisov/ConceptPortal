@@ -1,0 +1,84 @@
+name: Portal integration
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 1 * * 1'
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/integration.yml
+      - rsconcept/backend/apps/oss/**
+      - rsconcept/backend/apps/rsform/**/relativization.py
+      - rsconcept/domain/scripts/relativization.ts
+      - rsconcept/domain/src/library/relativization/**
+      - rsconcept/frontend/src/features/relativization/**
+      - rsconcept/frontend/src/features/oss/**
+      - rsconcept/frontend/src/features/rsform/backend/relativization.ts
+      - rsconcept/frontend/tests/live-relativization.spec.ts
+      - rsconcept/frontend/playwright.config.ts
+
+permissions:
+  contents: read
+
+jobs:
+  relativization:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: portal
+          POSTGRES_PASSWORD: integration
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d portal"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+          cache: pnpm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v7
+      - name: Build UI and Django analyzers
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @rsconcept/domain run build:model-types
+          pnpm run build:frontend
+          pnpm --filter frontend exec playwright install --with-deps --only-shell chromium
+      - name: Check row locking and run Chromium against an isolated Portal
+        env:
+          DB_ENGINE: django.db.backends.postgresql
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.postgres.ports[5432] }}
+          DB_USER: postgres
+          DB_PASSWORD: integration
+          DB_NAME: portal
+          PORTAL_TEST_SITE: http://localhost:3000
+          PORTAL_TEST_API: http://localhost:8000
+          PORTAL_TEST_USER: tester
+        run: |
+          export PORTAL_TEST_PASSWORD="$(openssl rand -hex 20)"
+          cd rsconcept/backend
+          uv sync --frozen
+          .venv/bin/python manage.py test apps.oss.tests.s_views.test_relativization.TestConcurrentRelativization
+          .venv/bin/python manage.py migrate --noinput
+          DJANGO_SUPERUSER_PASSWORD="$PORTAL_TEST_PASSWORD" .venv/bin/python manage.py createsuperuser --noinput --username="$PORTAL_TEST_USER" --email=tester@example.com
+          .venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload &
+          django=$!
+          cd ../frontend
+          node node_modules/vite/bin/vite.js preview --port 3000 --strictPort &
+          vite=$!
+          trap 'kill "$django" "$vite" || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$PORTAL_TEST_API/users/api/auth" >/dev/null
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 "$PORTAL_TEST_SITE" >/dev/null
+          pnpm run test:e2e live-relativization.spec.ts --project "Desktop Chrome" --retries=0
