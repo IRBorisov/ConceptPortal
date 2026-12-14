@@ -115,12 +115,13 @@ export function EditorLibraryItem({ item, isProduced }: EditorLibraryItemProps) 
       </div>
 
       <div className='relative' ref={ownerRef} onBlur={handleOwnerBlur}>
-        <SelectUser
-          className='absolute -top-2 right-0 w-100 text-sm'
-          value={item.owner}
-          onChange={user => user && onSelectUser(user)}
-          hidden={!isOwnerOpen}
-        />
+        {isOwnerOpen ? (
+          <SelectUser
+            className='absolute -top-2 right-0 w-100 text-sm'
+            value={item.owner}
+            onChange={user => user && onSelectUser(user)}
+          />
+        ) : null}
 
         <ValueIcon
           className='sm:mb-1'

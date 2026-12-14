@@ -286,3 +286,29 @@ test(
     expect(await page.pageErrors()).toEqual([]);
   }
 );
+
+test('owner picker stays away from the viewport origin while closing', async ({ page, api }) => {
+  api.dataRSForms.set(315, createRSFormMock(315));
+  await page.goto('/rsforms/315', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'Паспорт' }).click();
+  const owner = page.locator('[aria-label="Владелец"]');
+  await owner.getByRole('button').click();
+  await page.getByRole('combobox').filter({ hasText: 'Admin' }).click();
+  const option = page.getByRole('button', { name: 'User User' });
+  await expect(option).toBeVisible();
+  await page.route(`${BACKEND_URL}/api/library/315/set-owner`, route => route.fulfill({ status: 204 }));
+  page.once('dialog', dialog => dialog.accept());
+  const popup = page.locator('[data-slot="popover-content"]').filter({ has: option });
+  const frames = popup.evaluate(async element => {
+    const positions = [];
+    while (element.isConnected) {
+      const { x, y } = element.getBoundingClientRect();
+      positions.push([x, y]);
+      await new Promise(requestAnimationFrame);
+    }
+    return positions;
+  });
+  await option.click();
+  expect((await frames).filter(([x, y]) => x < 20 && y < 20)).toEqual([]);
+  await expect(owner).toContainText('User User');
+});
