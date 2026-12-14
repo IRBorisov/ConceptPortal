@@ -1,6 +1,5 @@
 import { type CreateApiKeyDTO } from '../src/features/agents';
 import { type UserProfile } from '../src/features/users/backend/types';
-import { authAdmin, authAnonymous, setupLogout } from './mocks/auth';
 import { BACKEND_URL } from './mocks/constants';
 import { setupUserProfile } from './mocks/users';
 import { clickAndWaitForApi, waitForApiResponse } from './navigation';
@@ -8,12 +7,8 @@ import { expect, test } from './setup';
 
 const apiKeyWriteQuotas = /300 записей в минуту и 5\s000 записей в час.*50 операций в час/;
 
-test.beforeEach(() => {
-  authAdmin();
-});
-
-test.afterEach(() => {
-  authAnonymous();
+test.beforeEach(({ api }) => {
+  api.authAdmin();
 });
 
 test('profile page saves name and shows success toast', async ({ page }) => {
@@ -117,7 +112,7 @@ test('profile page shows error when old password is wrong', async ({ page }) => 
   await expect(page.getByText('Неверный пароль')).toBeVisible();
 });
 
-test('profile page redirects to login after successful password change', async ({ page }) => {
+test('profile page redirects to login after successful password change', async ({ page, api }) => {
   const profile: UserProfile = {
     id: 1,
     username: 'admin',
@@ -126,7 +121,7 @@ test('profile page redirects to login after successful password change', async (
     last_name: 'Admin'
   };
 
-  await setupLogout(page);
+  await api.setupLogout(page);
 
   await page.route(`${BACKEND_URL}/users/api/profile`, async route => {
     await route.fulfill({ json: profile });
@@ -218,7 +213,7 @@ test('profile opens API key help when tooltips are hidden', async ({ page }) => 
   await expect(helpButton).toBeFocused();
 });
 
-test('profile tabs stay centered without shifting the page', async ({ page }) => {
+test('profile tabs stay centered without shifting the page', { tag: '@cross-browser' }, async ({ page }) => {
   const profile: UserProfile = {
     id: 1,
     username: 'admin',

@@ -12,8 +12,6 @@ async function acceptTourInvitation(page: Page, action: 'start' | 'resume' = 'st
   await expect(invitation).toBeHidden();
 }
 
-test.describe.configure({ mode: 'serial' });
-
 test.beforeEach(async ({ page }) => {
   // Clear once per tab; sessionStorage survives reload so completed/skipped state can persist.
   await page.addInitScript(() => {
@@ -27,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('invitation Start opens the tour and Next/Back move across steps', async ({ page }) => {
+test('invitation Start opens the tour and Next/Back move across steps', { tag: '@cross-browser' }, async ({ page }) => {
   await page.goto('/sandbox', { waitUntil: 'domcontentloaded' });
 
   const invitation = page.getByTestId('tour-invitation');

@@ -3,9 +3,7 @@ import { type LibraryItem } from '@rsconcept/domain/library';
 
 import { BACKEND_URL } from './constants';
 
-export const dataLibraryItems: LibraryItem[] = [];
-
-export async function setupLibrary(page: Page) {
+export async function setupLibrary(page: Page, dataLibraryItems: LibraryItem[]) {
   const favorites = new Set<number>();
   let recent: number[] = [];
   await page.route(`${BACKEND_URL}/api/library/personal*`, async route => {

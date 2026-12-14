@@ -1,3 +1,6 @@
+import { createRequire } from 'node:module';
+import { dirname } from 'node:path';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { type AppLocale } from '@/i18n';
@@ -50,16 +53,32 @@ function mockSchema(items: Constituenta[]): RSForm {
   } as RSForm;
 }
 
-async function pdfBlobToLatin1Text(blob: Blob): Promise<string> {
-  const buffer = await blob.arrayBuffer();
-  return new TextDecoder('latin1').decode(buffer);
+const standardFontDataUrl =
+  dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json')) + '/standard_fonts/';
+
+async function checkPageNumbers(blob: Blob) {
+  const task = getDocument({ data: await blob.arrayBuffer(), standardFontDataUrl });
+  try {
+    const pdf = await task.promise;
+    expect(pdf.numPages).toBeGreaterThan(1);
+    const pages: string[] = [];
+    for (let index = 1; index <= pdf.numPages; index++) {
+      const page = await pdf.getPage(index);
+      const { items } = await page.getTextContent();
+      pages.push(items.map(item => ('str' in item ? item.str : '')).join(''));
+      // PDF coordinates start at the bottom. The footer sits 10 mm above the edge, below the 20 mm body margin.
+      const ranges = items.flatMap(item =>
+        'str' in item && item.transform[5] < 50 ? (item.str.match(/-?\d+\s*\/\s*\d+/g) ?? []) : []
+      );
+      expect(ranges).toEqual([index + ' / ' + pdf.numPages]);
+    }
+    return pages;
+  } finally {
+    await task.destroy();
+  }
 }
 
-function assertNoInvalidPdfPageNumbers(pdfText: string): void {
-  expect(pdfText).not.toMatch(/(?:^|[\s(])(-1)\s*\/\s*\d/);
-}
-
-describe('rsform PDF export', () => {
+describe('rsform PDF export', { timeout: 20_000 }, () => {
   let createSchemaFile: CreateSchemaFileFn;
   let cstListToFile: CstListToFileFn;
 
@@ -67,7 +86,7 @@ describe('rsform PDF export', () => {
     ({ createSchemaFile, cstListToFile } = await import('./export'));
   });
 
-  it('does not embed invalid page numbers in schema PDF footers', async () => {
+  it('renders correct page numbers in schema PDF footers', async () => {
     const items = Array.from({ length: 40 }, (_, index) =>
       mockConstituenta({
         id: index + 1,
@@ -82,10 +101,7 @@ describe('rsform PDF export', () => {
     );
 
     const blob = await createSchemaFile(mockSchema(items), 'ru');
-    const pdfText = await pdfBlobToLatin1Text(blob);
-
-    assertNoInvalidPdfPageNumbers(pdfText);
-    expect(pdfText.length).toBeGreaterThan(0);
+    await checkPageNumbers(blob);
   });
 
   it('renders schema PDF when text definition exceeds one page height', async () => {
@@ -97,19 +113,17 @@ describe('rsform PDF export', () => {
         cst_class: CstClass.BASIC,
         cst_type: CstType.BASE,
         definition_formal: '[α∈ℬ(R)]',
-        definition_resolved: longDefinition,
+        definition_resolved: longDefinition + 'ENDMARK',
         term_resolved: 'термин'
       })
     ];
 
     const blob = await createSchemaFile(mockSchema(items), 'ru');
-    const pdfText = await pdfBlobToLatin1Text(blob);
-
-    assertNoInvalidPdfPageNumbers(pdfText);
-    expect(blob.size).toBeGreaterThan(5_000);
+    const pages = await checkPageNumbers(blob);
+    expect(pages.slice(1).join('')).toContain('ENDMARK');
   });
 
-  it('does not embed invalid page numbers in constituent list PDF footers', async () => {
+  it('renders correct page numbers in constituent list PDF footers', async () => {
     const items = Array.from({ length: 35 }, (_, index) =>
       mockConstituenta({
         id: index + 1,
@@ -123,9 +137,6 @@ describe('rsform PDF export', () => {
     );
 
     const blob = await cstListToFile(items, 'en');
-    const pdfText = await pdfBlobToLatin1Text(blob);
-
-    assertNoInvalidPdfPageNumbers(pdfText);
-    expect(pdfText.length).toBeGreaterThan(0);
+    await checkPageNumbers(blob);
   });
 });

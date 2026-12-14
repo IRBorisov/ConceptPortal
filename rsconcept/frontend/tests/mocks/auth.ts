@@ -24,50 +24,54 @@ const dataUserAuth: ICurrentUser = {
   editor: [2]
 };
 
-let currentAuth = dataAnonymousAuth;
+export function createAuthMock() {
+  let currentAuth = dataAnonymousAuth;
 
-export async function setupAuth(context: BrowserContext | Page) {
-  await context.route(`${BACKEND_URL}/users/api/auth`, async route => {
-    await route.fulfill({ json: currentAuth });
-  });
-}
+  async function setupAuth(context: BrowserContext | Page) {
+    await context.route(`${BACKEND_URL}/users/api/auth`, async route => {
+      await route.fulfill({ json: currentAuth });
+    });
+  }
 
-export function authAnonymous() {
-  currentAuth = dataAnonymousAuth;
-}
+  function authAnonymous() {
+    currentAuth = dataAnonymousAuth;
+  }
 
-export function authAdmin() {
-  currentAuth = dataAdminAuth;
-}
+  function authAdmin() {
+    currentAuth = dataAdminAuth;
+  }
 
-export function authUser() {
-  currentAuth = dataUserAuth;
-}
+  function authUser() {
+    currentAuth = dataUserAuth;
+  }
 
-export async function setupLogin(page: Page) {
-  await page.route(`${BACKEND_URL}/users/api/login`, async route => {
-    const data = route.request().postDataJSON() as IUserLoginDTO;
-    if (data.password !== 'password') {
-      await route.fulfill({
-        status: 400,
-        json: {
-          detail: 'Invalid credentials'
-        }
-      });
-      return;
-    }
-    if (data.username === 'admin') {
-      authAdmin();
-    } else {
-      authUser();
-    }
-    await route.fulfill({ status: 200 });
-  });
-}
+  async function setupLogin(page: Page) {
+    await page.route(`${BACKEND_URL}/users/api/login`, async route => {
+      const data = route.request().postDataJSON() as IUserLoginDTO;
+      if (data.password !== 'password') {
+        await route.fulfill({
+          status: 400,
+          json: {
+            detail: 'Invalid credentials'
+          }
+        });
+        return;
+      }
+      if (data.username === 'admin') {
+        authAdmin();
+      } else {
+        authUser();
+      }
+      await route.fulfill({ status: 200 });
+    });
+  }
 
-export async function setupLogout(page: Page) {
-  await page.route(`${BACKEND_URL}/users/api/logout`, async route => {
-    authAnonymous();
-    await route.fulfill({ status: 200 });
-  });
+  async function setupLogout(page: Page) {
+    await page.route(`${BACKEND_URL}/users/api/logout`, async route => {
+      authAnonymous();
+      await route.fulfill({ status: 200 });
+    });
+  }
+
+  return { setupAuth, setupLogin, setupLogout, authAdmin, authAnonymous, authUser };
 }

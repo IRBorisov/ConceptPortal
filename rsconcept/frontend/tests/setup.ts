@@ -1,7 +1,8 @@
 import { expect as baseExpect, test as base } from '@playwright/test';
+import { type LibraryItem } from '@rsconcept/domain/library';
 
-import { setupAuth } from './mocks/auth';
-import { setupConcepts } from './mocks/concepts';
+import { createAuthMock } from './mocks/auth';
+import { createConceptMocks, setupConcepts } from './mocks/concepts';
 import { setupLibrary } from './mocks/library';
 import { setupUsers } from './mocks/users';
 import { E2E_TIMEOUTS } from './timeouts';
@@ -47,17 +48,24 @@ function suppressAutoStartTours() {
   );
 }
 
-export const test = base.extend({
-  page: async ({ page }, use) => {
+function createApiMocks() {
+  const dataLibraryItems: LibraryItem[] = [];
+  return { ...createAuthMock(), ...createConceptMocks(), dataLibraryItems };
+}
+
+export const test = base.extend<{ api: ReturnType<typeof createApiMocks> }>({
+  api: async ({}, provide) => {
+    await provide(createApiMocks());
+  },
+  page: async ({ page, api }, provide) => {
     await page.addInitScript(seedDefaultLocale);
     await page.addInitScript(seedE2eCsrfCookie);
     await page.addInitScript(suppressAutoStartTours);
-    await setupAuth(page);
+    await api.setupAuth(page);
     await setupUsers(page);
-    await setupLibrary(page);
-    await setupConcepts(page);
+    await setupLibrary(page, api.dataLibraryItems);
+    await setupConcepts(page, api);
 
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    await use(page);
+    await provide(page);
   }
 });

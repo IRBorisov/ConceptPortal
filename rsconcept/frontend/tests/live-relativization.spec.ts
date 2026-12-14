@@ -5,31 +5,35 @@ import { expect, test } from '@playwright/test';
 import { type OperationCreatedResponse } from '@/features/oss/backend/types';
 import { type RSFormDTO } from '@/features/rsform';
 
-const site = process.env.PORTAL_TEST_SITE;
-const api = process.env.PORTAL_TEST_API;
-const username = process.env.PORTAL_TEST_USER;
-const password = process.env.PORTAL_TEST_PASSWORD;
-
-// eslint-disable-next-line playwright/no-skipped-test -- The live scenario needs an isolated Portal and explicit credentials.
-test.skip(!site || !api || !username || !password, 'Requires an isolated local Portal and a test account');
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing ${name} for the isolated Portal scenario`);
+  }
+  return value;
+}
 
 test('relativization retries a stale creation and allows editing result texts', async ({ page, context }) => {
+  const site = required('PORTAL_TEST_SITE');
+  const api = required('PORTAL_TEST_API');
+  const username = required('PORTAL_TEST_USER');
+  const password = required('PORTAL_TEST_PASSWORD');
   test.setTimeout(120_000);
-  for (const endpoint of [site!, api!]) {
+  for (const endpoint of [site, api]) {
     expect(new URL(endpoint).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
   }
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('textbox', { name: 'Логин или email' }).fill(username!);
-  await page.getByRole('textbox', { name: 'Пароль' }).fill(password!);
+  await page.getByRole('textbox', { name: 'Логин или email' }).fill(username);
+  await page.getByRole('textbox', { name: 'Пароль' }).fill(password);
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
   await page.waitForURL('**/library**');
 
   async function call<T>(method: string, path: string, data?: object): Promise<T> {
     const cookie = (await context.cookies(api)).find(item => item.name === 'csrftoken');
-    const response = await context.request.fetch(api! + path, {
+    const response = await context.request.fetch(api + path, {
       method,
       data,
-      headers: { 'Origin': site!, 'X-CSRFToken': cookie?.value ?? '' }
+      headers: { 'Origin': site, 'X-CSRFToken': cookie?.value ?? '' }
     });
     expect(response.ok(), await response.text()).toBe(true);
     return response.json() as Promise<T>;
