@@ -67,10 +67,13 @@ jobs:
           PORTAL_TEST_API: http://localhost:8000
           PORTAL_TEST_USER: tester
         run: |
+          set -o pipefail
           export PORTAL_TEST_PASSWORD="$(openssl rand -hex 20)"
           cd rsconcept/backend
           uv sync --frozen
-          .venv/bin/python manage.py test apps.oss.tests.s_views.test_relativization.TestConcurrentRelativization
+          .venv/bin/python manage.py test apps.oss.tests -k TestConcurrentRelativization 2>&1 | tee "$RUNNER_TEMP/locking.log"
+          grep -Eq '^Ran [1-9][0-9]* tests? ' "$RUNNER_TEMP/locking.log"
+          grep -qx 'OK' "$RUNNER_TEMP/locking.log"
           .venv/bin/python manage.py migrate --noinput
           DJANGO_SUPERUSER_PASSWORD="$PORTAL_TEST_PASSWORD" .venv/bin/python manage.py createsuperuser --noinput --username="$PORTAL_TEST_USER" --email=tester@example.com
           .venv/bin/python manage.py runserver 127.0.0.1:8000 --noreload &
