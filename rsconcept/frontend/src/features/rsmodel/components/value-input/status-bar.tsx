@@ -20,7 +20,7 @@ export function StatusBar({ className, status, onCalculate }: StatusBarProps) {
   return (
     <div className={cn('pl-22 xs:pl-8 flex gap-1', className)}>
       <div
-        tabIndex={0}
+        tabIndex={-1}
         className={cn(
           'w-42 h-7',
           'px-2 flex items-center justify-center',

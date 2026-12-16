@@ -23,7 +23,7 @@ export function StatusBar({ className, status, onAnalyze }: StatusBarProps) {
     <div className={cn('pl-22 xs:pl-8 flex gap-1', className)}>
       <div
         data-tour='concept-check'
-        tabIndex={0}
+        tabIndex={-1}
         className={cn(
           'w-32 h-7',
           'px-2 flex items-center justify-center',

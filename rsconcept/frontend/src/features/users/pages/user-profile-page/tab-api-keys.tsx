@@ -120,6 +120,7 @@ export function TabApiKeys() {
                 <Popover open={accessHelpOpen} onOpenChange={setAccessHelpOpen}>
                   <PopoverTrigger
                     id='api_key_access_help'
+                    tabIndex={-1}
                     type='button'
                     className='rounded p-1 text-muted-foreground hover:text-foreground focus-visible:text-foreground'
                     aria-label={accessHelpLabel}

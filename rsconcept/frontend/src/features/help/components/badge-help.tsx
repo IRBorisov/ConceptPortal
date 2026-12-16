@@ -126,7 +126,6 @@ export function BadgeHelp({
     >
       <MiniButton
         noPadding
-        tabIndex={0}
         title={buttonLabel}
         hideTitle
         aria-expanded={hasTour ? isOpen : undefined}

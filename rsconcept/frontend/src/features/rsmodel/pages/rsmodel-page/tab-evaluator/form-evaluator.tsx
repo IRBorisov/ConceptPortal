@@ -144,6 +144,7 @@ export function FormEvaluator({ id, className }: FormEvaluatorProps) {
       onKeyDown={handleInput}
     >
       <TextArea
+        tabIndex={-1}
         fitContent
         dense
         noResize

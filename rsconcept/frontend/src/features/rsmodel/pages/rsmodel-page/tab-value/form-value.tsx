@@ -288,6 +288,29 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
       <h2 className='text-left w-fit'>{tx('tx.cst') + ' ' + activeCst.alias}</h2>
       <ValuePrimaryActions activeCst={activeCst} cstData={cstData} onChangeValue={handleSetValue} />
 
+      <div className='relative'>
+        {!metaFieldsDisabled ? (
+          <TextButton
+            text={tx('tx.lang.wordform.plural.editing')}
+            className='z-pop text-sm absolute top-0 left-19'
+            title={isModified ? tx('tx.general.changes.unsaved.hint') : tx('tx.lang.wordform.plural.editing.hint')}
+            onClick={() => openTermEditor(() => handleSubmitAll())}
+          />
+        ) : null}
+        <RefsInput
+          id='cst_term'
+          label={tx('tx.lang.term')}
+          placeholder={tx('tx.lang.term.validate.empty')}
+          schema={schema}
+          onOpenEdit={onOpenEdit}
+          value={termDraft}
+          initialValue={activeCst.term_raw}
+          resolved={activeCst.term_resolved}
+          onChange={setTermDraft}
+          disabled={metaFieldsDisabled}
+        />
+      </div>
+
       {showManualType ? (
         <TypificationInput
           label={tx('tx.rslang.typification.manual')}
@@ -301,6 +324,7 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
       ) : null}
 
       <TextArea
+        tabIndex={-1}
         fitContent
         dense
         noResize
@@ -317,6 +341,7 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
       isFunctional(activeCst.cst_type) ||
       (activeCst.definition_formal && activeCst.cst_type !== CstType.STRUCTURED) ? (
         <EditorRSExpression
+          id='cst_expression'
           label={labelRSExpression(activeCst.cst_type)}
           placeholder={tx('tx.lib.defineFormal.validate.empty')}
           value={formalDraft}
@@ -363,29 +388,6 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
         onToggleDataText={toggleDataText}
         disabled={isValueEditable}
       />
-
-      <div className='relative'>
-        {!metaFieldsDisabled ? (
-          <TextButton
-            text={tx('tx.lang.wordform.plural.editing')}
-            className='z-pop text-sm absolute top-0 left-19'
-            title={isModified ? tx('tx.general.changes.unsaved.hint') : tx('tx.lang.wordform.plural.editing.hint')}
-            onClick={() => openTermEditor(() => handleSubmitAll())}
-          />
-        ) : null}
-        <RefsInput
-          id='cst_term'
-          label={tx('tx.lang.term')}
-          placeholder={tx('tx.lang.term.validate.empty')}
-          schema={schema}
-          onOpenEdit={onOpenEdit}
-          value={termDraft}
-          initialValue={activeCst.term_raw}
-          resolved={activeCst.term_resolved}
-          onChange={setTermDraft}
-          disabled={metaFieldsDisabled}
-        />
-      </div>
 
       <RefsInput
         id='cst_definition'

@@ -132,6 +132,7 @@ export function FormEditCst({
 
       {cst_type !== CstType.NOMINAL ? (
         <TextArea
+          tabIndex={-1}
           id='dlg_cst_typification'
           fitContent
           dense

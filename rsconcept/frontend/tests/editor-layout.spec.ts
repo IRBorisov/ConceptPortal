@@ -5,6 +5,42 @@ import { expect, test } from './setup';
 
 const scrollRange = (element: Element) => element.scrollHeight - element.clientHeight;
 
+test('Tab moves directly between the term and formal definition across editors', async ({ page, api }) => {
+  api.authAdmin();
+  const schema = createRSFormMock(705);
+  schema.items = [createCstMock(1, 'D1', CstType.TERM, '40+')];
+  api.dataRSForms.set(schema.id, schema);
+  api.dataRSModels.set(706, createRSModelMock(706, schema.id));
+
+  const term = page.locator('#cst_term .cm-content');
+  const expression = page.locator('#cst_expression .cm-content');
+  const definition = page.locator('#cst_definition .cm-content');
+  for (const path of [
+    '/rsforms/705?tab=2&active=1',
+    '/models/706?tab=4&active=1',
+    '/sandbox?tab=2&active=27852',
+    '/sandbox?tab=4&active=27852'
+  ]) {
+    await page.goto(path);
+    await term.press('Tab');
+    await expect(expression).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(term).toBeFocused();
+    await expression.press('Tab');
+    await expect(definition).toBeFocused();
+  }
+});
+
+test('the evaluator skips typification and calculation status in the tab order', async ({ page }) => {
+  await page.goto('/sandbox?tab=5');
+  const evaluator = page.locator('[data-tour="model-evaluator-form"]');
+  await evaluator.focus();
+  await page.keyboard.press('Tab');
+  await expect(evaluator.locator('.cm-content')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(evaluator.locator(':focus')).toHaveCount(0);
+});
+
 test(
   'short editor windows keep the lists and panels inside the main area',
   { tag: '@cross-browser' },

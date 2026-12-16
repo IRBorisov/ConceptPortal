@@ -202,6 +202,7 @@ test('profile opens API key help when tooltips are hidden', async ({ page }) => 
   await page.getByRole('tab', { name: 'API-ключи' }).click();
   const helpLabel = 'О правах и лимитах API-ключа';
   const helpButton = page.getByRole('button', { name: helpLabel });
+  await expect(helpButton).toHaveAttribute('tabindex', '-1');
   const help = page.getByRole('dialog', { name: helpLabel });
   await expect(help).toBeHidden();
 

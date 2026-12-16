@@ -21,6 +21,7 @@ interface TypificationInputProps extends Styling {
 export function TypificationInput({ onChange, areaClassName, ...restProps }: TypificationInputProps) {
   return (
     <TextArea
+      tabIndex={-1}
       dense
       fitContent
       noResize

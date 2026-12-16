@@ -303,6 +303,7 @@ export function FormConstituenta({ id, toggleReset, schema, activeCst, onOpenEdi
             </form.Field>
           ) : null}
           <TextArea
+            tabIndex={-1}
             id='cst_typification'
             label={tx('tx.rslang.typification')}
             fitContent
