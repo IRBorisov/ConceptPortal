@@ -173,19 +173,19 @@
   },
   "dependencies": {
     "@lezer/common": "^1.5.7",
-    "@lezer/lr": "^1.4.13"
+    "@lezer/lr": "^1.4.14"
   },
   "devDependencies": {
     "@lezer/generator": "^1.8.1",
-    "@types/node": "^26.6.11",
-    "@typescript-eslint/parser": "^8.75.0",
-    "eslint": "^10.16.0",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/parser": "^8.76.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "globals": "^17.15.0",
-    "prettier": "^3.10.2",
-    "tsdown": "^0.23.8",
+    "prettier": "^3.10.3",
+    "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
+    "typescript-eslint": "^8.76.0",
     "unrun": "^0.3.1",
     "vitest": "^5.1.2"
   },
