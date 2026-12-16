@@ -183,17 +183,17 @@ describe('findCstByStructure', () => {
   it('resolves chain of relative projection paths to root target', () => {
     const { schema, s1, d2 } = makeProjectionChainSchema();
 
-    expect(findCstByStructure(schema, s1 as never, [0, 1, 2] as never)).toBe(d2);
+    expect(findCstByStructure(schema, s1, [0, 1, 2] as never)).toBe(d2);
   });
 
   it('resolves a four-step projection chain from the root structure', () => {
     const { schema, s1, d1, d2, d3, d4 } = makeProjectionChainSchema();
 
-    expect(findCstByStructure(schema, s1 as never, [0, 1] as never)).toBe(d1);
-    expect(findCstByStructure(schema, s1 as never, [0, 1, 2] as never)).toBe(d2);
-    expect(findCstByStructure(schema, s1 as never, [0, 1, 2, 1] as never)).toBe(d3);
-    expect(findCstByStructure(schema, s1 as never, [0, 1, 2, 1, 2] as never)).toBe(d4);
-    expect(findCstByStructure(schema, s1 as never, [0, 1, 2, 2] as never)).toBeNull();
+    expect(findCstByStructure(schema, s1, [0, 1] as never)).toBe(d1);
+    expect(findCstByStructure(schema, s1, [0, 1, 2] as never)).toBe(d2);
+    expect(findCstByStructure(schema, s1, [0, 1, 2, 1] as never)).toBe(d3);
+    expect(findCstByStructure(schema, s1, [0, 1, 2, 1, 2] as never)).toBe(d4);
+    expect(findCstByStructure(schema, s1, [0, 1, 2, 2] as never)).toBeNull();
   });
 });
 
