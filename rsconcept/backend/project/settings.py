@@ -21,8 +21,7 @@ from typing import TYPE_CHECKING
 import sentry_sdk
 from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
-from sentry_sdk.utils import AnnotatedValue
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 if TYPE_CHECKING:
     from sentry_sdk._types import Event, Hint
@@ -120,15 +119,55 @@ SENTRY_RELEASE = _get_sentry_release()
 SENTRY_TRACES_SAMPLE_RATE = _get_float('SENTRY_TRACES_SAMPLE_RATE', 0.1)
 SENTRY_SEND_DEFAULT_PII = _get_bool('SENTRY_SEND_DEFAULT_PII', True)
 SENTRY_ENABLE_LOGS = _get_bool('SENTRY_ENABLE_LOGS', True)
-# Default denylist matches the key "password" exactly, so aliases stay in the event.
-SENTRY_SCRUB_DENYLIST = [
-    *DEFAULT_DENYLIST,
+# Exact key match, carried over from sentry-sdk 2.x EventScrubber, plus Django
+# password field aliases. "password" alone does not match those aliases.
+# SDK 3 applies its own denylist to headers, cookies, and query strings, and
+# leaves request bodies, extras, breadcrumbs, and local variables alone.
+SENTRY_SCRUB_DENYLIST = frozenset({
+    'password',
+    'passwd',
+    'secret',
+    'api_key',
+    'apikey',
+    'auth',
+    'credentials',
+    'mysql_pwd',
+    'privatekey',
+    'private_key',
+    'token',
+    'session',
+    'csrftoken',
+    'sessionid',
+    'x_csrftoken',
+    'set_cookie',
+    'cookie',
+    'authorization',
+    'proxy_authorization',
+    'x_api_key',
+    'aiohttp_session',
+    'connect.sid',
+    'csrf_token',
+    'csrf',
+    '_csrf',
+    '_csrf_token',
+    'phpsessid',
+    '_session',
+    'symfony',
+    'user_session',
+    '_xsrf',
+    'xsrf_token',
     'password1',
     'password2',
     'old_password',
     'new_password',
     'new_password2',
-]
+})
+_SENTRY_PII_KEYS = frozenset({
+    'x_forwarded_for',
+    'x_real_ip',
+    'ip_address',
+    'remote_addr',
+})
 
 ALLOWED_HOSTS = _get_list(
     'ALLOWED_HOSTS',
@@ -148,29 +187,82 @@ if not SECRET_KEY:
         raise ImproperlyConfigured('SECRET_KEY must be configured when DEBUG is disabled')
 
 
-class _SentryEventScrubber(EventScrubber):
-    def scrub_dict(self, d: object) -> None:
-        if isinstance(d, dict):
-            super().scrub_dict(d)
-            # Sentry serializes the event before invoking before_send.
-            for key, value in d.items():
-                if isinstance(value, AnnotatedValue):
-                    d[key] = value.value
+def _normalize_sentry_key(key: str) -> str:
+    return key.lower().replace('-', '_')
 
-    def before_send(self, event: 'Event', _hint: 'Hint') -> 'Event':
-        self.scrub_event(event)
-        return event
+
+def _scrub_sentry_value(value: object, denylist: frozenset[str]) -> None:
+    ''' Replace denylisted keys in nested dicts and lists with "[Filtered]". '''
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if isinstance(key, str) and _normalize_sentry_key(key) in denylist:
+                value[key] = '[Filtered]'
+            else:
+                _scrub_sentry_value(item, denylist)
+        return
+    if isinstance(value, list):
+        for item in value:
+            _scrub_sentry_value(item, denylist)
+
+
+def _scrub_sentry_frames(event: 'Event', denylist: frozenset[str]) -> None:
+    stacktraces: list[object] = []
+    own_stacktrace = event.get('stacktrace')
+    if isinstance(own_stacktrace, dict):
+        stacktraces.append(own_stacktrace)
+    for container_name in ('threads', 'exception'):
+        container = event.get(container_name)
+        if not isinstance(container, dict):
+            continue
+        for item in container.get('values') or ():
+            if isinstance(item, dict) and isinstance(item.get('stacktrace'), dict):
+                stacktraces.append(item['stacktrace'])
+    for stacktrace in stacktraces:
+        if not isinstance(stacktrace, dict):
+            continue
+        frames = stacktrace.get('frames') or ()
+        if not isinstance(frames, list):
+            continue
+        for frame in frames:
+            if isinstance(frame, dict):
+                _scrub_sentry_value(frame.get('vars'), denylist)
+
+
+def _scrub_sentry_event(event: 'Event', denylist: frozenset[str]) -> 'Event':
+    ''' SDK 3 serializes the event before before_send, so values are plain data. '''
+    request = event.get('request')
+    if isinstance(request, dict):
+        _scrub_sentry_value(request.get('headers'), denylist)
+        _scrub_sentry_value(request.get('cookies'), denylist)
+        _scrub_sentry_value(request.get('data'), denylist)
+    _scrub_sentry_value(event.get('extra'), denylist)
+    user = event.get('user')
+    if isinstance(user, dict):
+        if 'ip_address' in denylist:
+            user.pop('ip_address', None)
+        _scrub_sentry_value(user, denylist)
+    breadcrumbs = event.get('breadcrumbs')
+    if isinstance(breadcrumbs, dict):
+        for crumb in breadcrumbs.get('values') or ():
+            if isinstance(crumb, dict):
+                _scrub_sentry_value(crumb.get('data'), denylist)
+    _scrub_sentry_frames(event, denylist)
+    spans = event.get('spans')
+    if isinstance(spans, list):
+        for span in spans:
+            if isinstance(span, dict):
+                _scrub_sentry_value(span.get('data'), denylist)
+    return event
 
 
 def _init_sentry() -> None:
     send_pii = SENTRY_SEND_DEFAULT_PII
     pii_terms = [] if send_pii else ['forwarded', '-ip', 'remote-', 'via', '-user']
-    # The SDK disables event_scrubber when data_collection is configured.
-    scrubber = _SentryEventScrubber(
-        denylist=list(SENTRY_SCRUB_DENYLIST),
-        recursive=True,
-        send_default_pii=send_pii,
-    )
+    denylist = SENTRY_SCRUB_DENYLIST if send_pii else SENTRY_SCRUB_DENYLIST | _SENTRY_PII_KEYS
+
+    def before_send(event: 'Event', _hint: 'Hint') -> 'Event':
+        return _scrub_sentry_event(event, denylist)
+
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=SENTRY_ENVIRONMENT,
@@ -182,14 +274,20 @@ def _init_sentry() -> None:
             'url_query_params': {'mode': 'denylist', 'terms': pii_terms},
             'graphql': {'document': send_pii, 'variables': send_pii},
             'gen_ai': {'inputs': send_pii, 'outputs': send_pii},
+            'mcp': {'inputs': send_pii, 'outputs': send_pii},
             'database_query_data': send_pii,
             'queues': send_pii,
         },
         traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
-        enable_logs=SENTRY_ENABLE_LOGS,
         debug=_get_bool('SENTRY_DEBUG', False),
-        before_send=scrubber.before_send,
-        before_send_transaction=scrubber.before_send,
+        before_send=before_send,
+        integrations=[
+            LoggingIntegration(
+                level=logging.INFO if SENTRY_ENABLE_LOGS else None,
+                event_level=logging.ERROR,
+                breadcrumb_level=logging.INFO,
+            ),
+        ],
     )
 
 
