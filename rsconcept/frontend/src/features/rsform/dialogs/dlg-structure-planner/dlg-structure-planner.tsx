@@ -34,7 +34,6 @@ import { useRsformDialogsStore } from '../rsform-dialog-store';
 import { StructureFlow } from './structure-flow';
 
 const DEFINITION_TRUNCATE = 35;
-const TERM_CHARS_PER_LINE = 50;
 
 export interface DlgStructurePlannerProps {
   schema: RSForm;
@@ -60,7 +59,6 @@ export function DlgStructurePlanner() {
   const [term, setTerm] = useState<string>(
     (isMutable ? items[0].existing?.term_raw : items[0].existing?.term_resolved) ?? ''
   );
-  const isMultiline = term.length > TERM_CHARS_PER_LINE || term.includes('\n');
 
   const selectedNode = items.find(node => node.key === selectedKey) ?? items[0];
   const isDefinitionTooLong = (selectedNode?.definition.length ?? 0) > DEFINITION_TRUNCATE;
@@ -168,8 +166,6 @@ export function DlgStructurePlanner() {
     }
   }
 
-  const blurClass = 'backdrop-blur-xs bg-background/90';
-
   return (
     <ModalView
       className='w-[calc(100dvw-3rem)] h-[calc(100dvh-3rem)]'
@@ -179,46 +175,32 @@ export function DlgStructurePlanner() {
       tourID={DialogTourID.STRUCTURE_PLANNER}
       onHide={() => void handleHide()}
     >
-      <div className='relative flex flex-col h-full'>
+      <div className='flex h-full flex-col'>
         <div
           data-tour='structure-planner-panel'
-          className={cn('z-modal-pop', 'absolute top-0 right-1/2 translate-x-1/2 mr-12', 'flex px-6 items-start')}
+          className={cn(
+            'mx-auto flex w-full max-w-216 flex-wrap items-start gap-2 px-2 py-2',
+            '@2xl/modal:flex-nowrap @2xl/modal:px-10'
+          )}
         >
           <div
             className={cn(
-              'w-70 pt-5.5 pr-3 pl-2 pb-3.75',
-              'rounded-bl-2xl rounded-tl-2xl truncate whitespace-nowrap',
-              'font-math text-right select-none',
-              blurClass
+              'flex w-full min-w-0 items-center justify-center gap-3 px-10',
+              '@2xl/modal:w-auto @2xl/modal:max-w-1/3 @2xl/modal:px-0 @2xl/modal:pt-1.5'
             )}
-            {...definitionTooltip}
           >
-            {selectedNode.definition}
+            <div className='font-math min-w-0 max-h-18 overflow-auto wrap-anywhere text-right' {...definitionTooltip}>
+              {selectedNode.definition}
+            </div>
+            <div className={cn('shrink-0 font-medium', !selectedCst && 'text-constructive')}>
+              {selectedCst?.alias ?? inferAlias(selectedNode, currentSchema, target)}
+            </div>
           </div>
 
-          <div
-            className={cn(
-              'w-12 shrink-0 pt-5.5 pr-3 pb-3.75',
-              'text-center font-medium whitespace-nowrap',
-              blurClass,
-              !selectedCst && 'text-constructive'
-            )}
-          >
-            {selectedCst?.alias ?? inferAlias(selectedNode, currentSchema, target)}
-          </div>
-
-          <div
-            className={cn(
-              'shrink-0 px-2 pb-2 pt-4',
-              blurClass,
-              !isMutable && 'rounded-br-xl',
-              isMultiline && 'rounded-b-xl'
-            )}
-          >
+          <div className='min-w-0 flex-1'>
             <RefsInput
               id='dlg_structure_term'
               placeholder={tx('tx.lang.term.validate.empty')}
-              areaClassName='w-120'
               maxHeight='6.75rem'
               portalHoverTooltips
               schema={currentSchema}
@@ -232,7 +214,7 @@ export function DlgStructurePlanner() {
           </div>
 
           {isMutable ? (
-            <div className={cn('cc-icons pt-5 pb-3.25 rounded-br-2xl rounded-tr-2xl', blurClass)}>
+            <div className='cc-icons shrink-0 pt-1'>
               <MiniButton
                 title={prepareTooltip(
                   selectedCst ? tx('tx.general.changes.save') : tx('tx.cst.create'),
@@ -259,7 +241,7 @@ export function DlgStructurePlanner() {
         </div>
 
         <ReactFlowProvider>
-          <div className='h-full w-full' data-tour='structure-planner-graph'>
+          <div className='min-h-0 flex-1' data-tour='structure-planner-graph'>
             <StructureFlow
               items={items}
               rootType={target.effectiveType!}

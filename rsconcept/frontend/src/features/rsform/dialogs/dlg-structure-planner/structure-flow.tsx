@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { type Node, useEdgesState, useNodesState, useOnSelectionChange, useReactFlow } from '@xyflow/react';
+import { type Node, useEdgesState, useNodesState, useOnSelectionChange, useReactFlow, useStore } from '@xyflow/react';
 
 import { type SPNode } from '@rsconcept/domain/library/structure-planner';
 import { type ExpressionType, TypeID } from '@rsconcept/domain/rslang/semantic/typification';
@@ -14,8 +14,6 @@ import { type SPFlowEdge, type SPFlowNode } from './graph/sp-models';
 import { SPNodeTypes } from './graph/sp-node-types';
 
 const flowOptions = {
-  fitView: true,
-  fitViewOptions: { padding: 0.25 },
   edgesFocusable: false,
   nodesFocusable: false,
   nodesConnectable: false,
@@ -34,7 +32,19 @@ interface StructureFlowProps {
 export function StructureFlow({ items, rootType, selected, setSelected }: StructureFlowProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState<SPFlowNode>([]);
   const [edges, setEdges] = useEdgesState<SPFlowEdge>([]);
-  const { viewportInitialized } = useReactFlow();
+  const { viewportInitialized, fitView } = useReactFlow();
+  const width = useStore(state => state.width);
+  const height = useStore(state => state.height);
+
+  useEffect(
+    function fitStructureToPanel() {
+      if (width && height && nodes.length) {
+        // React Flow measures the circles without their three-line captions.
+        void fitView({ padding: 0.65 });
+      }
+    },
+    [width, height, nodes.length, fitView]
+  );
 
   const isLoadingSelection = useRef(false);
   function onSelectionChange({ nodes }: { nodes: Node[] }) {
