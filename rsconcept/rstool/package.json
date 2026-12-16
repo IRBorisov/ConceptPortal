@@ -96,12 +96,12 @@
     "@rsconcept/domain": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-simple-import-sort": "^14.0.0",
-    "tsdown": "^0.23.8",
-    "tsx": "^4.23.15",
+    "tsdown": "^0.23.10",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "unrun": "^0.3.1",
     "vitest": "^5.1.2"
