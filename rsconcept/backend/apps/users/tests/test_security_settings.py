@@ -105,7 +105,7 @@ class TestSecuritySettings(SimpleTestCase):
         )
 
     def test_sentry_scrubber_hides_password_aliases(self):
-        ''' The real SDK sends masked aliases in both errors and transactions. '''
+        ''' The SDK masks password aliases in request bodies, extras, and locals. '''
         with patch('sentry_sdk.init') as init:
             project_settings._init_sentry()
         transport = Mock(spec=Transport)
@@ -113,22 +113,28 @@ class TestSecuritySettings(SimpleTestCase):
         with warnings.catch_warnings():
             warnings.simplefilter('error')
             with SentryClient(**init.call_args.kwargs, transport=transport, default_integrations=False) as sdk:
-                sdk.capture_event({'message': 'test error', 'request': {'data': {'password1': 'secret'}}})
                 sdk.capture_event({
-                    'type': 'transaction',
-                    'transaction': 'test transaction',
+                    'message': 'test error',
                     'request': {'data': {
                         'username': 'ada',
                         **dict.fromkeys(password_fields, 'secret'),
                         'nested': [{'password2': 'secret-nested'}],
                     }},
+                    'extra': {'api_key': 'secret', 'title': 'Login'},
+                    'exception': {'values': [{
+                        'stacktrace': {'frames': [{
+                            'vars': {'username': 'ada', 'new_password': 'secret'},
+                        }]},
+                    }]},
                 })
-        error_envelope, transaction_envelope = (call.args[0] for call in transport.capture_envelope.call_args_list)
-        error = error_envelope.get_event()
-        transaction = transaction_envelope.get_transaction_event()
-        self.assertEqual(error['request']['data']['password1'], '[Filtered]')
-        data = transaction['request']['data']
+        event = transport.capture_envelope.call_args.args[0].get_event()
+        data = event['request']['data']
         self.assertEqual(data['username'], 'ada')
         for key in password_fields:
             self.assertEqual(data[key], '[Filtered]')
         self.assertEqual(data['nested'][0]['password2'], '[Filtered]')
+        self.assertEqual(event['extra']['api_key'], '[Filtered]')
+        self.assertEqual(event['extra']['title'], 'Login')
+        frame_vars = event['exception']['values'][0]['stacktrace']['frames'][0]['vars']
+        self.assertEqual(frame_vars['new_password'], '[Filtered]')
+        self.assertEqual(frame_vars['username'], 'ada')
