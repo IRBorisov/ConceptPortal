@@ -176,7 +176,7 @@ export function DlgShowAstExtract() {
         <div
           data-tour='ast-expression'
           className={cn(
-            'max-w-[60ch]',
+            'max-w-[min(60ch,calc(100%-5rem))]',
             'px-2 rounded-2xl',
             'backdrop-blur-xs bg-background/90',
             'font-math text-md text-center wrap-anywhere'

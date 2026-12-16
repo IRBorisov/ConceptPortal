@@ -46,7 +46,8 @@ export function DlgShowFlatAst() {
       <div
         data-tour='ast-expression'
         className={cn(
-          'absolute z-pop top-2 right-1/2 translate-x-1/2 max-w-[60ch]',
+          'absolute z-pop top-2 right-1/2 translate-x-1/2',
+          'w-max max-w-[min(60ch,calc(100%-5rem))] wrap-anywhere',
           'px-2 rounded-2xl',
           'backdrop-blur-xs bg-background/90',
           'font-math text-md text-center'
