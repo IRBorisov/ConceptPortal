@@ -147,9 +147,10 @@ test('submits the source language for a French schema in the Russian interface',
   const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   const cancel = dialog.getByRole('button', { name: 'Отмена' });
-  await cancel.press('Tab');
   const help = dialog.locator('#help-concept-relativization').getByRole('button');
-  await expect(help).toBeFocused();
+  await expect(help).toHaveAttribute('tabindex', '-1');
+  await cancel.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Закрыть' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(cancel).toBeFocused();
   await target.press('Enter');
