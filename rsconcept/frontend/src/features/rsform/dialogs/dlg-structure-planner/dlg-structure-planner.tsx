@@ -185,11 +185,15 @@ export function DlgStructurePlanner() {
         >
           <div
             className={cn(
-              'flex w-full min-w-0 items-center justify-center gap-3 px-10',
+              'flex w-full min-w-0 items-center justify-center px-10',
               '@2xl/modal:w-auto @2xl/modal:max-w-1/3 @2xl/modal:px-0 @2xl/modal:pt-1.5'
             )}
           >
-            <div className='font-math min-w-0 max-h-18 overflow-auto wrap-anywhere text-right' {...definitionTooltip}>
+            {/* Keep the gap inside the scroll area to accommodate glyph overflow in WebKit. */}
+            <div
+              className='font-math min-w-0 max-h-18 overflow-auto pr-3 wrap-anywhere text-right'
+              {...definitionTooltip}
+            >
               {selectedNode.definition}
             </div>
             <div className={cn('shrink-0 font-medium', !selectedCst && 'text-constructive')}>

@@ -295,37 +295,43 @@ test('the OSS panel can be closed with navigation hidden', { tag: '@cross-browse
   await expect(page.getByRole('button', { name: 'Показать навигацию' })).toBeVisible();
 });
 
-test('structure planner keeps the projection, term and close button visible', async ({ page, api }) => {
-  api.authAdmin();
-  const schema = createRSFormMock(703);
-  const term = 'Количество экземпляров элементов обычного множества в мультимножестве '.repeat(3);
-  schema.items = [
-    createCstMock(1, 'X1', CstType.BASE),
-    createCstMock(2, 'S1', CstType.STRUCTURED, 'ℬ(X1×X1)'),
-    { ...createCstMock(3, 'D1', CstType.TERM, 'Pr1(S1)'), term_raw: term, term_resolved: term }
-  ];
-  api.dataRSForms.set(schema.id, schema);
-  await page.goto('/rsforms/703?tab=2&active=2');
-  await page.locator('[data-tour="concept-structure"]').click();
-  const dialog = page.getByRole('dialog');
-  await dialog.locator('.react-flow__node').getByText('D1').click();
-  const panel = dialog.locator('[data-tour="structure-planner-panel"]');
-  const projection = panel.getByText('Pr1(S1)', { exact: true });
-  await expect(projection).toBeVisible();
-  const close = dialog.getByRole('button', { name: 'Закрыть' });
-  const content = dialog.locator(':scope > div').filter({ has: page.locator('[data-tour="structure-planner-panel"]') });
-  for (const width of [1440, 980, 768, 390]) {
-    await page.setViewportSize({ width, height: 720 });
-    await expect(panel.locator('.cm-content')).toContainText(term.trim());
-    expect(await content.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await expect(dialog.locator('.react-flow__node').getByText('D1')).toBeInViewport({ ratio: 1 });
-    await expect(dialog.getByText('Pr2', { exact: true })).toBeInViewport({ ratio: 1 });
-    expect(await projection.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await close.click({ trial: true });
+test(
+  'structure planner keeps the projection, term and close button visible',
+  { tag: '@cross-browser' },
+  async ({ page, api }) => {
+    api.authAdmin();
+    const schema = createRSFormMock(703);
+    const term = 'Количество экземпляров элементов обычного множества в мультимножестве '.repeat(3);
+    schema.items = [
+      createCstMock(1, 'X1', CstType.BASE),
+      createCstMock(2, 'S1', CstType.STRUCTURED, 'ℬ(X1×X1)'),
+      { ...createCstMock(3, 'D1', CstType.TERM, 'Pr1(S1)'), term_raw: term, term_resolved: term }
+    ];
+    api.dataRSForms.set(schema.id, schema);
+    await page.goto('/rsforms/703?tab=2&active=2');
+    await page.locator('[data-tour="concept-structure"]').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('.react-flow__node').getByText('D1').click();
+    const panel = dialog.locator('[data-tour="structure-planner-panel"]');
+    const projection = panel.getByText('Pr1(S1)', { exact: true });
+    await expect(projection).toBeVisible();
+    const close = dialog.getByRole('button', { name: 'Закрыть' });
+    const content = dialog
+      .locator(':scope > div')
+      .filter({ has: page.locator('[data-tour="structure-planner-panel"]') });
+    for (const width of [1440, 980, 768, 390]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect(panel.locator('.cm-content')).toContainText(term.trim());
+      expect(await content.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(dialog.locator('.react-flow__node').getByText('D1')).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByText('Pr2', { exact: true })).toBeInViewport({ ratio: 1 });
+      expect(await projection.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await close.click({ trial: true });
+    }
+    await close.click();
+    await expect(dialog).toBeHidden();
   }
-  await close.click();
-  await expect(dialog).toBeHidden();
-});
+);
 
 test('parse tree expressions leave room for the close button in both modes', async ({ page, api }) => {
   api.authAdmin();
