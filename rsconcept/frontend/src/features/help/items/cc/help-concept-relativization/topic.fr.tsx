@@ -14,6 +14,10 @@ export function HelpConceptRelativizationFr() {
         aux concepts et aux énoncés dépendants.
       </p>
       <p>
+        Enregistrez le résultat comme <LinkTopic text='schéma conceptuel' topic={HelpTopic.CC_SYSTEM} /> indépendant ou
+        liez-le à la source dans le SOS.
+      </p>
+      <p>
         Dans le SOS, nommez un contexte, par exemple une équipe. Un contexte est un sous-ensemble pour un ensemble de
         base et une valeur entière pour une structure générique.
       </p>

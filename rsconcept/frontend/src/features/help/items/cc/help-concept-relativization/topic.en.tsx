@@ -14,6 +14,10 @@ export function HelpConceptRelativizationEn() {
         dependent concepts and statements.
       </p>
       <p>
+        Save the result as an independent <LinkTopic text='conceptual schema' topic={HelpTopic.CC_SYSTEM} /> or link it
+        to the source in the OSS.
+      </p>
+      <p>
         In an OSS, name a single context, such as a shift. A context is a subset for a base set and one whole value for
         a generic structure.
       </p>
