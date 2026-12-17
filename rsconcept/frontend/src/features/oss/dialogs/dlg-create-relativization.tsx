@@ -260,7 +260,7 @@ export function DlgCreateRelativization() {
         (!reviewing ||
           ((!unmatched.length || acknowledged) &&
             rows.every(
-              row => !row.proposal.formalInvalid && !row.conflicts.length && (!row.proposal.inKernel || isReviewed(row))
+              row => !row.proposal.formalInvalid && !row.conflicts.length && (!row.requiresReview || isReviewed(row))
             )))
       }
       errorMessage={errorMessage}

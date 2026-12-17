@@ -65,6 +65,20 @@ describe('reviewing regenerated text', () => {
     expect(again.fields.term_raw).toBe(chosen);
     expect(isReviewed(again)).toBe(true);
   });
+  it('requires resolving saved edits outside the kernel without demanding optional fields', () => {
+    const next = draft('second', 'New', 'Confirmed');
+    next.proposals[0].inKernel = false;
+    next.proposals[0].ambiguous = ['X1'];
+    const [row] = prepareReview(next, []);
+    expect(row.requiresReview).toBe(true);
+    row.visited = true;
+    expect(isReviewed(row)).toBe(false);
+    row.conflicts = [];
+    row.fields.definition_raw = '';
+    expect(isReviewed(row)).toBe(true);
+    next.prior = [];
+    expect(prepareReview(next, [row])[0].requiresReview).toBe(false);
+  });
   it('does not approve an equal-typed replacement path', () => {
     const [first] = prepareReview(draft('first', 'Old', 'Confirmed'), []);
     const [changed] = prepareReview(draft('differentPath', 'Old', 'Confirmed'), [first]);

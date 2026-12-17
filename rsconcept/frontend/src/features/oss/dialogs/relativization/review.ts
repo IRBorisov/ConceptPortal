@@ -10,6 +10,7 @@ export interface ReviewRow {
   proposal: Proposal;
   item: RelativizationDraftDTO['items'][number];
   fields: Proposal['before'];
+  requiresReview: boolean;
   visited: boolean;
   expanded?: boolean;
   clarified: boolean;
@@ -69,6 +70,8 @@ export function prepareReview(draft: RelativizationDraftDTO, previous: ReviewRow
       conflicts,
       persisted: persisted?.fields,
       previous: persisted?.suggested,
+      requiresReview:
+        proposal.inKernel || (!!persisted && !persisted.stillCurrent && Object.keys(persisted.fields).length > 0),
       visited: old ? unchanged && old.visited : (persisted?.stillCurrent ?? false),
       clarified: old ? unchanged && old.clarified : (persisted?.stillCurrent ?? false)
     };
@@ -77,6 +80,7 @@ export function prepareReview(draft: RelativizationDraftDTO, previous: ReviewRow
 
 export function isReviewed(row: ReviewRow) {
   const { proposal } = row;
+  if (!proposal.inKernel) return row.visited && row.conflicts.length === 0;
   if (
     (proposal.basis || (row.item.cst_type === 'function' && proposal.changed)) &&
     (!row.fields.term_raw.trim() || !row.fields.definition_raw.trim())

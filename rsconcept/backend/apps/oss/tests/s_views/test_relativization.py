@@ -9,9 +9,11 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.test import APIClient
 
-from apps.library.models import AccessPolicy, Editor, LibraryItem
+from apps.library.models import Editor, LibraryItem
 from apps.library.services.clone import clone_oss
-from apps.oss.models import Inheritance, Operation, OperationSchema, OperationType, Relativization, RelativizationRow, Substitution
+from apps.oss.models import (
+    Inheritance, Operation, OperationSchema, OperationType, Relativization, RelativizationRow, Substitution,
+)
 from apps.oss.tests.review import reviewed
 from apps.rsform.models import Attribution, Constituenta, RSForm
 from apps.rsform.mutations import update_constituenta
@@ -71,12 +73,13 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertFalse(Inheritance.objects.filter(child_id=carrier.result_id).exists())
 
     def test_review_and_recalculation_of_context_functions(self):
+        common = self.source.insert_last('X2', term_raw='Common')
         term = self.source.insert_last('D1', definition_formal='card(X1)', term_raw='Size')
         self.source.insert_last('A1', definition_formal='D1>0', term_raw='Positive size')
         self.source.model.refresh_from_db()
         url = f'/api/oss/{self.oss.model.pk}/create-relativization'
         params = {
-            'source_operation': self.source_operation.pk, 'target': self.base.pk, 'excluded': [],
+            'source_operation': self.source_operation.pk, 'target': self.base.pk, 'excluded': [common.pk],
             'source_time_update': self.source.model.time_update.isoformat(), 'locale': 'en', 'context_name': 'set',
         }
         data = params | reviewed(self.client, url, params) | {
@@ -85,8 +88,12 @@ class TestRelativizationPropagation(EndpointTester):
         }
         edit = next(row for row in data['edits'] if row['id'] == term.pk)
         edit['term_raw'] = 'Manual size'
-        for change in ({'reviewed': []}, {'edits': [edit | {'definition_raw': '  '}]},
-                       {'edits': [edit | {'clarified': False}]}):
+        self.assertIn(common.pk, data['reviewed'])
+        for change in (
+            {'reviewed': []}, {'reviewed': [key for key in data['reviewed'] if key != common.pk]},
+            {'reviewed': [*data['reviewed'], common.pk]}, {'edits': [edit | {'definition_raw': '  '}]},
+            {'edits': [edit | {'clarified': False}]},
+        ):
             response = self.client.post(url, data | change, format='json')
             self.assertEqual(response.status_code, 400, response.data)
         self.assertFalse(LibraryItem.objects.filter(alias='Sizes').exists())
@@ -478,7 +485,9 @@ class TestRelativizationPropagation(EndpointTester):
         response = self._update(term, definition_formal='X1\u222a')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(self._row(relativization, term, 'preserved').pk, family.pk)
-        self.assertTrue(Inheritance.objects.get(operation=external, parent=family).child.definition_formal.endswith('\u222a'))
+        self.assertTrue(
+            Inheritance.objects.get(operation=external, parent=family).child.definition_formal.endswith('\u222a')
+        )
         response = self._update(term, definition_formal='X1')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(self._row(relativization, term, 'computed').pk, family.pk)
@@ -568,7 +577,9 @@ class TestRelativizationPropagation(EndpointTester):
                 )
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
                 self.assertIn('container', response.data)
-                self.assertTrue(Attribution.objects.filter(container_id=container_id, attribute_id=attribute_id).exists())
+                self.assertTrue(
+                    Attribution.objects.filter(container_id=container_id, attribute_id=attribute_id).exists()
+                )
                 self.assertTrue(Attribution.objects.filter(pk=local.pk).exists())
 
         response = self.client.patch(

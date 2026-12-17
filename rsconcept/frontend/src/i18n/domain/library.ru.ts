@@ -485,7 +485,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.oss.relativization.review.submit': 'Подтвердить тексты и создать КС',
   'tx.oss.relativization.review.update': 'Подтвердить тексты и обновить КС',
   'tx.oss.relativization.review.back': 'К параметрам релятивизации',
-  'tx.oss.relativization.review.progress': 'Проверено предложений ядра: {completed} из {total}',
+  'tx.oss.relativization.review.progress': 'Проверено {completed} из {total} обязательных предложений',
   'tx.oss.relativization.review.term': 'Термин результата',
   'tx.oss.relativization.review.before': 'До преобразования',
   'tx.oss.relativization.review.after': 'После преобразования',

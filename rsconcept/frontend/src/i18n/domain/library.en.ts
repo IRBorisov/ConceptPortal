@@ -479,7 +479,7 @@ export const txLibraryEn: Record<string, string> = {
   'tx.oss.relativization.review.submit': 'Confirm texts and create CS',
   'tx.oss.relativization.review.update': 'Confirm texts and update CS',
   'tx.oss.relativization.review.back': 'Back to relativization parameters',
-  'tx.oss.relativization.review.progress': 'Kernel proposals reviewed: {completed} of {total}',
+  'tx.oss.relativization.review.progress': 'Required reviews completed: {completed} of {total}',
   'tx.oss.relativization.review.term': 'Result term',
   'tx.oss.relativization.review.before': 'Before transformation',
   'tx.oss.relativization.review.after': 'After transformation',

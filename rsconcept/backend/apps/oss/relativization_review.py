@@ -101,14 +101,15 @@ def confirm(draft: dict, data: dict) -> None:
     items = {item['id']: item for item in draft['items']}
     reviewed = set(data['reviewed'])
     edits = {row['id']: row for row in data['edits']}
-    if reviewed.difference(proposals) or edits.keys() - proposals.keys() or len(edits) != len(data['edits']):
+    if (reviewed.difference(proposals) or edits.keys() - proposals.keys()
+            or len(edits) != len(data['edits']) or len(reviewed) != len(data['reviewed'])):
         raise ValidationError({'reviewed': 'Unknown or duplicate draft rows.'})
     prior = {row['id']: row for row in draft['prior']}
     for key, proposal in proposals.items():
         item = items[key]
         old = prior.get(key, {})
         required = proposal['inKernel'] and proposal['changed']
-        if required and key not in reviewed:
+        if proposal['inKernel'] and key not in reviewed:
             raise ValidationError({'reviewed': 'Review all new and changed kernel texts.'})
         edit = edits.get(key, {})
         uncertain = proposal['ambiguous'] or proposal['missing'] or proposal.get('evidence', {}).get('reason')

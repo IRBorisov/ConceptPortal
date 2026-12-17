@@ -26,8 +26,8 @@ interface Props {
 
 export function ReviewRelativizationTexts({ rows, onChange, back, disabled }: Props) {
   const tx = useTx();
-  const total = rows.filter(row => row.proposal.inKernel).length;
-  const completed = rows.filter(row => row.proposal.inKernel && isReviewed(row)).length;
+  const total = rows.filter(row => row.requiresReview).length;
+  const completed = rows.filter(row => row.requiresReview && isReviewed(row)).length;
 
   return (
     <div className='cc-column gap-3 py-4'>
@@ -53,7 +53,7 @@ export function ReviewRelativizationTexts({ rows, onChange, back, disabled }: Pr
                 {proposal.basis ? tx('tx.oss.relativization.review.newAxiom') + ' · ' : ''}
                 {proposal.sourceAlias ? proposal.sourceAlias + ' → ' : ''}
                 {item.alias} · {fields.term_raw || tx('tx.oss.relativization.review.empty')}{' '}
-                {proposal.inKernel
+                {row.requiresReview
                   ? ' · ' +
                     tx(
                       isReviewed(row)
