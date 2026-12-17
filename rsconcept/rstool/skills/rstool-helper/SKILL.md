@@ -1,15 +1,6 @@
 ---
 name: rstool-helper
-description: >-
-  Устаревший вход: используй скилл rstool. ЯРЭ и концептуальные схемы через
-  rstool, ревью КС, диагностики, Portal.
+description: Работа с концептуальными схемами и ЯРЭ через rstool.
 ---
 
-# rstool-helper (устарел)
-
-Скилл заменён маршрутизатором **`rstool`** и скиллами этапов. Прочитай `skills/rstool/SKILL.md` пакета и следуй ему:
-
-- в workspace Portal — `rsconcept/rstool/skills/rstool/SKILL.md`;
-- в npm-проекте — `node_modules/@rsconcept/rstool/skills/rstool/SKILL.md`.
-
-Чтобы заменить эту заглушку в проекте, выполни `node_modules/@rsconcept/rstool/skills/INSTALL.md`, затем удали папку `rstool-helper/` из каталога скиллов проекта.
+Следуй [маршрутизатору rstool](../rstool/SKILL.md).
