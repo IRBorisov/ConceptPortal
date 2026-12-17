@@ -1,4 +1,4 @@
-/** Reference schema of the teaching microtheory «Начальники и подчинённые» (Т2 §4.2.1; see NOTES.md). */
+/** Reference schema of the teaching microtheory «Начальники и подчинённые» (see NOTES.md). */
 import { type AgentConstituentaPatch } from '../../src';
 
 export const SUBORDINATION_ITEMS: AgentConstituentaPatch[] = [
@@ -38,7 +38,7 @@ export const SUBORDINATION_ITEMS: AgentConstituentaPatch[] = [
     term: 'косвенные подчинённые',
     definitionFormal: '[ξ∈X1] F2[ξ]\\(F1[ξ]∪{ξ})',
     definitionText:
-      'Подчинённые по линиям прямого подчинения, которые не подчинены данному человеку прямо: «вассал моего вассала — не мой вассал».'
+      'Подчинённые по линиям прямого подчинения, которые не подчинены данному человеку прямо.'
   },
   {
     alias: 'D2',

@@ -13,7 +13,7 @@ import { SUBORDINATION_ITEMS } from './constants';
 
 /** «Green but wrong» variants: each is caught by a specific brief check (see NOTES.md). */
 const ANTI_EXAMPLES: Record<string, AgentConstituentaPatch[]> = {
-  // the first hypothesis of Т2 §4.2.1.5: a single person-to-person relation
+  // Individual pairs lose the distinction between joint and separate appointments.
   'single-relation': [
     { alias: 'X1', term: 'люди', convention: 'Субъекты формальной структуры подчинения.' },
     {
