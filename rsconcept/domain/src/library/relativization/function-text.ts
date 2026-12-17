@@ -100,7 +100,7 @@ export function describeFunction(
   const subject = source.term_raw.trim();
   const text = (node: AstNode) => row.definition_formal.slice(node.from, node.to);
   const evidence = inspect(root, subject, text);
-  const { parameters, calls } = evidence;
+  const { parameters } = evidence;
   const body = parameters.length ? root.children[1] : root;
   const target = [...originals.values()].find(item => item.id === options.target)!;
   const term = (item?: Constituenta) => (item?.term_resolved || item?.term_raw || '').toLowerCase();
@@ -109,15 +109,23 @@ export function describeFunction(
     return evidence;
   };
   if (row.role === 'condition') {
-    const callee = projected.get(calls[0]?.name);
+    const comparison = root.children.at(-1);
     if (
       locale === 'ru' &&
       context === 'смена' &&
-      callee?.role === 'computed' &&
       /квалифицированн/iu.test(subject) &&
-      root.children.at(-1)?.typeID === TokenID.NOTEQUAL &&
-      text(root.children.at(-1)!).replace(/\s/g, '').endsWith('≠∅')
+      comparison?.typeID === TokenID.NOTEQUAL &&
+      comparison.children[1].typeID === TokenID.LIT_EMPTYSET
     ) {
+      const left = comparison.children[0];
+      const callee = left.typeID === TokenID.NT_FUNC_CALL ? projected.get(text(left.children[0])) : undefined;
+      if (
+        callee?.role !== 'computed' ||
+        !/квалифицирован/iu.test(term([...originals.values()].find(item => item.id === callee.origin)))
+      ) {
+        evidence.reason = 'meaning';
+        return evidence;
+      }
       return write(
         'Наличие квалифицированного работника в каждой смене',
         'В каждой смене есть хотя бы один квалифицированный участник.'
@@ -139,9 +147,19 @@ export function describeFunction(
   const countContext = body.typeID === TokenID.CARD && selected === parameters.at(-1)?.name;
   const isShift = /смен/iu.test(subject) || /смен/iu.test(term(target));
   if (countContext) {
-    if (locale === 'en' && context === 'shift' && /worker/i.test(subject + ' ' + term(target)))
+    if (
+      parameters.length === 1 &&
+      locale === 'en' &&
+      context === 'shift' &&
+      /worker/i.test(subject + ' ' + term(target))
+    )
       return write('Number of workers in the selected shift', 'Counts the workers in the selected shift.');
-    if (locale === 'fr' && context === 'équipe' && /travailleur/i.test(subject + ' ' + term(target)))
+    if (
+      parameters.length === 1 &&
+      locale === 'fr' &&
+      context === 'équipe' &&
+      /travailleur/i.test(subject + ' ' + term(target))
+    )
       return write('Nombre de travailleurs dans l’équipe choisie', 'Compte les travailleurs de l’équipe choisie.');
     if (
       locale === 'ru' &&
@@ -219,17 +237,17 @@ export function describeFunction(
         'Набор один для всех смен.'
       );
   }
+  const lastDomain = root.children[0].children.at(-1)?.children[1];
+  const domainSource =
+    lastDomain?.typeID === TokenID.NT_FUNC_CALL ? projected.get(text(lastDomain.children[0]))?.origin : undefined;
   if (
     locale === 'ru' &&
     body.typeID === TokenID.NT_ENUMERATION &&
     body.children.length === 1 &&
     getNodeText(body.children[0]) === parameters.at(-1)?.name &&
-    calls.some(call => {
-      const origin = projected.get(call.name)?.origin;
-      return [...originals.values()].some(
-        item => item.id === origin && /квалифицирован/iu.test(term(item)) && /смен/iu.test(term(item))
-      );
-    })
+    [...originals.values()].some(
+      item => item.id === domainSource && /квалифицирован/iu.test(term(item)) && /смен/iu.test(term(item))
+    )
   ) {
     const choice = parameters.length === 3 ? 'Для заданного распределения и смены' : 'Для заданной смены';
     return write(
@@ -241,10 +259,12 @@ export function describeFunction(
   if (component && locale === 'ru' && context === 'схема пересадок' && component.scope === 'context') {
     const reduced = body.typeID === TokenID.REDUCE;
     const position = component.path[1];
-    const neutral =
-      (reduced ? 'Станции' : 'Наборы станций') + (position === 2 ? ' во второй' : ' в третьей') + ' компоненте троек';
     if (!subject) {
       evidence.reason = 'component';
+      const location = ['', 'в первой', 'во второй', 'в третьей'][position];
+      const neutral = location
+        ? (reduced || position === 1 ? 'Станции' : 'Наборы станций') + ' ' + location + ' компоненте троек'
+        : 'Значения компоненты ' + position;
       return write(neutral, 'Для выбранной схемы пересадок определяет результат по компоненте ' + position + '.');
     }
     return write(

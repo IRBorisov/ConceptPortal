@@ -113,8 +113,7 @@ export function proposeAxiom(
     if (item.convention.trim()) conventions.add(w.source + label + '. ' + transfer(item.convention));
     return label;
   }
-  const focus = name(target);
-  const context = options.contextName === w.context ? focus : w.quote(options.contextName);
+  const context = options.contextName === w.context ? name(target) : w.quote(options.contextName);
   const subject = name(original);
   const set = original.effectiveType?.typeID === TypeID.collection;
   const notes: string[] = [];

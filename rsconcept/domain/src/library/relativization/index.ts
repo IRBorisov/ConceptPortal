@@ -8,7 +8,7 @@ import {
 } from '../../cctext/language-api';
 import { type AstNode, getNodeIndices } from '../../parsing';
 import { RSLangAnalyzer, TokenID, TypeID } from '../../rslang';
-import { applyAliasMapping, extractGlobals, parseRSLangExpression } from '../../rslang/api';
+import { applyAliasMapping, parseRSLangExpression } from '../../rslang/api';
 import { labelType } from '../../rslang/labels';
 import { type Attribution, type Constituenta, CstType, type RSForm } from '../rsform';
 import { analyzeSchemaConstituents, buildFormalDependencyGraph, restoreConstituentOrder } from '../rsform-api';
@@ -447,8 +447,11 @@ export function projectRelativization(
     if (proposal.role === 'uniqueness') {
       proposal.coordinates = relations.get(proposal.origin)?.coordinates ?? [];
     } else if (proposal.role === 'domain' || proposal.role === 'sharedDomain') {
-      const globals = [...extractGlobals(before.cstByID.get(proposal.origin!)!.definition_formal)];
-      if (globals.length === 1) proposal.component = components.get(globals[0]) ?? null;
+      const expression = before.cstByID.get(proposal.origin!)!.definition_formal;
+      const root = parseRSLangExpression(expression);
+      const bound = root?.typeID === TokenID.BOOLEAN ? root.children[0] : root;
+      if (bound?.typeID === TokenID.ID_GLOBAL)
+        proposal.component = components.get(expression.slice(bound.from, bound.to)) ?? null;
     }
   }
   return { items: orderedItems, attribution: source.attribution, proposals };

@@ -412,15 +412,20 @@ export function transformRelativization(
     if (!lost) continue;
     const ast = asts.get(alias)!;
     const subset = ast.typeID === TokenID.BOOLEAN;
-    const node = subset ? ast.children[0] : ast;
-    const rewritten = rewrite(expression, node, state);
-    const domain = rewritten.slice(node.from, rewritten.length - (expression.length - node.to));
-    const value =
+    let node = subset ? ast.children[0] : ast;
+    let value =
       alias === target
         ? context
         : ignored.has(alias)
           ? output[alias]
           : accessor + '[' + context + ', ' + output[alias] + ']';
+    // A ⊆ ℬ(B) iff red(A) ⊆ B. Inspect only the supplied members at each level.
+    while (node.typeID === TokenID.BOOLEAN) {
+      value = 'red(' + value + ')';
+      node = node.children[0];
+    }
+    const rewritten = rewrite(expression, node, state);
+    const domain = rewritten.slice(node.from, rewritten.length - (expression.length - node.to));
     if (affected.has(alias)) state.usesAccessor = true;
     axiom(id, ignored.has(alias) ? 'sharedDomain' : 'domain', value + (subset ? '⊆' : '∈') + domain);
   }

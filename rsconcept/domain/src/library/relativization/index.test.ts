@@ -414,10 +414,13 @@ it.each([
   const items = [
     row(1, 'X1', CstType.BASE, '', workers),
     row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', workers),
-    row(3, 'D1', CstType.TERM, 'card(S1)', workers)
+    row(3, 'D1', CstType.TERM, 'card(S1)', workers),
+    row(4, 'F4', CstType.FUNCTION, '[a∈S1, b∈ℬ(X1∪{a})] card(b)', workers)
   ];
   const first = project(items, [1], 2, context, locale);
   expect(first.get(3).term_raw).toBe(name);
+  expect(first.get(4).term_raw).not.toBe(name);
+  expect(first.proposal(4).evidence?.reason).toBe('meaning');
   expect(first.items).toEqual(project(items, [1], 2, context, locale).items);
 });
 it('freezes a manual form only where the referenced value becomes a relation', () => {
@@ -471,4 +474,66 @@ it('checks local shift and shared qualification restrictions independently', () 
     expect(evaluateCondition(result.items, bindings, local.id)).toBe(Number(worker === 1));
     expect(evaluateCondition(result.items, bindings, common.id)).toBe(Number(worker === 2));
   }
+});
+
+it('checks nested powersets on actual members even above the powerset limit', () => {
+  const items = [
+    row(1, 'X1', CstType.BASE, '', 'workers'),
+    row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'shift'),
+    row(3, 'S2', CstType.STRUCTURED, 'ℬℬ(S1)', 'teams')
+  ];
+  const context = Array.from({ length: 19 }, (_, i) => i + 1);
+  const workers = Object.fromEntries([...context, 20].map(id => [id, String(id)]));
+  for (const shared of [false, true]) {
+    const result = project(items, shared ? [1, 3] : [1]);
+    const constraint = result.proposals.find(p => p.role === (shared ? 'sharedDomain' : 'domain'))!;
+    for (const value of [[], [[]], [[1], [19]], [[20]]]) {
+      const model = [
+        { id: 1, type: 'basic', value: workers },
+        { id: 2, type: 'shape:ℬℬ(*)', value: [context] },
+        shared
+          ? { id: 3, type: 'shape:ℬℬ(*)', value }
+          : { id: 3, type: 'shape:ℬ(ℬ(*)×ℬℬ(*))', value: [tuple([context, value])] }
+      ];
+      expect(evaluateCondition(result.items, model, constraint.id)).toBe(Number(!value.flat().includes(20)));
+    }
+  }
+});
+
+it('requires a focus name only if used by the uniqueness text', () => {
+  const items = shifts();
+  items[1].term_raw = items[1].term_resolved = '';
+  const missing = (context: string) =>
+    project(items, [1], 2, context).proposals.find(p => p.role === 'uniqueness')!.missing;
+  expect(missing('смена')).toEqual([]);
+  expect(missing('контекст')).toContain('term_raw');
+});
+
+it('does not infer qualified membership from an unrelated nested call', () => {
+  const items = shifts();
+  items[5].definition_formal = '{card(D1)}≠∅';
+  const result = project([...items, row(7, 'F4', CstType.FUNCTION, '[a∈D1, x∈X1∪{a}] {x}')], [1, 3]);
+  expect(result.get(6).definition_raw).not.toContain('хотя бы один квалифицированный участник');
+  expect(result.proposal(6).evidence?.reason).toBe('meaning');
+  expect(result.get(7).term_raw).not.toContain('квалифицированного участника');
+  expect(result.proposal(7).evidence?.reason).toBeDefined();
+});
+
+it('distinguishes the first component and direct bounds from products of the same projection', () => {
+  const result = project(
+    [
+      row(1, 'X1', CstType.BASE, '', 'станции'),
+      row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1×ℬ(X1)×ℬ(X1))', 'схема пересадок'),
+      row(3, 'D1', CstType.TERM, 'Pr1(S1)'),
+      row(4, 'S2', CstType.STRUCTURED, 'ℬ(D1)'),
+      row(5, 'S3', CstType.STRUCTURED, 'ℬ(D1×D1)')
+    ],
+    [1],
+    2,
+    'схема пересадок'
+  );
+  expect(result.get(3).term_raw).toContain('первой компоненте');
+  const bound = (id: number) => result.proposals.find(p => p.origin === id && p.role === 'domain')!;
+  expect(bound(4).component?.path).toEqual([0, 1]);
+  expect(bound(5).component).toBeNull();
 });
