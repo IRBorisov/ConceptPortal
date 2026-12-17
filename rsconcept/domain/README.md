@@ -53,3 +53,10 @@ Maintainers: see [PUBLISHING.md](./PUBLISHING.md) for npm release steps.
 ## License
 
 MIT
+
+## Relativization in 4.x
+
+A dependent term with role `family` becomes a function of the context.
+Use the alias from the projection and call the function, for example `F1[c]`.
+The role `relation` describes context-dependent input values. Pass the name
+of one context in `contextName`.

@@ -124,9 +124,18 @@ def _apply_projection(
         schema.apply_mapping(renamed, change_aliases=True)
 
     updates = []
+    changed_rows = []
     for proposal, old, item, current in rows:
         mapped = _mapped_row(item, aliases)
         if old and current:
+            # Manually inflected forms belong to the term that the editor saw.
+            renamed_term = 'term_raw' not in old.text_overrides and mapped['term_raw'] != current.term_raw
+            clear_forms = renamed_term and 'term_forms' in old.text_overrides
+            if clear_forms:
+                old.text_overrides.remove('term_forms')
+            if clear_forms or old.role != proposal['role']:
+                old.role = proposal['role']
+                changed_rows.append(old)
             for name in old.text_overrides:
                 mapped[name] = getattr(current, name)
             if 'convention' in old.text_overrides:
@@ -136,15 +145,11 @@ def _apply_projection(
     changed_shape = bool(removed or renamed)
     current_ids, changed = _write_updates(schema, updates, propagation, changed_shape)
     new_rows = []
-    changed_rows = []
     for proposal, old, _, current in rows:
         if old is None or current is None:
             new_rows.append(correspondence(proposal, current_ids[proposal['id']], relativization.pk))
-        elif old.role != proposal['role']:
-            old.role = proposal['role']
-            changed_rows.append(old)
     store_correspondence(relativization.operation_id, new_rows)
-    RelativizationRow.objects.bulk_update(changed_rows, ['role'])
+    RelativizationRow.objects.bulk_update(changed_rows, ['role', 'text_overrides'])
     attributes = [
         [current_ids[row['container']], current_ids[row['attribute']]] for row in projection['attribution']
     ]
