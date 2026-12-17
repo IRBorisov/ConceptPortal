@@ -6,6 +6,7 @@ import { OperationType, type OssLayout } from '@rsconcept/domain/library';
 import { schemaLibraryItem } from '@/features/library';
 import { schemaRelativizationInput } from '@/features/relativization';
 import { schemaSubstituteConstituents } from '@/features/rsform';
+import { schemaAttribution, schemaConstituentaBasics } from '@/features/rsform/backend/types';
 
 import { limits } from '@/utils/constants';
 
@@ -34,6 +35,8 @@ export type MoveItemsDTO = z.infer<typeof schemaMoveItems>;
 export type CreateSchemaDTO = z.infer<typeof schemaCreateSchema>;
 export type CreateReplicaDTO = z.infer<typeof schemaCreateReplica>;
 
+export type RelativizationParametersDTO = z.infer<typeof schemaOssRelativizationInput>;
+export type RelativizationDraftDTO = z.infer<typeof schemaRelativizationDraft>;
 export type CreateRelativizationDTO = z.infer<typeof schemaCreateRelativization>;
 export type CreateSynthesisDTO = z.infer<typeof schemaCreateSynthesis>;
 export type ImportSchemaDTO = z.infer<typeof schemaImportSchema>;
@@ -78,6 +81,7 @@ const schemaRelativizationConstituent = z.strictObject({
 });
 
 const schemaRelativizationParameters = z.strictObject({
+  needs_review: z.boolean().optional(),
   source: z.strictObject({ id: z.number(), alias: z.string(), title: z.string() }),
   target: schemaRelativizationConstituent,
   excluded: z.array(schemaRelativizationConstituent),
@@ -229,10 +233,87 @@ const schemaOssRelativizationInput = schemaRelativizationInput.extend({
   source_operation: z.number()
 });
 
+const schemaRelativizationText = z.strictObject({
+  term_raw: z.string(),
+  definition_raw: z.string(),
+  convention: z.string()
+});
+const schemaScope = z.enum(['context', 'value']);
+
+export const schemaRelativizationDraft = z.strictObject({
+  items: z.array(schemaConstituentaBasics),
+  attribution: z.array(schemaAttribution),
+  revision: z.string(),
+  unmatched: z.array(schemaRelativizationText).default([]),
+  prior: z.array(
+    z.strictObject({
+      id: z.number(),
+      fields: schemaRelativizationText.partial(),
+      stillCurrent: z.boolean(),
+      suggested: schemaRelativizationText.partial()
+    })
+  ),
+  proposals: z.array(
+    z.strictObject({
+      id: z.number(),
+      origin: z.number().nullable(),
+      role: z.enum([
+        'preserved',
+        'carrier',
+        'axis',
+        'relation',
+        'computed',
+        'predicate',
+        'callable',
+        'condition',
+        'accessor',
+        'uniqueness',
+        'domain',
+        'sharedDomain'
+      ]),
+      signature: z.string(),
+      evidence: z
+        .strictObject({
+          parameters: z.array(
+            z.strictObject({ name: z.string(), domain: z.string(), inBody: z.boolean(), selects: z.array(z.string()) })
+          ),
+          calls: z.array(z.strictObject({ name: z.string(), args: z.array(z.string()) })),
+          subject: z.string(),
+          reason: z.enum(['name', 'component', 'parameter', 'meaning']).optional()
+        })
+        .optional(),
+      basis: z.string().optional(),
+      sourceAlias: z.string().nullable(),
+      before: schemaRelativizationText,
+      beforeType: z.string(),
+      afterType: z.string(),
+      component: z
+        .strictObject({
+          source: z.string(),
+          path: z.array(z.number()),
+          scope: schemaScope,
+          term: z.string()
+        })
+        .nullable(),
+      coordinates: z.array(z.strictObject({ path: z.array(z.number()), scope: schemaScope, label: z.string() })),
+      ambiguous: z.array(z.string()),
+      missing: z.array(z.enum(['term_raw', 'definition_raw', 'convention'])),
+      inKernel: z.boolean(),
+      changed: z.boolean(),
+      retainedParameterCalls: z.array(z.string()).optional(),
+      formalInvalid: z.boolean()
+    })
+  )
+});
+
 export const schemaCreateRelativization = schemaOssRelativizationInput.extend({
   layout: schemaOssLayout,
   item_data: schemaOperationData,
-  position: schemaPosition
+  position: schemaPosition,
+  revision: z.string(),
+  reviewed: z.array(z.number()),
+  acknowledged: z.boolean(),
+  edits: z.array(schemaRelativizationText.extend({ id: z.number(), clarified: z.boolean() }))
 });
 
 export const schemaCreateSynthesis = z.strictObject({

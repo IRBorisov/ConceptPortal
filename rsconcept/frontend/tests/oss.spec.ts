@@ -159,7 +159,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await expect(context).toHaveValue('');
   await dialog.getByRole('textbox', { name: 'Название' }).fill(result.title);
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('РО-р');
-  const create = dialog.getByRole('button', { name: 'Создать', exact: true });
+  const create = dialog.getByRole('button', { name: 'Проверить тексты', exact: true });
   await expect(create).toBeDisabled();
   await target.click();
   await page.getByRole('button', { name: /^X1.*индивиды/ }).click();
@@ -171,11 +171,23 @@ test('OSS Add offers an editable title and saves relativization from the paramet
 
   const saved = waitForApiResponse(page, { url: endpoint, method: 'POST' });
   const opened = waitForAppURL(page, new RegExp(`/rsforms/${result.id}(?:[/?]|$)`));
+  await page.route('**/preview-relativization', route =>
+    route.fulfill({
+      json: {
+        items: [],
+        proposals: [],
+        prior: [],
+        revision: 'revision',
+        attribution: []
+      }
+    })
+  );
   await create.click();
+  await dialog.getByRole('button', { name: 'Подтвердить тексты и создать КС' }).click();
   const submission = (await saved).request().postDataJSON() as CreateRelativizationDTO;
   await opened;
   expect(submission).toMatchObject({ context_name: 'группа', target: 1 });
-  expect(submission).not.toHaveProperty('revision');
+  expect(submission.revision).toBe('revision');
   await expect(dialog).toHaveCount(0);
 });
 

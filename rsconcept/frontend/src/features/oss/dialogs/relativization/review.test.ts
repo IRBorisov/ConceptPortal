@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+
+import { type RelativizationDraftDTO } from '../../backend/types';
+
+import { isReviewed, prepareReview } from './review';
+
+function draft(signature: string, name: string, saved?: string): RelativizationDraftDTO {
+  const before = { term_raw: 'Old', definition_raw: 'Compute', convention: '' };
+  return {
+    revision: signature,
+    attribution: [],
+    unmatched: [],
+    items: [
+      {
+        id: 1,
+        alias: 'F1',
+        cst_type: 'function',
+        definition_formal: '[c∈S1] card(c)',
+        crucial: false,
+        value_is_property: false,
+        typification_manual: '',
+        term_forms: [],
+        term_resolved: '',
+        definition_resolved: '',
+        ...before,
+        term_raw: name
+      }
+    ],
+    proposals: [
+      {
+        id: 1,
+        origin: 17,
+        role: 'computed',
+        signature,
+        component: null,
+        coordinates: [],
+        missing: [],
+        ambiguous: [],
+        before,
+        sourceAlias: 'D1',
+        beforeType: 'Z',
+        afterType: '[ℬ(X1)]→Z',
+        inKernel: true,
+        changed: true,
+        formalInvalid: false
+      }
+    ],
+    prior: saved ? [{ id: 1, fields: { term_raw: saved }, suggested: before, stillCurrent: signature === 'first' }] : []
+  };
+}
+
+describe('reviewing regenerated text', () => {
+  it.each(['Mine', 'New', 'Third'])('retains the chosen wording %s across another identical preview', chosen => {
+    const [first] = prepareReview(draft('first', 'Old', 'Confirmed'), []);
+    expect(isReviewed(first)).toBe(true);
+    first.fields.term_raw = 'Mine';
+    const next = draft('second', 'New', 'Confirmed');
+    const [conflict] = prepareReview(next, [first]);
+    expect(conflict.conflicts).toEqual(['term_raw']);
+    expect(conflict.fields.term_raw).toBe('Mine');
+    expect(isReviewed(conflict)).toBe(false);
+    expect(prepareReview(next, [conflict])[0].conflicts).toEqual(['term_raw']);
+    const resolved = { ...conflict, conflicts: [], visited: true, fields: { ...conflict.fields, term_raw: chosen } };
+    const [again] = prepareReview(next, [resolved]);
+    expect(again.fields.term_raw).toBe(chosen);
+    expect(isReviewed(again)).toBe(true);
+  });
+  it('does not approve an equal-typed replacement path', () => {
+    const [first] = prepareReview(draft('first', 'Old', 'Confirmed'), []);
+    const [changed] = prepareReview(draft('differentPath', 'Old', 'Confirmed'), [first]);
+    expect(changed.conflicts).toEqual(['term_raw']);
+    expect(changed.visited).toBe(false);
+  });
+});

@@ -31,12 +31,15 @@ import {
   type MoveItemsDTO,
   type OperationCreatedResponse,
   type OperationSchemaDTO,
+  type RelativizationDraftDTO,
+  type RelativizationParametersDTO,
   type RelocateConstituentsDTO,
   schemaBlockCreatedResponse,
   schemaConstituentaReference,
   schemaInputCreatedResponse,
   schemaOperationCreatedResponse,
   schemaOperationSchema,
+  schemaRelativizationDraft,
   type TargetOperation,
   type UpdateBlockDTO,
   type UpdateInputDTO,
@@ -217,6 +220,14 @@ export const ossApi = {
           return globalTx('tx.operation.create.success', { alias: alias ?? '?' });
         }
       }
+    }),
+  previewRelativization: ({ itemID, data }: { itemID: number; data: RelativizationParametersDTO }) =>
+    axiosPost<RelativizationParametersDTO, RelativizationDraftDTO>({
+      schema: schemaRelativizationDraft,
+      notifyOnError: false,
+      expectedTimeUpdate: resolveExpectedTimeUpdate(itemID),
+      endpoint: `/api/oss/${itemID}/preview-relativization`,
+      request: { data }
     }),
   createRelativization: ({
     itemID,

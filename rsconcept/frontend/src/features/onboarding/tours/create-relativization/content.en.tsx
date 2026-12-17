@@ -21,6 +21,13 @@ export const createRelativizationContentEn: Record<string, TourStepContent> = {
   },
   result: {
     title: 'Title and result',
-    body: <p>Check the title and enter an alias. Select “Create”. Check the texts in the resulting schema.</p>
+    body: (
+      <p>
+        Choose “Review texts”. Open each flagged kernel row, check its formula and types and clarify the term,
+        definition and convention. Keep your wording, accept the suggestion or type another version. Confirm the set
+        together. Return to parameters to change the focus. Reopen the operation to review new suggestions after
+        recalculation.
+      </p>
+    )
   }
 };
