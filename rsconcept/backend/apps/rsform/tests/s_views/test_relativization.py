@@ -45,7 +45,7 @@ class TestStandaloneRelativization(EndpointTester):
         definitions = {row.alias: row.definition_formal for row in rows}
         self.assertEqual(rows.get(alias='S1').term_raw, f'Vertices ({self.parameters["context_name"]})')
         self.assertEqual(definitions['S1'], '\u212c\u212c(X1)')
-        self.assertEqual(definitions['D1'], 'I{(c, v) | c:\u2208S1; v:=c}')
+        self.assertEqual(definitions['F1'], '[c∈S1] c')
         self.source.model.refresh_from_db()
         self.assertEqual(self.source.model.time_update.isoformat(), self.parameters['source_time_update'])
 

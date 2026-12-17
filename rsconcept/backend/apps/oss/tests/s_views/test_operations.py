@@ -348,8 +348,8 @@ class TestOssOperations(EndpointTester):
         }, format='json')
         self.assertEqual(term.status_code, 201, term.data)
         new_operation.refresh_from_db()
-        self.assertTrue(Constituenta.objects.filter(schema_id=new_operation.result_id, cst_type='term').exists())
-        self.assertTrue(Constituenta.objects.filter(schema_id=next_operation.result_id, cst_type='term').exists())
+        self.assertTrue(Constituenta.objects.filter(schema_id=new_operation.result_id, cst_type='function').exists())
+        self.assertTrue(Constituenta.objects.filter(schema_id=next_operation.result_id, cst_type='function').exists())
         axis_result.refresh_from_db()
         self.assertEqual(axis_result.convention, convention)
 
