@@ -14,8 +14,8 @@ export const createRelativizationContentEn: Record<string, TourStepContent> = {
     title: 'Relativization target and exclusions',
     body: (
       <p>
-        Choose a base set or generic structure and enter a name for a single context. Under “Excluded constituents”, mark the
-        undefined concepts shared across contexts.
+        Choose a base set or generic structure and enter a name for a single context. Under “Excluded constituents”,
+        mark the undefined concepts shared across contexts.
       </p>
     )
   },
@@ -23,9 +23,9 @@ export const createRelativizationContentEn: Record<string, TourStepContent> = {
     title: 'Title and result',
     body: (
       <p>
-        Choose “Review texts”. Open each flagged kernel row, check its formula and types and clarify the term,
-        definition and convention. Keep your wording, accept the suggestion or type another version. Confirm the set
-        together. Return to parameters to change the focus. Reopen the operation to review new suggestions after
+        Finish the tour, then choose “Review texts”. Open each flagged row, check its formula and types and clarify the
+        term, definition and convention. Keep your wording, accept the suggestion or type another version. Confirm the
+        set together. Return to parameters to change the focus. Reopen the operation to review new suggestions after
         recalculation.
       </p>
     )

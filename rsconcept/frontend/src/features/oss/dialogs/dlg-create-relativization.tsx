@@ -35,7 +35,7 @@ import { SelectBlock } from '../components/select-block';
 import { SelectOperation } from '../components/select-operation';
 
 import { getRelativizationPlacement } from './relativization/placement';
-import { isReviewed, prepareReview, type ReviewRow, textFields } from './relativization/review';
+import { isReviewed, matchKey, prepareReview, type ReviewRow, textFields } from './relativization/review';
 import { ReviewRelativizationTexts } from './relativization/review-texts';
 import { useOssDialogsStore } from './oss-dialog-store';
 
@@ -193,11 +193,11 @@ export function DlgCreateRelativization() {
       };
       if (!reviewing || !draft) {
         const result = await ossApi.previewRelativization({ itemID: oss.id, data: parameters });
+        const keys = new Set(result.proposals.map(matchKey));
         const removed = rows.filter(
           row =>
             textFields.some(name => row.fields[name] !== row.item[name]) &&
-            (source.id !== draft?.parameters.source_operation ||
-              !result.proposals.some(p => p.origin === row.proposal.origin && p.role === row.proposal.role))
+            (source.id !== draft?.parameters.source_operation || !keys.has(matchKey(row.proposal)))
         );
         setUnmatched(previous =>
           Array.from(
@@ -281,6 +281,8 @@ export function DlgCreateRelativization() {
               ))}
               <Checkbox
                 label={tx('tx.oss.relativization.review.unmatched')}
+                role='checkbox'
+                aria-checked={acknowledged}
                 value={acknowledged}
                 onChange={setAcknowledged}
                 disabled={pending}

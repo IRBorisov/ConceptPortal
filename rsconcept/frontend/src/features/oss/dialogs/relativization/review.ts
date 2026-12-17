@@ -19,8 +19,11 @@ export interface ReviewRow {
   previous?: Partial<Proposal['before']>;
 }
 
-function matchKey(row: Proposal) {
-  return [row.origin, row.role].join('/');
+// Match correspondence_key in apps/oss/relativization.py. Generated rows keep their own roles.
+const mainRoles = new Set<Proposal['role']>(['preserved', 'computed', 'callable', 'condition']);
+
+export function matchKey(row: Proposal) {
+  return [row.origin, mainRoles.has(row.role) ? 'main' : row.role].join('/');
 }
 
 export function prepareReview(draft: RelativizationDraftDTO, previous: ReviewRow[]): ReviewRow[] {

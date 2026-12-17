@@ -23,9 +23,10 @@ export const createRelativizationContentFr: Record<string, TourStepContent> = {
     title: 'Titre et résultat',
     body: (
       <p>
-        Vérifiez les textes. Ouvrez chaque ligne signalée du noyau et vérifiez formule, types, terme, définition et
-        convention. Conservez votre texte, acceptez la proposition ou saisissez une autre version. Confirmez le tout.
-        Revenez aux paramètres pour changer la cible. Rouvrez l’opération après recalcul pour examiner les propositions.
+        Terminez la visite, puis vérifiez les textes. Ouvrez chaque ligne signalée et vérifiez formule, types, terme,
+        définition et convention. Conservez votre texte, acceptez la proposition ou saisissez une autre version.
+        Confirmez le tout. Revenez aux paramètres pour changer la cible. Rouvrez l’opération après recalcul pour
+        examiner les propositions.
       </p>
     )
   }

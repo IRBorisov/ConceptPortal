@@ -79,6 +79,27 @@ describe('reviewing regenerated text', () => {
     next.prior = [];
     expect(prepareReview(next, [row])[0].requiresReview).toBe(false);
   });
+  it('remaps a manual reference before another term reuses the old function alias', () => {
+    const first = draft('first', 'Size');
+    first.items.push({ ...first.items[0], id: 2, alias: 'F2' });
+    first.proposals.push({ ...first.proposals[0], id: 2, origin: 18, sourceAlias: 'D2' });
+    const previous = prepareReview(first, []);
+    previous[0].fields.term_raw = 'Custom size';
+    previous[1].fields.definition_raw = 'See @{F1|sing,nomn}';
+
+    const next = structuredClone(first);
+    next.items[0].alias = 'D1';
+    next.items[0].cst_type = 'term';
+    next.items[1].alias = 'F1';
+    next.proposals[0].role = 'preserved';
+    next.proposals[0].signature = 'second';
+    next.proposals[1].signature = 'updated';
+    const [size, dependent] = prepareReview(next, previous);
+    expect(size.fields.term_raw).toBe('Custom size');
+    expect(size.conflicts).toEqual(['term_raw']);
+    expect(dependent.fields.definition_raw).toBe('See @{D1|sing,nomn}');
+    expect(dependent.conflicts).toEqual(['definition_raw']);
+  });
   it('does not approve an equal-typed replacement path', () => {
     const [first] = prepareReview(draft('first', 'Old', 'Confirmed'), []);
     const [changed] = prepareReview(draft('differentPath', 'Old', 'Confirmed'), [first]);

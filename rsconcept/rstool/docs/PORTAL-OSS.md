@@ -35,10 +35,11 @@
   самостоятельной КС с кодом 201.
 - `POST /api/oss/:id/preview-relativization` принимает `source_operation`, `source_time_update`,
   `target`, `excluded`, `locale`, `context_name` и при перенастройке `existing_operation`.
-  Ответ содержит `items`, `attribution`, `proposals`, `prior`, `revision`. В предложениях указаны
+  Ответ содержит `items`, `attribution`, `proposals`, `prior`, `unmatched`, `revision`. В предложениях указаны
   роль, источник, пути компонент, типы, участие в ядре и основания уточнения. Для функции проверь
   результат одного вызова, области параметров и порядок аргументов.
-- `POST /api/oss/:id/create-relativization` требует те же параметры, `revision`, `reviewed`
+- `POST /api/oss/:id/create-relativization` требует те же параметры, объект `item_data`
+  с обязательными полями `alias` и `title`, а также `revision`, `reviewed`
   (ID строк черновика), `edits` (ID, `term_raw`, `definition_raw`, `convention`, `clarified`).
   При наличии текстов без соответствия (`unmatched`) подтверди их просмотр через `acknowledged`. При 409 обнови просмотр и сопоставь правки. Поле `needs_review` в паспорте сообщает об изменениях после пересчёта.
   Для записи передай `source_operation` (ID операции

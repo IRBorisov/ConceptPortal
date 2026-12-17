@@ -177,17 +177,23 @@ test('OSS Add offers an editable title and saves relativization from the paramet
         items: [],
         proposals: [],
         prior: [],
-        unmatched: [],
+        unmatched: [{ term_raw: 'Предыдущий термин', definition_raw: '', convention: '' }],
         revision: 'revision',
         attribution: []
       }
     })
   );
   await create.click();
-  await dialog.getByRole('button', { name: 'Подтвердить тексты и создать КС' }).click();
+  const confirm = dialog.getByRole('button', { name: 'Подтвердить тексты и создать КС' });
+  const acknowledge = dialog.getByRole('checkbox', { name: /Я проверил тексты без соответствия/ });
+  await expect(confirm).toBeDisabled();
+  await expect(acknowledge).not.toBeChecked();
+  await acknowledge.click();
+  await expect(acknowledge).toBeChecked();
+  await confirm.click();
   const submission = (await saved).request().postDataJSON() as CreateRelativizationDTO;
   await opened;
-  expect(submission).toMatchObject({ context_name: 'группа', target: 1 });
+  expect(submission).toMatchObject({ context_name: 'группа', target: 1, acknowledged: true });
   expect(submission.revision).toBe('revision');
   await expect(dialog).toHaveCount(0);
 });

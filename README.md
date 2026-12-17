@@ -132,6 +132,22 @@ docker compose -f docker-compose-prod.yml run --rm certbot certonly \
 docker compose -f docker-compose-prod.yml up --build -d
 ```
 
+**Upgrading OSS relativization to context functions**
+
+This release targets new operations. Before upgrading from OSS migration 0017,
+check for existing relativizations. If any exist, plan their conversion separately.
+A refresh with the other release can replace a managed constituent and break
+downstream references. Keep the application and its projection module on the same release.
+
+Pause writes and verify a full database snapshot including `django_migrations`
+before upgrading. The database dump in `CreateBackup.sh` omits that table.
+Before rolling back, save a separate full snapshot of the upgraded database.
+Reversing OSS migrations 0019 and 0018 drops unmatched manual texts and review
+decisions. Reapplying the migrations creates empty fields. Restore the old release
+with its matching pre-upgrade snapshot. To recover later edits, restore the
+upgraded snapshot separately with the matching application, verify the affected
+OSS previews and reconcile changes before reopening writes.
+
 **Update:**
 
 ```bash

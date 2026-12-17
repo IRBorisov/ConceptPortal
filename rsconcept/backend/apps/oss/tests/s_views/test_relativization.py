@@ -607,6 +607,28 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertTrue(relativization.getQ_arguments().filter(argument=self.source_operation).exists())
 
+    def test_clone_retains_manual_text_after_its_source_disappears(self):
+        term = self.source.insert_last('D1', definition_formal='card(X1)', term_raw='Size')
+        operation = self._relativize()
+        result = self._row(operation, term, 'computed')
+        self.assertEqual(self._update(result, term_raw='Edited size').status_code, 200)
+        self.assertEqual(self._delete(term).status_code, 200)
+        operation.refresh_from_db()
+        archived = operation.relativization.unmatched
+        self.assertEqual([entry['term_raw'] for entry in archived], ['Edited size'])
+
+        clone = clone_oss(self.oss.model, self.user, {'title': 'Copy', 'alias': 'Copy', 'location': 'test'})
+        copy = Operation.objects.get(oss=clone, operation_type=OperationType.RELATIVIZATION)
+        self.assertEqual(copy.relativization.unmatched, archived)
+        source = Operation.objects.get(oss=clone, result_id=copy.relativization.source_id)
+        preview = self.client.post(f'/api/oss/{clone.pk}/preview-relativization', {
+            **copy.relativization.parameters,
+            'existing_operation': copy.pk, 'source_operation': source.pk,
+            'source_time_update': source.result.time_update.isoformat(),
+        }, format='json')
+        self.assertEqual(preview.status_code, 200, preview.data)
+        self.assertEqual(preview.data['unmatched'], archived)
+
     def test_clone_older_graph_with_detached_relativization_source(self):
         relativization = self._relativize()
         self.source_operation.delete()
