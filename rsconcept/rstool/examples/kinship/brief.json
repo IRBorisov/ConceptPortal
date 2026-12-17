@@ -3,7 +3,7 @@
   "status": "confirmed",
   "approach": "education",
   "object": "Родственные отношения в семье",
-  "task": "Учебная схема: вывести разнообразие видов родства из одного родового отношения «быть ребёнком» и пола; точка зрения — состояние семьи в один момент времени",
+  "task": "Описать родственные связи в семье в заданный момент. По сведениям о родителях определить общих детей двух людей, двоюродных братьев и сестёр, внучатых племянников и племянниц",
   "source": "Учебное задание в поле task этого брифа. Требования перечислены в expressiveness.",
   "restrictions": [
     {
@@ -77,6 +77,18 @@
       "concept": "дедушки",
       "via": "отцы родителей",
       "constituent": "F24"
+    },
+    {
+      "id": "E11",
+      "concept": "общие дети двух людей",
+      "via": "пересечение множеств детей каждого из двух родителей",
+      "constituent": "F37"
+    },
+    {
+      "id": "E12",
+      "concept": "внучатые племянники и племянницы данного человека",
+      "via": "дети его племянников и племянниц",
+      "constituent": "F5"
     }
   ],
   "distinctions": [
@@ -224,6 +236,11 @@
           "value": ["cousin"]
         },
         {
+          "of": "F37",
+          "args": ["dad", "mom"],
+          "value": ["son", "daughter"]
+        },
+        {
           "of": "D10",
           "value": ["dad", "uncle", "son", "daughter"]
         },
@@ -326,6 +343,31 @@
           "of": "A2",
           "holds": false
         }
+      ]
+    },
+    {
+      "id": "SC6",
+      "title": "Общий сын, по одной дочери у каждого родителя и сын общего сына",
+      "values": {
+        "X1": ["grandpa", "uncle", "dad", "mom", "son", "dadChild", "momChild", "grandson"],
+        "S1": [
+          ["grandpa", "uncle"],
+          ["grandpa", "dad"],
+          ["dad", "son"],
+          ["mom", "son"],
+          ["dad", "dadChild"],
+          ["mom", "momChild"],
+          ["son", "grandson"]
+        ],
+        "S2": ["grandpa", "uncle", "dad", "son", "grandson"],
+        "S3": ["mom", "dadChild", "momChild"]
+      },
+      "expect": [
+        { "of": "F37", "args": ["dad", "mom"], "value": ["son"] },
+        { "of": "F37", "args": ["mom", "dad"], "value": ["son"] },
+        { "of": "F37", "args": ["uncle", "mom"], "value": [] },
+        { "of": "F4", "args": ["uncle"], "value": ["son", "dadChild"] },
+        { "of": "F5", "args": ["uncle"], "value": ["grandson"] }
       ]
     }
   ],

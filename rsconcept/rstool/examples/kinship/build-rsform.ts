@@ -73,6 +73,16 @@ async function run() {
       },
       {
         draft: {
+          id: 70,
+          alias: 'F37',
+          cstType: CstType.FUNCTION,
+          definitionFormal: '[α∈X1, β∈X1] F6[{α}]∩F6[{β}]',
+          term: 'общие дети двух людей',
+          definitionText: 'Дети, у которых оба указанных человека являются родителями.'
+        }
+      },
+      {
+        draft: {
           id: 5,
           alias: 'D2',
           cstType: CstType.TERM,
