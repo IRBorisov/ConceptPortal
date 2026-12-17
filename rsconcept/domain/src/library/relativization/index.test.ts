@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { RSLangAnalyzer } from '../../rslang';
+import { tuple } from '../../rslang/eval/value';
 import { RSEngine } from '../rsengine';
 import { type Constituenta, CstType, type RSForm } from '../rsform';
 import { analyzeSchemaConstituents, buildFormalDependencyGraph } from '../rsform-api';
@@ -99,7 +100,7 @@ describe('relativization projection and review', () => {
     });
     expect(result.proposals.find(proposal => proposal.id === 7)?.component?.path).toEqual([0, 2, 0]);
     expect(result.items.find(item => item.id === 5)).toMatchObject({
-      term_raw: 'альтернативы декомпозиции (Проекты)',
+      term_raw: 'альтернативы декомпозиции',
       convention: '',
       typification_manual: ''
     });
@@ -110,7 +111,7 @@ describe('relativization projection and review', () => {
     const accessorItem = result.items.find(item => item.id === accessor.id)!;
     expect(accessorItem.term_raw).toBe('Дерелятивизатор (Проекты)');
     expect(accessorItem.convention).toContain('сопоставлено ровно одно значение');
-    expect(JSON.stringify(result.items)).not.toContain('контекст');
+    expect(result.proposals.some(row => row.role === 'uniqueness')).toBe(true);
     const orderedIDs = result.items.map(item => item.id);
     expect(orderedIDs).toEqual(result.proposals.map(proposal => proposal.id));
     expect(orderedIDs.indexOf(accessor.id)).toBeLessThan(orderedIDs.indexOf(5));
@@ -145,8 +146,9 @@ describe('relativization projection and review', () => {
     expect(result.items.find(item => item.id === 2)?.convention).toBe('Natural numbers.');
     const callable = result.items.find(item => item.id === 4)!;
     expect(callable).toMatchObject({
-      term_raw: 'loops (Graphs)',
-      definition_raw: 'The first argument is a member of the family “Graphs”'
+      term_raw: 'loops',
+      definition_raw:
+        'In the selected context “Graphs”, choose arguments in declaration order. Selects the elements common to {(a,a)}, F2[c, S1].'
     });
     expect(callable.definition_formal).toMatch(/^\[c∈S2, a∈c\]/);
     expect(result.proposals.filter(proposal => proposal.formalInvalid)).toEqual([]);
@@ -194,7 +196,7 @@ describe('relativization projection and review', () => {
       formalInvalid: false
     });
     expect(withType.items.find(item => item.id === 2)?.definition_formal).toBe('X1∪');
-    expect(withType.proposals.find(proposal => proposal.id === 3)?.role).toBe('family');
+    expect(withType.proposals.find(proposal => proposal.id === 3)?.role).toBe('computed');
   });
 
   it.each([
@@ -240,4 +242,192 @@ describe('relativization projection and review', () => {
       formalInvalid: false
     });
   });
+});
+
+function shifts() {
+  return [
+    row(1, 'X1', CstType.BASE, '', 'работники предприятия'),
+    row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'состав смены'),
+    row(3, 'S2', CstType.STRUCTURED, 'ℬ(X1)', 'квалифицированные работники'),
+    row(4, 'D1', CstType.TERM, 'S1∩S2', 'квалифицированные работники смены'),
+    row(5, 'D2', CstType.TERM, 'card(S1)', 'численность смены'),
+    row(6, 'A1', CstType.AXIOM, 'D1≠∅', 'наличие квалифицированного работника в смене')
+  ];
+}
+function project(
+  items: RelativizationItem[],
+  excluded: number[],
+  target = 2,
+  contextName = 'смена',
+  locale: ProjectionOptions['locale'] = 'ru'
+) {
+  const result = projectRelativization({ items, attribution: [] }, { target, excluded, locale, contextName })!;
+  expect(result.proposals.filter(p => p.formalInvalid).map(p => result.items.find(i => i.id === p.id))).toEqual([]);
+  const get = (id: number) => result.items.find(i => i.id === id)!;
+  const proposal = (id: number) => result.proposals.find(i => i.id === id)!;
+  return { ...result, get, proposal };
+}
+describe('context values', () => {
+  it.each([
+    [[1, 3], 0],
+    [[1], 1],
+    [[3], 3],
+    [[], 4]
+  ] as [number[], number][])('preserves primitive constraints excluding %j', (excluded, count) => {
+    const result = project(
+      [...shifts(), row(7, 'D3', CstType.TERM, 'card(S2)', 'Число квалифицированных работников предприятия')],
+      excluded
+    );
+    expect(result.proposals.filter(p => p.basis)).toHaveLength(count);
+    expect(result.proposal(4)).toMatchObject({
+      role: 'computed',
+      inKernel: true
+    });
+    expect(result.proposal(4).afterType).toContain('ℬ(X1)');
+    expect(result.proposal(5).inKernel).toBe(false);
+    if (excluded.includes(3)) expect(result.get(7).cst_type).toBe(CstType.TERM);
+    if (count === 3) expect(result.items.map(i => i.definition_formal)).toContain('∀c∈S1 S2⊆F3[c, S3]');
+  });
+  it('checks restored axioms and function values against both source models', () => {
+    const input = shifts();
+    const { items, proposals } = project(input, [1]);
+    const bindings = [{ id: 1, type: 'basic', value: { 1: 'A', 2: 'B', 3: 'C' } }];
+    const groups = [
+        [1, 2],
+        [2, 3]
+      ],
+      qualified = [[1], [2]];
+    const axis = { id: 2, type: 'shape:ℬℬ(*)', value: groups };
+    const relation = { id: 3, type: 'shape:ℬ(ℬ(*)×ℬ(*))', value: groups.map((g, i) => tuple([g, qualified[i]])) };
+    const single = proposals.find(p => p.role === 'uniqueness')!.id;
+    for (const [index, group] of groups.entries()) {
+      const original = [
+        ...bindings,
+        { id: 2, type: 'shape:ℬ(*)', value: group },
+        { id: 3, type: 'shape:ℬ(*)', value: qualified[index] }
+      ];
+      expect(evaluateCondition(input, original, 6)).toBe(1);
+      for (const id of [4, 5]) {
+        const observed = row(100, 'D1', CstType.TERM, 'I{(c,v) | c:∈S1; v:=F' + (id - 3) + '[c]}');
+        const graph = evaluateCondition([...items, observed], [...bindings, axis, relation], 100);
+        expect(graph).toContainEqual(tuple([group, evaluateCondition(input, original, id)!]));
+      }
+    }
+    expect(evaluateCondition(items, [...bindings, axis, relation], 6)).toBe(1);
+    for (const [values, expected] of [
+      [[], 0],
+      [[[]], 1],
+      [[[], [2]], 0]
+    ] as [number[][], number][]) {
+      const value = [relation.value[0], ...values.map(v => tuple([groups[1], v]))];
+      expect(evaluateCondition(items, [...bindings, axis, { ...relation, value }], single)).toBe(expected);
+    }
+  });
+  it('distinguishes local and common choices in the text and the axiom', () => {
+    const first = project(shifts(), [1, 3]);
+    expect(first.get(4)).toMatchObject({
+      definition_formal: '[c∈S1] c∩S2',
+      term_raw: 'Квалифицированные работники заданной смены',
+      convention: 'Квалификация определяется одинаково для всех смен.'
+    });
+    expect(first.get(5).term_raw).toBe('Численность смены');
+    expect(first.get(6).definition_raw).toBe('В каждой смене есть хотя бы один квалифицированный участник.');
+    const plan = project(first.items, [1, 3], 2, 'план');
+    expect(plan.get(5).term_raw).toBe('Численность смены из заданного плана');
+    expect(project(plan.items, [1, 3], 2, 'подборка планов').get(5).term_raw).toBe(
+      'Численность смены из выбранного плана'
+    );
+    expect(project(first.items, [1, 2], 3, 'набор').get(4).term_raw).toContain('из заданного набора');
+    const local = project(shifts(), [1]);
+    expect(local.get(4).convention).toBe('Для разных смен наборы могут различаться.');
+    expect(local.items.find(i => i.alias === 'F3')?.term_raw).toBe('Извлечение значения для заданной смены');
+  });
+  it.each([[1, 2], [1], [2], []].map(excluded => ({ excluded })))(
+    'uses domains independently of arguments: $excluded',
+    ({ excluded }) => {
+      const first = project(shifts(), [1]);
+      const next = project(first.items, excluded, 3, 'распределение');
+      const shared = excluded.includes(2);
+      expect(next.get(4).definition_formal.replace(/\s/g, '')).toBe(
+        shared ? '[c1∈S2,c∈S1]c∩F3[c,c1]' : '[c1∈S2,c∈F4[c1,S1]]c∩F3[c1,c,c1]'
+      );
+      expect(next.get(5).definition_formal).toBe(shared ? '[c∈S1] card(c)' : '[c1∈S2, c∈F4[c1, S1]] card(c)');
+      expect(next.items.find(i => i.alias === 'F3')!.definition_formal.includes('g∈ℬ(F4')).toBe(!shared);
+    }
+  );
+  it('retains a dependent argument domain across two projections', () => {
+    const first = project(
+      [...shifts(), row(7, 'F4', CstType.FUNCTION, '[x∈D1] {x}'), row(8, 'A2', CstType.AXIOM, '∀x∈D1 F4[x]={x}')],
+      [1]
+    );
+    expect(first.get(7).definition_formal).toBe('[c∈S1, x∈F1[c]] {x}');
+    const second = project(first.items, [2], 3, 'распределение');
+    expect(second.get(7).definition_formal).toBe('[c1∈S2, c∈S1, x∈F1[c1, c]] {x}');
+    expect(second.get(7).term_raw).toContain('Одноэлементное множество');
+    expect(second.proposal(7).inKernel).toBe(true);
+  });
+  it('only reduces a singleton parameter after verifying every call', () => {
+    const items = [
+      row(1, 'X1', CstType.BASE, '', 'вершины'),
+      row(2, 'F1', CstType.FUNCTION, '[α∈{X1}] card(α)'),
+      row(3, 'A1', CstType.AXIOM, 'F1[X1]>0')
+    ];
+    expect(project(items, [], 1, 'набор').get(2).definition_formal).toBe('[c∈S1] card(c)');
+    const blocked = project([...items, row(4, 'A2', CstType.AXIOM, 'F1[∅]=0')], [], 1, 'набор');
+    expect(blocked.proposal(2).retainedParameterCalls).toEqual(['A2']);
+    expect(blocked.get(2).convention).toContain('α=c');
+  });
+  it('traces distinct components through calls and reductions', () => {
+    const items = [
+      row(1, 'X1', CstType.BASE, '', 'станции'),
+      row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1×ℬ(X1)×ℬ(X1))', 'схема пересадок'),
+      row(3, 'D1', CstType.TERM, 'Pr2(S1)', 'Наборы станций отправления'),
+      row(4, 'D2', CstType.TERM, 'Pr3(S1)', 'Наборы станций прибытия'),
+      row(5, 'D3', CstType.TERM, 'red(D1)', 'Станции отправления'),
+      row(6, 'D4', CstType.TERM, 'red(D2)', 'Станции прибытия'),
+      row(7, 'A1', CstType.AXIOM, 'D3≠∅')
+    ];
+    const result = project(items, [1], 2, 'схема пересадок');
+    expect([3, 4, 5, 6].map(id => result.proposal(id).component?.path)).toEqual([
+      [0, 2],
+      [0, 3],
+      [0, 2, 0],
+      [0, 3, 0]
+    ]);
+    expect([3, 4, 5, 6].map(id => result.proposal(id).inKernel)).toEqual([true, false, true, false]);
+    expect(result.get(5).term_raw).toBe('Станции отправления в заданной схеме пересадок');
+    expect(
+      project(
+        items.map(i => (i.id === 3 ? { ...i, term_raw: '', term_resolved: '' } : i)),
+        [1],
+        2,
+        'схема пересадок'
+      ).proposal(3).evidence?.reason
+    ).toBe('component');
+  });
+});
+
+it.each([
+  ['en', 'shift', 'workers', 'Number of workers in the selected shift'],
+  ['fr', 'équipe', 'travailleurs', 'Nombre de travailleurs dans l’équipe choisie']
+] as const)('localizes one invocation in %s', (locale, context, workers, name) => {
+  const items = [
+    row(1, 'X1', CstType.BASE, '', workers),
+    row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', workers),
+    row(3, 'D1', CstType.TERM, 'card(S1)', workers)
+  ];
+  const first = project(items, [1], 2, context, locale);
+  expect(first.get(3).term_raw).toBe(name);
+  expect(first.items).toEqual(project(items, [1], 2, context, locale).items);
+});
+it('freezes a manual form only where the referenced value becomes a relation', () => {
+  const items = shifts();
+  items[2].alias = 'S9';
+  items[2].term_forms = [{ tags: 'gent,plur', text: 'квалифицированных работников' }];
+  items[3].definition_formal = 'S1∩S9';
+  items[4].convention = 'Выбор из @{S9|gent,plur}';
+  expect(project(items, [1, 3]).get(5).convention).toBe('Выбор из @{S2|gent,plur}');
+  const local = project(items, [1]);
+  expect(local.get(5).convention).toBe('Выбор из квалифицированных работников');
+  expect(local.proposal(5).ambiguous).toEqual(['S9']);
 });

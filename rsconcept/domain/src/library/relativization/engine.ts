@@ -10,8 +10,18 @@ type FormalConstituent = Pick<
   'id' | 'alias' | 'cst_type' | 'crucial' | 'value_is_property' | 'definition_formal' | 'typification_manual'
 >;
 
+export type AxiomRole = 'uniqueness' | 'domain' | 'sharedDomain';
 export type RelativizationRole =
-  'preserved' | 'carrier' | 'axis' | 'relation' | 'family' | 'callable' | 'condition' | 'predicate' | 'accessor';
+  | AxiomRole
+  | 'preserved'
+  | 'carrier'
+  | 'axis'
+  | 'relation'
+  | 'computed'
+  | 'callable'
+  | 'condition'
+  | 'predicate'
+  | 'accessor';
 
 export interface TransformedConstituent extends FormalConstituent {
   origin: number | null;
@@ -27,6 +37,7 @@ interface SourceEdit {
 interface RewriteContext {
   target: string;
   affected: ReadonlySet<string>;
+  computed: ReadonlySet<string>;
   slices: ReadonlySet<string>;
   references: ReadonlyMap<string, string>;
   predicates: ReadonlyMap<string, string>;
@@ -55,16 +66,26 @@ function allocateAliases(
   items: readonly FormalConstituent[],
   additions: readonly FormalConstituent[],
   localConditions: ReadonlySet<string>,
+  computed: ReadonlySet<string>,
   hasAccessor: boolean
 ) {
   const counts = new Map<string, number>();
+  // Topological order can move an accessor ahead of the functions that use it.
+  // Keep existing function names stable and fill holes with converted terms.
+  const reserved = new Set(items.filter(item => item.cst_type === CstType.FUNCTION).map(item => item.alias));
   const allocate = (kind: CstType) => {
     const prefix = getCstTypePrefix(kind);
-    const index = (counts.get(prefix) ?? 0) + 1;
+    let index = (counts.get(prefix) ?? 0) + 1;
+    while (reserved.has(prefix + index)) index++;
     counts.set(prefix, index);
     return prefix + index;
   };
-  const output = Object.fromEntries(items.map(item => [item.alias, allocate(item.cst_type)]));
+  const output = Object.fromEntries(
+    items.map(item => [
+      item.alias,
+      reserved.has(item.alias) ? item.alias : allocate(computed.has(item.alias) ? CstType.FUNCTION : item.cst_type)
+    ])
+  );
   const generated = new Map(additions.map(item => [item.alias, allocate(CstType.STRUCTURED)]));
   const predicates = new Map([...localConditions].map(alias => [alias, allocate(CstType.PREDICATE)]));
   return { output, generated, predicates, accessor: hasAccessor ? allocate(CstType.FUNCTION) : null };
@@ -169,6 +190,8 @@ function rewrite(expression: string, ast: AstNode | null, state: RewriteContext)
       text = state.context;
     } else if (predicate) {
       text = predicate + '[' + state.context + ']';
+    } else if (state.computed.has(alias)) {
+      text = name + '[' + state.context + ']';
     } else if (state.slices.has(alias)) {
       state.usesAccessor = true;
       text = state.accessor + '[' + state.context + ', ' + name + ']';
@@ -205,20 +228,26 @@ export function transformRelativization(
   const queue = [...reachable];
   for (const alias of queue) {
     for (const next of children.get(alias)!) {
-      if (!reachable.has(next)) {
+      if (
+        !ignored.has(next) &&
+        !reachable.has(next) &&
+        extractGlobals(byAlias.get(next)!.definition_formal).has(alias)
+      ) {
         reachable.add(next);
         queue.push(next);
       }
     }
   }
   const affected = new Set<string>();
+  const computed = new Set<string>();
   const slices = new Set<string>();
   const used = new Set<string>();
   for (const alias of reachable) {
     if (alias === target || ignored.has(alias) || !typed.has(alias)) continue;
     affected.add(alias);
     const { cst_type } = byAlias.get(alias)!;
-    if (CORE.has(cst_type) || cst_type === CstType.TERM) slices.add(alias);
+    if (CORE.has(cst_type)) slices.add(alias);
+    if (cst_type === CstType.TERM) computed.add(alias);
     for (const local of locals.get(alias)!) used.add(local);
   }
   // Give referenced axioms and statements a predicate for the current context.
@@ -231,12 +260,13 @@ export function transformRelativization(
     }
   }
   const context = freeName('c', used);
-  const value = freeName('v', used);
+
   const graph = 'g';
   const { output, generated, predicates, accessor } = allocateAliases(
     items,
     additions,
     localConditions,
+    computed,
     slices.size > 0
   );
   const references = new Map([...Object.entries(output), ...generated]);
@@ -259,6 +289,7 @@ export function transformRelativization(
     target,
     affected,
     slices,
+    computed,
     references,
     predicates,
     accessor,
@@ -315,8 +346,7 @@ export function transformRelativization(
         }
         formal = '∀' + context + '∈' + axis + ' ' + body;
       } else {
-        formal =
-          'I{(' + context + ', ' + value + ') | ' + context + ':∈' + axis + '; ' + value + ':=' + rewritten + '}';
+        formal = '[' + context + '∈' + axis + '] ' + rewritten;
       }
     }
     let role: RelativizationRole = 'preserved';
@@ -324,13 +354,14 @@ export function transformRelativization(
     else if (alias === target) role = 'axis';
     else if (affected.has(alias)) {
       if (kind === CstType.STRUCTURED) role = 'relation';
-      else if (kind === CstType.TERM) role = 'family';
+      else if (kind === CstType.TERM) role = 'computed';
       else if (isFunctional(kind)) role = 'callable';
       else if (isLogical(kind)) role = 'condition';
     }
     result.push({
       ...item,
       alias: output[alias],
+      cst_type: computed.has(alias) ? CstType.FUNCTION : kind,
       definition_formal: formal,
       typification_manual: applyAliasMapping(item.typification_manual, output),
       origin: item.id,
@@ -355,6 +386,45 @@ export function transformRelativization(
     ...result.slice(lastKernelIndex + 1),
     ...conditionPredicates
   ];
+  let count = items.filter(item => item.cst_type === CstType.AXIOM).length;
+  function axiom(origin: number, role: AxiomRole, predicate: string) {
+    ordered.push({
+      id: newId(),
+      alias: 'A' + ++count,
+      cst_type: CstType.AXIOM,
+      origin,
+      role,
+      crucial: false,
+      value_is_property: false,
+      typification_manual: '',
+      definition_formal: '∀' + context + '∈' + axis + ' ' + predicate
+    });
+  }
+  for (const row of [...result, ...added]) {
+    if (row.role === 'relation') axiom(row.origin!, 'uniqueness', 'card(Fi1[{' + context + '}](' + row.alias + '))=1');
+  }
+  // Value propagation stops at an exclusion, domain obligations do not.
+  for (const { alias, id, cst_type, definition_formal: expression } of items) {
+    if (cst_type !== CstType.STRUCTURED || !typed.has(alias)) continue;
+    const globals = [...extractGlobals(expression)];
+    const lost = globals.some(
+      name => changedDomains.has(name) || (alias === target && !isBaseSet(byAlias.get(name)!.cst_type))
+    );
+    if (!lost) continue;
+    const ast = asts.get(alias)!;
+    const subset = ast.typeID === TokenID.BOOLEAN;
+    const node = subset ? ast.children[0] : ast;
+    const rewritten = rewrite(expression, node, state);
+    const domain = rewritten.slice(node.from, rewritten.length - (expression.length - node.to));
+    const value =
+      alias === target
+        ? context
+        : ignored.has(alias)
+          ? output[alias]
+          : accessor + '[' + context + ', ' + output[alias] + ']';
+    if (affected.has(alias)) state.usesAccessor = true;
+    axiom(id, ignored.has(alias) ? 'sharedDomain' : 'domain', value + (subset ? '⊆' : '∈') + domain);
+  }
   if (state.usesAccessor && accessor) {
     ordered.push({
       id: newId(),
