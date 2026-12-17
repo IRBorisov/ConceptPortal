@@ -11,6 +11,7 @@ from .models.PropagationFacade import PropagationFacade
 from .models.Relativization import Relativization, RelativizationRow
 from .propagation_state import mark_schema
 from .relativization import correspondence, correspondence_key, store_correspondence
+from .relativization_review import review_state, sign_proposals
 
 Match = tuple[dict, RelativizationRow | None, dict, Constituenta | None]
 MUTABLE_FIELDS = (
@@ -37,6 +38,7 @@ def refresh_projection(
     params = requested | {'excluded': [pk for pk in requested['excluded'] if pk in excluded]}
     if projection is None:
         projection = calculate_projection(relativization.source_id, params)
+        sign_proposals(projection, params)
     require_valid_projection(projection)
     result = LibraryItem.objects.get(pk=operation.result_id)
     attributes, changed = _apply_projection(result, projection, relativization)
@@ -47,6 +49,8 @@ def refresh_projection(
         'excluded': [{'alias': item.alias, 'term': item.term_resolved}
                      for item in source.filter(pk__in=params['excluded']).order_by('order')],
     }
+    if relativization.unmatched or any(row.get('pending') for row in projection['proposals']):
+        passport['needs_review'] = True
     if (params, attributes, passport) != (
         relativization.parameters, relativization.attribution, relativization.passport,
     ):
@@ -101,6 +105,29 @@ def match_projection(
     return matches
 
 
+def _merge_review(
+    match: Match, mapped: dict, renamed: dict[str, str],
+) -> None:
+    ''' During propagation, separate the new suggestion from the manual fields. '''
+    proposal, old, item, current = match
+    if 'review' not in proposal:
+        previous_review = old.review if old else {}
+        same = previous_review.get('signature') == proposal['signature']
+        proposal['review'] = review_state(proposal, item, same and previous_review.get('visited', False))
+        proposal['overrides'] = list(old.text_overrides) if old else []
+        proposal['pending'] = not proposal['review']['visited'] and (
+            proposal['inKernel'] or bool(proposal['overrides']))
+        if old and current:
+            for name in old.text_overrides:
+                mapped[name] = getattr(current, name)
+            if 'convention' in old.text_overrides:
+                mapped['convention'] = replace_entities(mapped['convention'], renamed)
+    if current and 'term_forms' in (old.text_overrides if old else []) and mapped['term_raw'] == current.term_raw:
+        mapped['term_forms'] = current.term_forms
+        if 'term_forms' not in proposal['overrides']:
+            proposal['overrides'].append('term_forms')
+
+
 def _apply_projection(
     result: LibraryItem, projection: dict, relativization: Relativization,
 ) -> tuple[list[list[int]], bool]:
@@ -117,6 +144,15 @@ def _apply_projection(
         current.alias: aliases[item['alias']] for _, _, item, current in rows
         if current and current.alias != aliases[item['alias']]
     }
+    # A removed row cannot safely transfer an override to a new owner of its alias.
+    unmatched = [] if 'revision' in projection else [
+        *relativization.unmatched,
+        *({name: getattr(known[row.result_id], name) for name in TEXT_FIELDS}
+          for row in previous if row.result_id in removed and row.text_overrides),
+    ]
+    if unmatched != relativization.unmatched:
+        relativization.unmatched = unmatched
+        relativization.save(update_fields=['unmatched'])
     if removed:
         propagation.before_delete_cst(result.pk, removed)
         schema.delete_cst(removed)
@@ -124,13 +160,10 @@ def _apply_projection(
         schema.apply_mapping(renamed, change_aliases=True)
 
     updates = []
-    for proposal, old, item, current in rows:
+    for match in rows:
+        proposal, _, item, current = match
         mapped = _mapped_row(item, aliases)
-        if old and current:
-            for name in old.text_overrides:
-                mapped[name] = getattr(current, name)
-            if 'convention' in old.text_overrides:
-                mapped['convention'] = replace_entities(mapped['convention'], renamed)
+        _merge_review(match, mapped, renamed)
         updates.append((proposal['id'], current, mapped))
 
     changed_shape = bool(removed or renamed)
@@ -140,11 +173,15 @@ def _apply_projection(
     for proposal, old, _, current in rows:
         if old is None or current is None:
             new_rows.append(correspondence(proposal, current_ids[proposal['id']], relativization.pk))
-        elif old.role != proposal['role']:
+        elif (old.role, old.review, old.text_overrides) != (
+            proposal['role'], proposal['review'], proposal['overrides'],
+        ):
+            old.review = proposal['review']
+            old.text_overrides = proposal['overrides']
             old.role = proposal['role']
             changed_rows.append(old)
     store_correspondence(relativization.operation_id, new_rows)
-    RelativizationRow.objects.bulk_update(changed_rows, ['role'])
+    RelativizationRow.objects.bulk_update(changed_rows, ['role', 'review', 'text_overrides'])
     attributes = [
         [current_ids[row['container']], current_ids[row['attribute']]] for row in projection['attribution']
     ]

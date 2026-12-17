@@ -9,6 +9,7 @@ class Relativization(Model):
     parameters = JSONField(default=dict)
     passport = JSONField(default=dict)
     attribution = JSONField(default=list)
+    unmatched = JSONField(default=list)
 
 
 class RelativizationRow(Model):
@@ -19,3 +20,4 @@ class RelativizationRow(Model):
     result = OneToOneField('rsform.Constituenta', on_delete=CASCADE, related_name='projection_row')
     role = CharField(max_length=14)
     text_overrides = JSONField(default=list)
+    review = JSONField(default=dict)

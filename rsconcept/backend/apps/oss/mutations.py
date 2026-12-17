@@ -18,7 +18,7 @@ from rest_framework.request import Request
 from apps.library.models import AccessPolicy, Editor, LibraryItem
 from apps.rsform.models import Constituenta
 from apps.rsform.relativization import (
-    calculate_projection, parameters_from, require_valid_projection,
+    calculate_projection, parameters_from,
 )
 from apps.rsform.serializers.io_files import create_rsform_from_data
 from apps.users.models import User
@@ -31,6 +31,7 @@ from .propagation_batch import propagation_batch
 from .propagation_state import mark_schema
 from .relativization import correspondence, store_correspondence
 from .relativization_refresh import refresh_projection
+from .relativization_review import confirm, prepare_review
 
 
 def update_layout(item: LibraryItem, layout: list[dict], request: Request | None = None) -> None:
@@ -272,6 +273,17 @@ def _lock_relativization(
     return source, source_schema, relativization
 
 
+@transaction.atomic
+def preview_relativization(item: LibraryItem, data: dict, request: Request) -> dict:
+    ''' Use the same locked source and result as confirmation. '''
+    _lock_expected_update(item, request)
+    _, source, existing = _lock_relativization(item, data, request)
+    params = parameters_from(data)
+    draft = calculate_projection(source.pk, params)
+    prepare_review(draft, source, params, existing)
+    return draft
+
+
 @propagation_batch
 def create_relativization_operation(item: LibraryItem, validated: dict, request: Request) -> m.Operation:
     ''' Calculate and persist the projection, text provenance, and graph position atomically. '''
@@ -281,7 +293,8 @@ def create_relativization_operation(item: LibraryItem, validated: dict, request:
         existing = relativization.operation if relativization is not None else None
         parameters = parameters_from(validated)
         draft = calculate_projection(source_schema.pk, parameters)
-        require_valid_projection(draft)
+        prepare_review(draft, source_schema, parameters, relativization)
+        confirm(draft, validated)
 
         data = validated['item_data']
         if not data.get('title'):

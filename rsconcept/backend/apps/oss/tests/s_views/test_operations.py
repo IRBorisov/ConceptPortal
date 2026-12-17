@@ -1,6 +1,7 @@
 ''' Testing API: Operation Schema - operations manipulation. '''
 from apps.library.models import AccessPolicy, Editor, LibraryItem
 from apps.oss.models import Argument, Operation, OperationSchema, OperationType, Replica
+from apps.oss.tests.review import reviewed
 from apps.rsform.models import Attribution, Constituenta, RSForm
 from shared import messages as msg
 from shared.EndpointTester import EndpointTester, decl_endpoint
@@ -301,6 +302,7 @@ class TestOssOperations(EndpointTester):
             'layout': self.layout_data,
             'position': {'x': 1, 'y': 2, 'width': 150, 'height': 40},
         }
+        data.update(revision='0' * 64, reviewed=[], edits=[])
         self.executeBadData(data | {'excluded': [self.ks1X1.pk]}, item=self.owned_id)
         self.assertFalse(LibraryItem.objects.filter(alias=short_name).exists())
 
@@ -314,6 +316,7 @@ class TestOssOperations(EndpointTester):
         self.ks1.model.refresh_from_db()
         data['source_time_update'] = self.ks1.model.time_update.isoformat()
         self.executeConflict(data | {'source_time_update': '2000-01-01T00:00:00Z'}, item=self.owned_id)
+        data.update(reviewed(self.client, url, parameters))
         response = self.executeCreated(data, item=self.owned_id)
         new_operation = Operation.objects.get(pk=response.data['new_operation'])
         self.assertEqual(new_operation.operation_type, OperationType.RELATIVIZATION)
@@ -348,8 +351,8 @@ class TestOssOperations(EndpointTester):
         }, format='json')
         self.assertEqual(term.status_code, 201, term.data)
         new_operation.refresh_from_db()
-        self.assertTrue(Constituenta.objects.filter(schema_id=new_operation.result_id, cst_type='term').exists())
-        self.assertTrue(Constituenta.objects.filter(schema_id=next_operation.result_id, cst_type='term').exists())
+        self.assertTrue(Constituenta.objects.filter(schema_id=new_operation.result_id, cst_type='function').exists())
+        self.assertTrue(Constituenta.objects.filter(schema_id=next_operation.result_id, cst_type='function').exists())
         axis_result.refresh_from_db()
         self.assertEqual(axis_result.convention, convention)
 
@@ -360,7 +363,7 @@ class TestOssOperations(EndpointTester):
             'context_name': 'contexte',
             'locale': 'fr',
         }
-        refreshed = self.executeCreated(data | next_parameters, item=self.owned_id)
+        refreshed = self.executeCreated(data | next_parameters | reviewed(self.client, url, next_parameters), item=self.owned_id)
         self.assertEqual(refreshed.data['new_operation'], new_operation.pk)
         new_operation.refresh_from_db()
         axis_result.refresh_from_db()
