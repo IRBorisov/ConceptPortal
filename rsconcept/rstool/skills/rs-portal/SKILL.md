@@ -9,7 +9,9 @@ description: Прочитать, создать или обновить КС, м
 
 Проверь каталог MCP и `portal_connection_status`. Для входа используй OAuth клиента по адресу рабочего пространства `https://mcp.acconcept.ru/mcp/<workspace>`. При `401` или `reauthorize_mcp` повтори авторизацию. Если хост возвращает `connectionPage`, передай ссылку пользователю. Не извлекай ключи и не запрашивай cookie.
 
-Для закрытого объекта проверь `portal_preflight` с нужной операцией, `audience: protected`, типом и ID. Для записи проверь права на объект и область `portal.write`. Если инструмента нет, проверь возможность отдельно авторизованного [REST-доступа](../../docs/PORTAL-READ.md).
+По умолчанию клиент запрашивает только чтение. Для записи проверь, что [политика регистрации](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/PORTAL.md#enable-write-access-for-an-existing-profile) разрешает `read` и `write`. При авторизации явно запроси `scope=portal.read portal.write`. Для расширения прав нужна новая авторизация.
+
+Для закрытого объекта проверь `portal_preflight` с нужной операцией, `audience: protected`, типом и ID. Для записи проверь выданную область `portal.write` и права на объект. Если инструмента нет, проверь возможность отдельно авторизованного [REST-доступа](../../docs/PORTAL-READ.md).
 
 ## Чтение
 
