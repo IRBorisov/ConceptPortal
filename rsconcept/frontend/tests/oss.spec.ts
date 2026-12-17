@@ -109,7 +109,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await title.fill('Моё название');
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('РО-р');
   await expect(title).toHaveValue('Моё название');
-  await dialog.getByRole('textbox', { name: 'Имя семейства' }).fill('группа');
+  await dialog.getByRole('textbox', { name: 'Имя одного контекста' }).fill('группа');
   await dialog.getByText('Отмена', { exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(add).toBeFocused();
@@ -155,7 +155,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await page.getByRole('button', { name: /^KS_402.*Родственные отношения/ }).click();
   const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
   await expect(target).toHaveText('Фокус релятивизации');
-  const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+  const context = dialog.getByRole('textbox', { name: 'Имя одного контекста' });
   await expect(context).toHaveValue('');
   await dialog.getByRole('textbox', { name: 'Название' }).fill(result.title);
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('РО-р');
@@ -177,6 +177,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
         items: [],
         proposals: [],
         prior: [],
+        unmatched: [],
         revision: 'revision',
         attribution: []
       }

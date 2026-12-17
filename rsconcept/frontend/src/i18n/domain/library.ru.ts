@@ -480,6 +480,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.operation.or.block.select': 'Выберите операцию или блок',
 
   'tx.oss.relativization.review.unmatched': 'Я проверил тексты без соответствия. Они не будут перенесены.',
+  'tx.oss.relativization.review.context.name': 'Имя одного контекста',
   'tx.oss.relativization.review.start': 'Проверить тексты',
   'tx.oss.relativization.review.submit': 'Подтвердить тексты и создать КС',
   'tx.oss.relativization.review.update': 'Подтвердить тексты и обновить КС',

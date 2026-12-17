@@ -474,6 +474,7 @@ export const txLibraryEn: Record<string, string> = {
   'tx.operation.or.block.select': 'Select an operation or block',
 
   'tx.oss.relativization.review.unmatched': 'I reviewed the unmatched texts. They will be left out.',
+  'tx.oss.relativization.review.context.name': 'Name for a single context',
   'tx.oss.relativization.review.start': 'Review texts',
   'tx.oss.relativization.review.submit': 'Confirm texts and create CS',
   'tx.oss.relativization.review.update': 'Confirm texts and update CS',

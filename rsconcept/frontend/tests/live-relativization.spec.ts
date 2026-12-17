@@ -99,7 +99,7 @@ test('relativization retries a stale creation and allows editing result texts', 
   const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
   await dialog.getByRole('combobox', { name: 'Фокус релятивизации' }).click();
   await page.getByRole('button', { name: /^X1.*вершины/ }).click();
-  await dialog.getByRole('textbox', { name: 'Имя семейства' }).fill('набор вершин');
+  await dialog.getByRole('textbox', { name: 'Имя одного контекста' }).fill('набор вершин');
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('REL' + suffix);
   const preview = dialog.getByRole('button', { name: 'Проверить тексты' });
   await preview.click();

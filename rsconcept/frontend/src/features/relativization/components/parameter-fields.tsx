@@ -21,6 +21,7 @@ interface ParameterFieldsProps {
   target: Constituenta | null;
   onTargetChange: (target: Constituenta | null) => void;
   contextName: string;
+  contextLabel?: string;
   maxContextLength?: number;
   onContextNameChange: (name: string) => void;
   exclusions: Constituenta[];
@@ -33,6 +34,7 @@ export function RelativizationParameterFields({
   target,
   onTargetChange,
   contextName,
+  contextLabel: customLabel,
   maxContextLength = limits.len_title,
   onContextNameChange,
   exclusions,
@@ -46,7 +48,7 @@ export function RelativizationParameterFields({
   }, []);
   const count = exclusions.filter(item => excludedIDs.includes(item.id)).length;
   const targetLabel = tx('tx.oss.relativization.target.focus');
-  const contextLabel = tx('tx.oss.relativization.context.name');
+  const contextLabel = customLabel ?? tx('tx.oss.relativization.context.name');
   if (!targets.length) {
     return <NoData className='text-sm text-foreground/75'>{tx('tx.oss.relativization.target.empty')}</NoData>;
   }

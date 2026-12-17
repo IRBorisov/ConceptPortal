@@ -431,3 +431,44 @@ it('freezes a manual form only where the referenced value becomes a relation', (
   expect(local.get(5).convention).toBe('Выбор из квалифицированных работников');
   expect(local.proposal(5).ambiguous).toEqual(['S9']);
 });
+
+it('restores a shared domain through a computed term without weakening common axioms on an empty axis', () => {
+  const input = [
+    row(1, 'X1', CstType.BASE, '', 'workers'),
+    row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'shift'),
+    row(3, 'D1', CstType.TERM, 'S1∩X1', 'participants', { typification_manual: 'ℬ(X1)' }),
+    row(4, 'S2', CstType.STRUCTURED, 'ℬ(D1)', 'team'),
+    row(5, 'A1', CstType.AXIOM, 'S2≠∅', 'non-empty team'),
+    row(6, 'D2', CstType.TERM, 'card(S2)', 'size')
+  ];
+  const result = project(input, [1, 4], 2, 'shift', 'en');
+  const constraint = result.proposals.find(p => p.role === 'sharedDomain')!;
+  expect(result.get(constraint.id).definition_formal).toBe('∀c∈S1 S2⊆F1[c]');
+  expect(result.get(5).definition_formal).toBe('S2≠∅');
+  expect(result.get(6).definition_formal).toBe('card(S2)');
+  expect(result.get(3).typification_manual).toBe('');
+  expect(input[2].typification_manual).toBe('ℬ(X1)');
+  const model = [
+    { id: 1, type: 'basic', value: { 1: 'A' } },
+    { id: 2, type: 'shape:ℬℬ(*)', value: [] },
+    { id: 4, type: 'shape:ℬ(*)', value: [] }
+  ];
+  expect(evaluateCondition(result.items, model, 5)).toBe(0);
+  expect(evaluateCondition(result.items, model, constraint.id)).toBe(1);
+});
+it('checks local shift and shared qualification restrictions independently', () => {
+  const result = project(shifts(), [3]);
+  const relation = result.proposals.find(p => p.role === 'relation')!;
+  const local = result.proposals.find(p => p.role === 'domain')!;
+  const common = result.proposals.find(p => p.role === 'sharedDomain')!;
+  for (const worker of [1, 2]) {
+    const bindings = [
+      { id: 1, type: 'basic', value: { 1: 'A', 2: 'B' } },
+      { id: 2, type: 'shape:ℬℬ(*)', value: [[1]] },
+      { id: 3, type: 'shape:ℬ(*)', value: [2] },
+      { id: relation.id, type: 'shape:ℬ(ℬ(*)×ℬ(*))', value: [tuple([[1], [worker]])] }
+    ];
+    expect(evaluateCondition(result.items, bindings, local.id)).toBe(Number(worker === 1));
+    expect(evaluateCondition(result.items, bindings, common.id)).toBe(Number(worker === 2));
+  }
+});

@@ -14,7 +14,7 @@ export const createRelativizationContentEn: Record<string, TourStepContent> = {
     title: 'Relativization target and exclusions',
     body: (
       <p>
-        Choose a base set or generic structure and enter a family name. Under “Excluded constituents”, mark the
+        Choose a base set or generic structure and enter a name for a single context. Under “Excluded constituents”, mark the
         undefined concepts shared across contexts.
       </p>
     )

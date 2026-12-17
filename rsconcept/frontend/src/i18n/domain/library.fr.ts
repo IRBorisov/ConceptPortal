@@ -478,6 +478,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.operation.or.block.select': 'Choisir une opération ou un bloc',
 
   'tx.oss.relativization.review.unmatched': 'J’ai vérifié les textes sans correspondance. Ils seront omis.',
+  'tx.oss.relativization.review.context.name': 'Nom d’un contexte',
   'tx.oss.relativization.review.start': 'Vérifier les textes',
   'tx.oss.relativization.review.submit': 'Confirmer les textes et créer le SC',
   'tx.oss.relativization.review.update': 'Confirmer les textes et mettre à jour le SC',

@@ -120,6 +120,7 @@ export function prepareRelativization(items: readonly FormalConstituent[]) {
   if (byAlias.size !== items.length) throw new Error('Duplicate source aliases');
   const analyzer = new RSLangAnalyzer();
   const children = new Map<string, string[]>(items.map(item => [item.alias, []]));
+  const valueInputs = new Map<string, Set<string>>();
   const indegree = new Map<string, number>();
   const asts = new Map<string, AstNode | null>();
   const locals = new Map<string, Set<string>>();
@@ -135,7 +136,9 @@ export function prepareRelativization(items: readonly FormalConstituent[]) {
     });
     locals.set(alias, names);
     let count = 0;
-    const dependencies = new Set([...extractGlobals(expression), ...extractGlobals(item.typification_manual)]);
+    const inputs = extractGlobals(expression);
+    valueInputs.set(alias, inputs);
+    const dependencies = new Set([...inputs, ...extractGlobals(item.typification_manual)]);
     for (const dependency of dependencies) {
       const dependents = children.get(dependency);
       if (!dependents) continue;
@@ -156,7 +159,7 @@ export function prepareRelativization(items: readonly FormalConstituent[]) {
       if (count === 0) queue.push(next);
     }
   }
-  return { items, byAlias, asts, locals, children, typed, analyzer };
+  return { items, byAlias, asts, locals, children, valueInputs, typed, analyzer };
 }
 
 function rewrite(expression: string, ast: AstNode | null, state: RewriteContext): string {
@@ -206,7 +209,7 @@ export function transformRelativization(
   target: string,
   ignoredAliases: readonly string[]
 ) {
-  const { items, byAlias, asts, locals, children, typed, analyzer } = prepared;
+  const { items, byAlias, asts, locals, children, valueInputs, typed, analyzer } = prepared;
   const ignored = new Set(ignoredAliases);
   const targetItem = byAlias.get(target);
   const contextTypification = analyzer.getType(target);
@@ -228,11 +231,7 @@ export function transformRelativization(
   const queue = [...reachable];
   for (const alias of queue) {
     for (const next of children.get(alias)!) {
-      if (
-        !ignored.has(next) &&
-        !reachable.has(next) &&
-        extractGlobals(byAlias.get(next)!.definition_formal).has(alias)
-      ) {
+      if (!ignored.has(next) && !reachable.has(next) && valueInputs.get(next)!.has(alias)) {
         reachable.add(next);
         queue.push(next);
       }

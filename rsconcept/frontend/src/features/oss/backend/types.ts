@@ -244,7 +244,7 @@ export const schemaRelativizationDraft = z.strictObject({
   items: z.array(schemaConstituentaBasics),
   attribution: z.array(schemaAttribution),
   revision: z.string(),
-  unmatched: z.array(schemaRelativizationText).default([]),
+  unmatched: z.array(schemaRelativizationText),
   prior: z.array(
     z.strictObject({
       id: z.number(),

@@ -348,6 +348,7 @@ export function DlgCreateRelativization() {
                   target={target}
                   onTargetChange={changeTarget}
                   contextName={contextName}
+                  contextLabel={tx('tx.oss.relativization.review.context.name')}
                   maxContextLength={limits.len_alias}
                   onContextNameChange={setContextName}
                   exclusions={exclusionOptions}

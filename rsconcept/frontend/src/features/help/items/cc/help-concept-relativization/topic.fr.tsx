@@ -14,7 +14,7 @@ export function HelpConceptRelativizationFr() {
         aux concepts et aux énoncés dépendants.
       </p>
       <p>
-        Dans le SSO, nommez un contexte, par exemple une équipe. Un contexte est un sous-ensemble pour un ensemble de
+        Dans le SOS, nommez un contexte, par exemple une équipe. Un contexte est un sous-ensemble pour un ensemble de
         base et une valeur entière pour une structure générique.
       </p>
       <p>
@@ -45,7 +45,7 @@ export function HelpConceptRelativizationFr() {
         <li>
           Dans « {tx('tx.oss.relativization.target.focus')} », vous pouvez choisir un{' '}
           <LinkTopic text='ensemble de base ou une structure générique' topic={HelpTopic.CC_CONSTITUENTA} />. Renseignez
-          le champ obligatoire « {tx('tx.oss.relativization.context.name')} ».
+          le champ obligatoire « {tx('tx.oss.relativization.review.context.name')} ».
         </li>
         <li>
           Dans « {tx('tx.oss.relativization.excluded')} », sélectionnez les concepts communs à tous les contextes.

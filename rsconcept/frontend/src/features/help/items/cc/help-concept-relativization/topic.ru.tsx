@@ -43,7 +43,7 @@ export function HelpConceptRelativizationRu() {
         <li>
           В поле «{tx('tx.oss.relativization.target.focus')}» можно выбрать{' '}
           <LinkTopic text='базисное множество или родовую структуру' topic={HelpTopic.CC_CONSTITUENTA} />. Заполните
-          обязательное поле «{tx('tx.oss.relativization.context.name')}».
+          обязательное поле «{tx('tx.oss.relativization.review.context.name')}».
         </li>
         <li>В разделе «{tx('tx.oss.relativization.excluded')}» отметьте понятия, общие для всех контекстов.</li>
         <li>

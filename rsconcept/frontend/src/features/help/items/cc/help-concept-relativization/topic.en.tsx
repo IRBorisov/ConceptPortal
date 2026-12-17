@@ -42,7 +42,7 @@ export function HelpConceptRelativizationEn() {
         <li>
           In “{tx('tx.oss.relativization.target.focus')}”, you can choose a{' '}
           <LinkTopic text='base set or generic structure' topic={HelpTopic.CC_CONSTITUENTA} />. Fill in the required “
-          {tx('tx.oss.relativization.context.name')}” field.
+          {tx('tx.oss.relativization.review.context.name')}” field.
         </li>
         <li>Under “{tx('tx.oss.relativization.excluded')}”, select concepts shared by all contexts.</li>
         <li>
