@@ -8,19 +8,22 @@ import {
 } from '../../cctext/language-api';
 import { type AstNode, getNodeIndices } from '../../parsing';
 import { RSLangAnalyzer, TokenID, TypeID } from '../../rslang';
-import { parseRSLangExpression } from '../../rslang/api';
+import { applyAliasMapping, parseRSLangExpression } from '../../rslang/api';
 import { labelType } from '../../rslang/labels';
 import { type Attribution, type Constituenta, CstType, type RSForm } from '../rsform';
 import { analyzeSchemaConstituents, buildFormalDependencyGraph, restoreConstituentOrder } from '../rsform-api';
 import { StructurePlanner } from '../structure-planner';
 
+import { proposeAxiom } from './axiom-text';
 import {
   prepareRelativization,
   type RelativizationRole,
   type TransformedConstituent,
   transformRelativization
 } from './engine';
+import { describeFunction, type Evidence } from './function-text';
 import { type ProposalFields, proposeText, type TextLocale } from './proposal-text';
+import { reduceSingletonParameters } from './singleton-parameter';
 
 export type { ProposalFields, RelativizationRole, TextLocale };
 
@@ -53,7 +56,7 @@ export interface ProjectionOptions {
   contextName: string;
 }
 
-interface ComponentOrigin {
+export interface ComponentOrigin {
   source: string;
   path: readonly number[];
   scope: 'context' | 'value';
@@ -75,6 +78,9 @@ export interface RelativizationProposal {
   inKernel: boolean;
   changed: boolean;
   formalInvalid: boolean;
+  retainedParameterCalls?: string[];
+  evidence?: Evidence;
+  basis?: string;
 }
 
 export type RelativizationProjection = ProjectionSource & {
@@ -197,13 +203,20 @@ function traceComponent(
   if (!node) return null;
   const suffix = reversed.reverse();
   if (sourceID === targetID && node.typeID === TokenID.ID_LOCAL && spelling(node) === context) return suffix;
-  if (node.typeID !== TokenID.NT_FUNC_CALL || node.children.length !== 3) return null;
+  if (node.typeID !== TokenID.NT_FUNC_CALL) return null;
+  const called = rows.get(spelling(node.children[0]));
+  if (called?.role === 'computed' && spelling(node.children[1]) === context && !visited.has(called.alias)) {
+    visited.add(called.alias);
+    const prefix = traceComponent(called.definition_formal, sourceID, targetID, rows, accessor, context, visited);
+    return prefix ? [...prefix, ...suffix] : null;
+  }
+  if (node.children.length !== 3) return null;
   const [fn, arg, value] = node.children;
   if (spelling(fn) !== accessor || spelling(arg) !== context) return null;
   const alias = spelling(value);
   const row = rows.get(alias);
   if (!row || visited.has(alias)) return null;
-  if (row.origin === sourceID && (row.role === 'relation' || row.role === 'family')) return suffix;
+  if (row.origin === sourceID && row.role === 'relation') return suffix;
   visited.add(alias);
   const prefix = traceComponent(row.definition_formal, sourceID, targetID, rows, accessor, context, visited);
   return prefix ? [...prefix, ...suffix] : null;
@@ -260,17 +273,68 @@ export function projectRelativization(
     term_forms: [],
     definition_resolved: ''
   }));
+  const retained = reduceSingletonParameters(
+    transformed.items,
+    transformed.context,
+    () =>
+      new Set(
+        analyze(items)
+          .items.filter(item => !item.analysis.success)
+          .map(item => item.alias)
+      )
+  );
+  transformed.items.forEach((row, index) => {
+    items[index].definition_formal = row.definition_formal;
+  });
   const after = analyze(items);
   const roots = after.items.filter(item => core.has(item.cst_type) || item.cst_type === CstType.AXIOM);
   const kernel = new Set([...roots.map(item => item.id), ...after.graph.expandAllInputs(roots.map(item => item.id))]);
   const byAlias = new Map(transformed.items.map(row => [row.alias, row]));
   const accessor = transformed.items.find(row => row.role === 'accessor');
   const orderedItems = restoreConstituentOrder(items, after.graph);
+  const localOrigins = new Set(
+    transformed.items.filter(row => ['axis', 'relation', 'computed'].includes(row.role)).map(row => row.origin)
+  );
+  // Approval follows source identities and local/shared scope across renumbering.
+  const identities = Object.fromEntries(
+    before.items.map(item => [item.alias, (localOrigins.has(item.id) ? 'local' : 'shared') + item.id])
+  );
   const proposals = orderedItems.map<RelativizationProposal>(pending => {
     const row = byAlias.get(pending.alias)!;
     const original = row.origin === null ? undefined : before.cstByID.get(row.origin);
     const old = fields(original);
     const computed = after.cstByID.get(pending.id)!;
+    const ambiguous = new Set<string>();
+    if (row.role === 'uniqueness' || row.role === 'domain' || row.role === 'sharedDomain') {
+      const { text, unnamed } = proposeAxiom(
+        row.role,
+        original!,
+        target,
+        options,
+        before.cstByAlias,
+        localOrigins,
+        value => transferText(value, undefined, stableAliases, terms, ambiguous)
+      );
+      Object.assign(pending, text);
+      const domain = applyAliasMapping(original!.definition_formal, identities).replace(/\s/g, '');
+      return {
+        basis: JSON.stringify([target.id, row.role, row.origin, domain]),
+        id: pending.id,
+        origin: row.origin,
+        role: row.role,
+        sourceAlias: original!.alias,
+        before: fields(),
+        beforeType: '',
+        afterType: typeText(computed.effectiveType),
+        component: null,
+        coordinates: [],
+        ambiguous: [...ambiguous],
+        missing: unnamed ? ['term_raw'] : [],
+        inKernel: kernel.has(pending.id),
+        changed: true,
+        formalInvalid: !computed.analysis.success
+      };
+    }
     const component = inspectComponent(
       original,
       computed,
@@ -280,7 +344,7 @@ export function projectRelativization(
       transformed.context,
       target.id
     );
-    const ambiguous = new Set<string>();
+
     const renamed = (text: string, resolved?: string) => transferText(text, resolved, stableAliases, terms, ambiguous);
     const originalText = {
       term_raw: renamed(old.term_raw, original?.term_resolved),
@@ -299,10 +363,20 @@ export function projectRelativization(
       options.locale
     );
 
+    const evidence = describeFunction(
+      row,
+      proposed,
+      originalText,
+      component,
+      options,
+      before.cstByAlias,
+      byAlias,
+      retained.get(row.alias)
+    );
     Object.assign(pending, proposed);
     if (
       original &&
-      !changedMeaning &&
+      (!changedMeaning || (row.role === 'computed' && proposed.term_raw === originalText.term_raw)) &&
       (originalText.term_raw === applyEntityReferenceMapping(old.term_raw, stableAliases) ||
         originalText.term_raw === original.term_resolved)
     ) {
@@ -313,11 +387,10 @@ export function projectRelativization(
     const beforeType = typeText(original?.effectiveType);
     const afterType = typeText(computed.effectiveType);
     const missing: (keyof ProposalFields)[] = [];
-    if (changedMeaning && original && !old.term_raw.trim()) missing.push('term_raw');
-    if (changedMeaning && original && core.has(original.cst_type) && !old.convention.trim()) missing.push('convention');
+    if (changedMeaning && !proposed.term_raw.trim()) missing.push('term_raw');
 
     const coordinates: RelativizationProposal['coordinates'] = [];
-    if ((row.role === 'relation' || row.role === 'family') && computed.effectiveType) {
+    if (row.role === 'relation' && computed.effectiveType) {
       for (const node of new StructurePlanner(after as RSForm, computed).build()) {
         if (node.path.length === 2 && node.path[0] === 0) {
           const context = node.path[1] === 1;
@@ -330,6 +403,7 @@ export function projectRelativization(
       }
     }
     const changed =
+      ambiguous.size > 0 ||
       changedMeaning ||
       beforeType !== afterType ||
       Object.entries(old).some(([field, value]) => proposed[field as keyof ProposalFields] !== value) ||
@@ -354,9 +428,31 @@ export function projectRelativization(
       missing,
       inKernel: kernel.has(pending.id),
       changed,
-      formalInvalid: losesComputability || failsAnalysis
+      evidence,
+      retainedParameterCalls: retained.get(row.alias),
+      formalInvalid:
+        losesComputability ||
+        failsAnalysis ||
+        (row.role === 'computed' &&
+          (computed.effectiveType?.typeID !== TypeID.function ||
+            typeText(computed.effectiveType.result) !== applyAliasMapping(beforeType, stableAliases)))
     };
   });
 
+  // Borrow only verified coordinates and component paths. A domain defined
+  // by a single projection may share its type with several other projections.
+  const relations = new Map(proposals.filter(p => p.role === 'relation').map(p => [p.origin, p]));
+  const components = new Map(proposals.filter(p => p.component).map(p => [p.sourceAlias, p.component]));
+  for (const proposal of proposals) {
+    if (proposal.role === 'uniqueness') {
+      proposal.coordinates = relations.get(proposal.origin)?.coordinates ?? [];
+    } else if (proposal.role === 'domain' || proposal.role === 'sharedDomain') {
+      const expression = before.cstByID.get(proposal.origin!)!.definition_formal;
+      const root = parseRSLangExpression(expression);
+      const bound = root?.typeID === TokenID.BOOLEAN ? root.children[0] : root;
+      if (bound?.typeID === TokenID.ID_GLOBAL)
+        proposal.component = components.get(expression.slice(bound.from, bound.to)) ?? null;
+    }
+  }
   return { items: orderedItems, attribution: source.attribution, proposals };
 }

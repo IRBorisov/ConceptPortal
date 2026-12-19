@@ -56,6 +56,7 @@ _EXPECTED = {
         'import_schema': ItemEditor,
         'create_replica': ItemEditor,
         'create_synthesis': ItemEditor,
+        'preview_relativization': ItemEditor,
         'create_relativization': ItemEditor,
         'update_operation': ItemEditor,
         'delete_operation': ItemEditor,

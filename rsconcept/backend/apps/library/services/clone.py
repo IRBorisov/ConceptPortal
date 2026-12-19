@@ -241,6 +241,7 @@ def _apply_oss_operation_results(
         new = Relativization.objects.create(
             operation_id=new_id, source_id=source_id, passport=passport, parameters=parameters,
             attribution=[[cst_map[a], cst_map[b]] for a, b in old.attribution],
+            unmatched=deepcopy(old.unmatched),
         )
         RelativizationRow.objects.bulk_create([
             RelativizationRow(

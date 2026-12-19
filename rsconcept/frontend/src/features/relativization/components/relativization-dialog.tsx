@@ -9,6 +9,7 @@ import { ModalForm } from '@/components/modal';
 
 interface Props extends React.PropsWithChildren {
   updating?: boolean;
+  actionText?: string;
   pending: boolean;
   canSubmit: boolean;
   errorMessage: string;
@@ -21,6 +22,7 @@ interface Props extends React.PropsWithChildren {
 
 export function RelativizationDialog({
   updating,
+  actionText,
   pending,
   canSubmit,
   errorMessage,
@@ -52,7 +54,7 @@ export function RelativizationDialog({
   return (
     <ModalForm
       header={tx('tx.oss.relativization')}
-      submitText={submitText}
+      submitText={actionText ?? submitText}
       canSubmit={!pending && canSubmit}
       containFocus
       beforeCancel={beforeCancel}

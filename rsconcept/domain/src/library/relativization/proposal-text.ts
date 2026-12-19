@@ -1,4 +1,4 @@
-import { type RelativizationRole } from './engine';
+import { type AxiomRole, type RelativizationRole } from './engine';
 
 export type TextLocale = 'en' | 'ru' | 'fr';
 
@@ -20,7 +20,7 @@ interface TextTemplates {
   quote: (name: string) => string;
   accessorName: string;
   accessorConvention: string;
-  descriptions: Record<Exclude<RelativizationRole, 'preserved'>, Description>;
+  descriptions: Record<Exclude<RelativizationRole, 'preserved' | AxiomRole>, Description>;
 }
 
 const text: Record<TextLocale, TextTemplates> = {
@@ -43,8 +43,7 @@ const text: Record<TextLocale, TextTemplates> = {
             ? `подмножество ${subject ? `множества ${subject}` : 'общего множества'}`
             : `соответствующее значение${subject ? ` ${subject}` : ''}`
         })`,
-      family: ({ family, subject }) =>
-        `Пары вида (элемент семейства ${family}, значение${subject ? ` терма ${subject}` : ''} для этого элемента)`,
+      computed: ({ subject }) => subject,
       callable: ({ family }) => `Первый аргумент — элемент семейства ${family}`,
       condition: ({ family }) => `Условие выполняется для каждого элемента семейства ${family}`,
       predicate: ({ family }) => `Проверяет условие для заданного элемента семейства ${family}`,
@@ -66,8 +65,7 @@ const text: Record<TextLocale, TextTemplates> = {
         `Pairs of the form (member of the family ${family}, ${
           isSet ? `subset of ${subject || 'the common set'}` : `corresponding value${subject ? ` of ${subject}` : ''}`
         })`,
-      family: ({ family, subject }) =>
-        `Pairs of the form (member of the family ${family}, value${subject ? ` of ${subject}` : ''} for that member)`,
+      computed: ({ subject }) => subject,
       callable: ({ family }) => `The first argument is a member of the family ${family}`,
       condition: ({ family }) => `The condition holds for every member of the family ${family}`,
       predicate: ({ family }) => `Checks the condition for the given member of the family ${family}`,
@@ -94,8 +92,7 @@ const text: Record<TextLocale, TextTemplates> = {
             ? `sous-ensemble de ${subject || 'l’ensemble commun'}`
             : `valeur correspondante${subject ? ` de ${subject}` : ''}`
         })`,
-      family: ({ family, subject }) =>
-        `Couples de la forme (membre de la famille ${family}, valeur${subject ? ` de ${subject}` : ''} pour ce membre)`,
+      computed: ({ subject }) => subject,
       callable: ({ family }) => `Le premier argument est un membre de la famille ${family}`,
       condition: ({ family }) => `La condition est satisfaite pour chaque membre de la famille ${family}`,
       predicate: ({ family }) => `Vérifie la condition pour le membre donné de la famille ${family}`,
@@ -109,7 +106,7 @@ function paragraphs(first: string, second: string): string {
 }
 
 export function proposeText(
-  role: RelativizationRole,
+  role: Exclude<RelativizationRole, AxiomRole>,
   original: ProposalFields,
   { familyName, subject, isSet }: TextInput,
   locale: TextLocale

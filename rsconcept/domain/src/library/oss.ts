@@ -83,6 +83,7 @@ interface RelativizationConstituent {
 
 /** Parameters of a relativization, recorded when its result is created. */
 export interface RelativizationParameters {
+  needs_review?: boolean;
   source: { id: number; alias: string; title: string };
   target: RelativizationConstituent;
   excluded: RelativizationConstituent[];

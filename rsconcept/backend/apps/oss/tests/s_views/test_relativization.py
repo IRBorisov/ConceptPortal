@@ -9,9 +9,12 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.test import APIClient
 
-from apps.library.models import AccessPolicy, Editor, LibraryItem
+from apps.library.models import Editor, LibraryItem
 from apps.library.services.clone import clone_oss
-from apps.oss.models import Inheritance, Operation, OperationSchema, OperationType, Relativization, RelativizationRow, Substitution
+from apps.oss.models import (
+    Inheritance, Operation, OperationSchema, OperationType, Relativization, RelativizationRow, Substitution,
+)
+from apps.oss.tests.review import reviewed
 from apps.rsform.models import Attribution, Constituenta, RSForm
 from apps.rsform.mutations import update_constituenta
 from apps.users.models import User
@@ -45,6 +48,7 @@ class TestRelativizationPropagation(EndpointTester):
         }
         response = self.client.post(url, data | {'edits': []}, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+        data.update(reviewed(self.client, url, data))
         response = self.client.post(url, data | {'source_time_update': '2026-01-01T00:00:00Z'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_409_CONFLICT, response.data)
         response = self.client.post(url, data | {'excluded': [self.base.pk]}, format='json')
@@ -68,6 +72,57 @@ class TestRelativizationPropagation(EndpointTester):
         )
         self.assertFalse(Inheritance.objects.filter(child_id=carrier.result_id).exists())
 
+    def test_review_and_recalculation_of_context_functions(self):
+        common = self.source.insert_last('X2', term_raw='Common')
+        term = self.source.insert_last('D1', definition_formal='card(X1)', term_raw='Size')
+        self.source.insert_last('A1', definition_formal='D1>0', term_raw='Positive size')
+        self.source.model.refresh_from_db()
+        url = f'/api/oss/{self.oss.model.pk}/create-relativization'
+        params = {
+            'source_operation': self.source_operation.pk, 'target': self.base.pk, 'excluded': [common.pk],
+            'source_time_update': self.source.model.time_update.isoformat(), 'locale': 'en', 'context_name': 'set',
+        }
+        data = params | reviewed(self.client, url, params) | {
+            'item_data': {'alias': 'Sizes', 'title': 'Sizes', 'parent': None}, 'layout': [],
+            'position': {'x': 0, 'y': 0, 'width': 150, 'height': 40},
+        }
+        edit = next(row for row in data['edits'] if row['id'] == term.pk)
+        edit['term_raw'] = 'Manual size'
+        self.assertIn(common.pk, data['reviewed'])
+        for change in (
+            {'reviewed': []}, {'reviewed': [key for key in data['reviewed'] if key != common.pk]},
+            {'reviewed': [*data['reviewed'], common.pk]}, {'edits': [edit | {'definition_raw': '  '}]},
+            {'edits': [edit | {'clarified': False}]},
+        ):
+            response = self.client.post(url, data | change, format='json')
+            self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(LibraryItem.objects.filter(alias='Sizes').exists())
+        response = self.client.post(url, data, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        operation = Operation.objects.get(pk=response.data['new_operation'])
+        result = self._row(operation, term, 'computed')
+        self.assertEqual(result.definition_formal, '[c∈S1] card(c)')
+        self.assertEqual(result.term_raw, 'Manual size')
+        self.assertEqual(self._update(term, convention='Count once.').status_code, 200)
+        operation.refresh_from_db()
+        self.assertTrue(operation.relativization.passport['needs_review'])
+        result.refresh_from_db()
+        self.assertEqual(result.term_raw, 'Manual size')
+        self.assertEqual(result.convention, 'Count once.')
+        self.source.model.refresh_from_db()
+        params.update(existing_operation=operation.pk, source_time_update=self.source.model.time_update.isoformat())
+        preview = self.client.post(url.replace('create-', 'preview-'), params, format='json')
+        self.assertEqual(preview.status_code, 200, preview.data)
+        prior = next(r for r in preview.data['prior'] if r['id'] == term.pk)
+        self.assertFalse(prior['stillCurrent'])
+        self.assertEqual(prior['fields']['term_raw'], 'Manual size')
+        self.assertEqual(prior['suggested']['term_raw'], 'Size')
+        response = self.client.post(url, data | params | reviewed(self.client, url, params), format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        operation.refresh_from_db()
+        self.assertFalse(operation.relativization.passport.get('needs_review'))
+        self.assertEqual(self._row(operation, term, 'computed').pk, result.pk)
+
     def _input(self, alias, oss=None, schema=None):
         oss = oss or self.oss
         schema = schema or RSForm.create(alias=alias, title=alias, owner=self.user, location='test')
@@ -84,9 +139,12 @@ class TestRelativizationPropagation(EndpointTester):
             'locale': 'en',
             'context_name': 'context',
         }
+        if 'context_name' in details:
+            params['context_name'] = details.pop('context_name')
         if existing:
             params['existing_operation'] = existing.pk
-        response = self.client.post(f'/api/oss/{self.oss.model.pk}/create-relativization', params | {
+        url = f'/api/oss/{self.oss.model.pk}/create-relativization'
+        response = self.client.post(url, params | reviewed(self.client, url, params) | {
             'item_data': {'alias': 'Relative', 'title': 'Relative', 'parent': None},
             'layout': [],
             'position': {'x': 0, 'y': 0, 'width': 150, 'height': 40},
@@ -303,6 +361,7 @@ class TestRelativizationPropagation(EndpointTester):
             'context_name': 'context',
         }
         denied = self.client.post(f'{url}/create-relativization', data | {
+            'revision': '0' * 64, 'reviewed': [], 'edits': [],
             'item_data': {'title': 'Relative', 'alias': 'Relative', 'parent': None},
             'layout': [],
             'position': {'x': 0, 'y': 0, 'width': 150, 'height': 40},
@@ -333,10 +392,10 @@ class TestRelativizationPropagation(EndpointTester):
     def test_managed_definition_guard_compares_to_the_current_row(self):
         term = self.source.insert_last('D1', definition_formal='X1')
         relativization = self._relativize()
-        stale = self._row(relativization, term, 'family')
+        stale = self._row(relativization, term, 'computed')
         response = self._update(term, definition_formal='X1∪X1')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-        current = self._row(relativization, term, 'family')
+        current = self._row(relativization, term, 'computed')
         self.assertEqual(current.pk, stale.pk)
         self.assertNotEqual(current.definition_formal, stale.definition_formal)
         current_formula = current.definition_formal
@@ -365,7 +424,7 @@ class TestRelativizationPropagation(EndpointTester):
         self._relativize(existing=operation, context_name='Graphs')
         axis.refresh_from_db()
         self.assertEqual(axis.term_raw, 'Vertices (Graphs)')
-        self.assertEqual(axis.term_forms, forms)
+        self.assertEqual(axis.term_forms, [])
 
         response = self._update(axis, term_raw='Local context', term_forms=forms, definition_raw='')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
@@ -386,18 +445,15 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertIn('Updated source.', successor.convention)
         self.assertEqual(Inheritance.objects.get(operation=operation, parent=self.base).child_id, axis.pk)
 
-    def test_reject_target_edit_that_makes_a_family_unevaluable(self):
+    def test_property_axis_does_not_require_enumerating_a_computed_graph(self):
         target = self.source.insert_last(
             'S1', definition_formal='\u212c(X1)', term_raw='Contexts', convention='Sets of vertices.',
         )
         self.source.insert_last('D1', definition_formal='X1')
         relativization = self._relativize(target)
-        downstream = self._synthesize('Downstream', relativization, self.other_operation)
-        self._assert_rejected(
-            lambda: self._update(target, value_is_property=True),
-            'projection',
-            [self.source_operation, relativization, downstream],
-        )
+        response = self._update(target, value_is_property=True)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertTrue(relativization.relativization.rows.filter(role='computed').exists())
 
     def test_add_edit_and_remove_a_family_in_another_oss(self):
         relativization = self._relativize()
@@ -409,8 +465,8 @@ class TestRelativizationPropagation(EndpointTester):
             self.source.model.pk, 'D1', 'X1', self.base,
             term_raw='Additional set', definition_raw='The additional set.',
         )
-        family = self._row(relativization, term, 'family')
-        self.assertTrue(family.definition_formal.startswith('I{'))
+        family = self._row(relativization, term, 'computed')
+        self.assertTrue(family.definition_formal.startswith('[c∈'))
         inherited = Inheritance.objects.get(operation=external, parent=family).child
         self.assertTrue(family.term_resolved)
         self.assertTrue(family.definition_resolved)
@@ -418,24 +474,23 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(inherited.definition_resolved, family.definition_resolved)
         own = self._create_term(relativization.result_id, 'D99', family.alias, family)
         dependent = self._create_term(self.source.model.pk, 'D2', term.alias, term)
-        accessor = self._row(relativization, None, 'accessor')
-        projected_dependent = self._row(relativization, dependent, 'family')
-        self.assertIn(f'{accessor.alias}[', projected_dependent.definition_formal)
-        self.assertTrue(Inheritance.objects.filter(operation=external, parent=accessor).exists())
+        self.assertFalse(relativization.relativization.rows.filter(role='accessor').exists())
+        projected_dependent = self._row(relativization, dependent, 'computed')
+        self.assertIn(f'{family.alias}[', projected_dependent.definition_formal)
 
         response = self._update(dependent, definition_formal='X1')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-        self.assertEqual(self._row(relativization, dependent, 'family').pk, projected_dependent.pk)
-        self.assertFalse(Constituenta.objects.filter(pk=accessor.pk).exists())
-        self.assertFalse(Inheritance.objects.filter(operation=external, parent_id=accessor.pk).exists())
+        self.assertEqual(self._row(relativization, dependent, 'computed').pk, projected_dependent.pk)
 
         response = self._update(term, definition_formal='X1\u222a')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(self._row(relativization, term, 'preserved').pk, family.pk)
-        self.assertTrue(Inheritance.objects.get(operation=external, parent=family).child.definition_formal.endswith('\u222a'))
+        self.assertTrue(
+            Inheritance.objects.get(operation=external, parent=family).child.definition_formal.endswith('\u222a')
+        )
         response = self._update(term, definition_formal='X1')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-        self.assertEqual(self._row(relativization, term, 'family').pk, family.pk)
+        self.assertEqual(self._row(relativization, term, 'computed').pk, family.pk)
 
         response = self._delete(term)
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
@@ -480,8 +535,8 @@ class TestRelativizationPropagation(EndpointTester):
         first = self.source.insert_last('D1', definition_formal='X1')
         second = self.source.insert_last('D2', definition_formal='X1')
         relativization = self._relativize()
-        projected_first = self._row(relativization, first, 'family')
-        projected_second = self._row(relativization, second, 'family')
+        projected_first = self._row(relativization, first, 'computed')
+        projected_second = self._row(relativization, second, 'computed')
         own = self._create_term(relativization.result_id, 'D99', 'X1', projected_first)
 
         def move():
@@ -522,7 +577,9 @@ class TestRelativizationPropagation(EndpointTester):
                 )
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
                 self.assertIn('container', response.data)
-                self.assertTrue(Attribution.objects.filter(container_id=container_id, attribute_id=attribute_id).exists())
+                self.assertTrue(
+                    Attribution.objects.filter(container_id=container_id, attribute_id=attribute_id).exists()
+                )
                 self.assertTrue(Attribution.objects.filter(pk=local.pk).exists())
 
         response = self.client.patch(
@@ -549,6 +606,28 @@ class TestRelativizationPropagation(EndpointTester):
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertTrue(relativization.getQ_arguments().filter(argument=self.source_operation).exists())
+
+    def test_clone_retains_manual_text_after_its_source_disappears(self):
+        term = self.source.insert_last('D1', definition_formal='card(X1)', term_raw='Size')
+        operation = self._relativize()
+        result = self._row(operation, term, 'computed')
+        self.assertEqual(self._update(result, term_raw='Edited size').status_code, 200)
+        self.assertEqual(self._delete(term).status_code, 200)
+        operation.refresh_from_db()
+        archived = operation.relativization.unmatched
+        self.assertEqual([entry['term_raw'] for entry in archived], ['Edited size'])
+
+        clone = clone_oss(self.oss.model, self.user, {'title': 'Copy', 'alias': 'Copy', 'location': 'test'})
+        copy = Operation.objects.get(oss=clone, operation_type=OperationType.RELATIVIZATION)
+        self.assertEqual(copy.relativization.unmatched, archived)
+        source = Operation.objects.get(oss=clone, result_id=copy.relativization.source_id)
+        preview = self.client.post(f'/api/oss/{clone.pk}/preview-relativization', {
+            **copy.relativization.parameters,
+            'existing_operation': copy.pk, 'source_operation': source.pk,
+            'source_time_update': source.result.time_update.isoformat(),
+        }, format='json')
+        self.assertEqual(preview.status_code, 200, preview.data)
+        self.assertEqual(preview.data['unmatched'], archived)
 
     def test_clone_older_graph_with_detached_relativization_source(self):
         relativization = self._relativize()
@@ -620,11 +699,13 @@ class TestConcurrentRelativization(TransactionTestCase):
             'layout': [],
             'position': {'x': 0, 'y': 0, 'width': 150, 'height': 40},
         }
-        created = client.post(url, data, format='json')
+        created = client.post(url, data | reviewed(client, url, data), format='json')
         self.assertEqual(created.status_code, status.HTTP_201_CREATED, created.data)
         operation = Operation.objects.get(pk=created.data['new_operation'])
         result_id = operation.result_id
         generated_id = operation.relativization.rows.get(role='carrier').result_id
+        data['existing_operation'] = operation.pk
+        data.update(reviewed(client, url, data))
         waiting_for_result = Event()
 
         def observe_result_lock(execute, sql, params, many, context):
@@ -653,5 +734,5 @@ class TestConcurrentRelativization(TransactionTestCase):
                 }, format='json')
                 self.assertEqual(edited.status_code, status.HTTP_200_OK, edited.data)
             saved = future.result(timeout=20)
-        self.assertEqual(saved.status_code, status.HTTP_201_CREATED, saved.data)
+        self.assertEqual(saved.status_code, status.HTTP_409_CONFLICT, saved.data)
         self.assertEqual(Constituenta.objects.get(pk=generated_id).convention, convention)

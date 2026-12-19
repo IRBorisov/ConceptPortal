@@ -14,7 +14,7 @@ export const createRelativizationContentFr: Record<string, TourStepContent> = {
     title: 'Constituant à relativiser et exclusions',
     body: (
       <p>
-        Choisissez un ensemble de base ou une structure générique et indiquez le nom de la famille. Dans « Constituants
+        Choisissez un ensemble de base ou une structure générique et indiquez le nom d’un contexte. Dans « Constituants
         exclus », cochez les concepts non définis communs aux contextes.
       </p>
     )
@@ -23,8 +23,10 @@ export const createRelativizationContentFr: Record<string, TourStepContent> = {
     title: 'Titre et résultat',
     body: (
       <p>
-        Vérifiez le titre et indiquez une abréviation. Cliquez sur « Créer ». Vérifiez les textes dans le schéma
-        résultant.
+        Terminez la visite, puis vérifiez les textes. Ouvrez chaque ligne signalée et vérifiez formule, types, terme,
+        définition et convention. Conservez votre texte, acceptez la proposition ou saisissez une autre version.
+        Confirmez le tout. Revenez aux paramètres pour changer la cible. Rouvrez l’opération après recalcul pour
+        examiner les propositions.
       </p>
     )
   }

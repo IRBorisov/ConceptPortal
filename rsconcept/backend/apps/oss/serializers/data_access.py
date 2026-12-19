@@ -362,10 +362,21 @@ class RelativizationParametersSerializer(RelativizationInputSerializer):
         return super().validate(attrs)
 
 
-class CreateRelativizationSerializer(
-    CreateSchemaSerializer, RelativizationParametersSerializer,
-):
-    ''' Accept calculation parameters and result metadata for creation or reconfiguration. '''
+class RelativizationTextSerializer(StrictSerializer):
+    ''' The reviewed text of one projected row. '''
+    id = serializers.IntegerField(min_value=1)
+    clarified = serializers.BooleanField(default=False)
+    term_raw = serializers.CharField(allow_blank=True, trim_whitespace=False)
+    definition_raw = serializers.CharField(allow_blank=True, trim_whitespace=False)
+    convention = serializers.CharField(allow_blank=True, trim_whitespace=False)
+
+
+class CreateRelativizationSerializer(CreateSchemaSerializer, RelativizationParametersSerializer):
+    ''' Create a projection after explicit review of its texts. '''
+    revision = serializers.CharField(min_length=64, max_length=64)
+    reviewed = serializers.ListField(child=serializers.IntegerField(min_value=1))
+    edits = RelativizationTextSerializer(many=True)
+    acknowledged = serializers.BooleanField(default=False)
 
 
 class CreateSynthesisSerializer(StrictSerializer):

@@ -48,7 +48,10 @@ export function ViewOssRelativizations({ operations }: ViewOssRelativizationsPro
                 </Link>
               </dd>
               <dt className='text-muted-foreground'>{tx('tx.oss.relativization.target')}</dt>
-              <dd>{labelConstituent(relativization.target)}</dd>
+              <dd>
+                {labelConstituent(relativization.target)}{' '}
+                {relativization.needs_review ? tx('tx.oss.relativization.review.pending') : null}
+              </dd>
               <dt className='text-muted-foreground'>{tx('tx.oss.relativization.excluded')}</dt>
               <dd>
                 {relativization.excluded.length > 0

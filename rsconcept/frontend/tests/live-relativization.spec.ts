@@ -46,7 +46,14 @@ test('relativization retries a stale creation and allows editing result texts', 
     schema_data: {
       attribution: [],
       items: [
-        { id: 1, alias: 'X1', cst_type: 'basic', term_raw: 'вершины', convention: 'Множество вершин.' },
+        {
+          id: 1,
+          alias: 'X1',
+          cst_type: 'basic',
+          term_raw: 'вершины',
+          term_forms: [{ tags: 'gent,plur', text: 'вершин' }],
+          convention: 'Множество вершин.'
+        },
         {
           id: 2,
           alias: 'S1',
@@ -54,6 +61,15 @@ test('relativization retries a stale creation and allows editing result texts', 
           term_raw: 'рёбра',
           definition_formal: 'ℬ(X1×X1)',
           convention: 'Упорядоченные пары вершин.'
+        },
+        { id: 3, alias: 'D1', cst_type: 'term', term_raw: 'число вершин', definition_formal: 'card(X1)' },
+        {
+          id: 4,
+          alias: 'A1',
+          cst_type: 'axiom',
+          term_raw: 'Непустота',
+          definition_formal: 'D1>0',
+          definition_raw: 'Число @{X1|gent,plur} положительно.'
         }
       ]
     }
@@ -83,29 +99,61 @@ test('relativization retries a stale creation and allows editing result texts', 
   const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
   await dialog.getByRole('combobox', { name: 'Фокус релятивизации' }).click();
   await page.getByRole('button', { name: /^X1.*вершины/ }).click();
-  await dialog.getByRole('textbox', { name: 'Имя семейства' }).fill('набор вершин');
+  await dialog.getByRole('textbox', { name: 'Имя одного контекста' }).fill('набор вершин');
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('REL' + suffix);
-  const create = dialog.getByRole('button', { name: 'Создать', exact: true });
+  const preview = dialog.getByRole('button', { name: 'Проверить тексты' });
+  await preview.click();
+  const summaries = dialog.locator('[data-review] > button');
+  await summaries.first().waitFor();
+  for (const summary of await summaries.all()) await summary.click();
+  const term = dialog.locator('[data-review=F1] textarea').first();
+  const manual = 'Размер выбранного набора';
+  await term.fill(manual);
+  for (const checkbox of await dialog.getByRole('checkbox').all()) await checkbox.click();
+  const create = dialog.getByRole('button', { name: 'Подтвердить тексты и создать КС', exact: true });
   await page.route(
     '**/create-relativization',
     route =>
       route.continue({
-        postData: JSON.stringify({ ...route.request().postDataJSON(), source_time_update: '2000-01-01T00:00:00Z' })
+        postData: JSON.stringify({ ...route.request().postDataJSON(), revision: '0'.repeat(64) })
       }),
     { times: 1 }
   );
   const rejected = page.waitForResponse(response => response.url().endsWith('/create-relativization'));
   await create.click();
   expect((await rejected).status()).toBe(409);
-  await expect(dialog.getByRole('textbox', { name: 'Имя семейства' })).toHaveValue('набор вершин');
+  await expect(term).toHaveValue(manual);
+  const unchanged = await call<OperationCreatedResponse['oss']>('GET', '/api/oss/' + oss.id + '/details');
+  expect(unchanged.operations).toHaveLength(1);
+  await dialog.getByRole('button', { name: 'К параметрам релятивизации' }).click();
+  await preview.click();
+  await dialog.locator('[data-review=F1] > button').click();
+  await expect(term).toHaveValue(manual);
 
   const saved = page.waitForResponse(response => response.url().endsWith('/create-relativization'));
-  await create.click();
+  await create.dblclick();
   const response = await saved;
   expect(response.status(), await response.text()).toBe(201);
   const data = (await response.json()) as OperationCreatedResponse;
   const result = data.oss.operations.find(row => row.id === data.new_operation)!.result;
   const stored = await call<RSFormDTO>('GET', '/api/rsforms/' + result + '/details');
+  const confirmed = stored.items.find(row => row.alias === 'F1')!;
+  expect(confirmed).toMatchObject({
+    term_raw: manual,
+    term_resolved: manual,
+    definition_formal: '[c∈S2] card(c)',
+    definition_raw: 'Определяет число вершин в выбранном наборе.',
+    convention: ''
+  });
+  expect(stored.items.find(row => row.alias === 'X1')!.term_forms).toContainEqual({
+    tags: 'gent,plur',
+    text: 'вершин'
+  });
+  const axiom = stored.items.find(row => row.alias === 'A1')!;
+  expect(axiom.definition_raw).toContain('@{X1|gent,plur}');
+  expect(axiom.definition_resolved).toContain('Число вершин положительно.');
+  const after = await call<OperationCreatedResponse['oss']>('GET', '/api/oss/' + oss.id + '/details');
+  expect(after.operations).toHaveLength(2);
   const axis = stored.items.find(row => row.term_raw === 'вершины (набор вершин)')!;
   expect(stored.items.some(row => row.term_raw === 'рёбра (набор вершин)')).toBe(true);
   expect(axis.convention).toBe(

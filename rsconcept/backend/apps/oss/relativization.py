@@ -2,8 +2,8 @@
 from .models.Inheritance import Inheritance
 from .models.Relativization import RelativizationRow
 
-ARTIFACT_ROLES = {'carrier', 'predicate', 'accessor'}
-TRANSFORMED_ROLES = {'preserved', 'family', 'callable', 'condition'}
+ARTIFACT_ROLES = {'carrier', 'predicate', 'accessor', 'uniqueness', 'domain', 'sharedDomain'}
+TRANSFORMED_ROLES = {'preserved', 'computed', 'callable', 'condition'}
 
 
 def correspondence_key(origin: int | None, role: str) -> tuple[int | None, str]:
@@ -15,6 +15,7 @@ def correspondence(proposal: dict, result_id: int, relativization_id: int) -> Re
     ''' Link a new projected constituent to its origin and role. '''
     return RelativizationRow(
         relativization_id=relativization_id, origin_id=proposal['origin'], result_id=result_id, role=proposal['role'],
+        review=proposal.get('review', {}), text_overrides=proposal.get('overrides', []),
     )
 
 
