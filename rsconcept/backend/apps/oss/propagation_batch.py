@@ -24,7 +24,7 @@ def propagation_batch(method: Callable[P, T]) -> Callable[P, T]:
     def wrapped(*args: P.args, **kwargs: P.kwargs) -> T:
         if changed_schemas.get() is not None:
             return method(*args, **kwargs)
-        changed: set[int] = set()
+        changed: dict[int, bool] = {}
         token = changed_schemas.set(changed)
         try:
             with transaction.atomic():
@@ -48,11 +48,11 @@ def _ancestors(input_id: int) -> set[int]:
     return seen
 
 
-def _recompute(changed: set[int]) -> None:
+def _recompute(changed: dict[int, bool]) -> None:
     completed: set[int] = set()
     while changed:
         pending = list(Relativization.objects.filter(
-            source_id__in=changed, operation__result_id__isnull=False,
+            source_id__in=changed.keys(), operation__result_id__isnull=False,
         ).exclude(pk__in=completed).exclude(parameters={}).select_related('operation').order_by('operation_id'))
         if not pending:
             return

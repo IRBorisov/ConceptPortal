@@ -239,5 +239,5 @@ def move_constituents(item: LibraryItem, validated: dict, request: Request | Non
             _require_own_constituents([cst.pk for cst in validated['items']], item.pk)
         schema = m.RSForm(item)
         schema.move_cst(target=validated['items'], destination=validated['move_to'])
-        mark_schema(item.pk)
+        mark_schema(item.pk, reordered=True)
         item.save(update_fields=['time_update'])

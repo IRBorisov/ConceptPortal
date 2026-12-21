@@ -510,7 +510,7 @@ class RSFormViewSet(ConcurrencyMixin, viewsets.GenericViewSet, generics.ListAPIV
             # Lock the parent before constituent/attribution writes, matching publication.
             LibraryItem.objects.filter(pk=item.pk).update(time_update=F('time_update'))
             m.OrderManager(m.RSFormCached(item.pk)).restore_order()
-            mark_schema(item.pk)
+            mark_schema(item.pk, reordered=True)
             item.save(update_fields=['time_update'])
 
         return Response(

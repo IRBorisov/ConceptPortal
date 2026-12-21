@@ -677,6 +677,87 @@ class TestRelativizationPropagation(EndpointTester):
             restored.alias,
         )
 
+    def _ordered_ids(self, operation):
+        rows = Constituenta.objects.filter(schema_id=operation.result_id).order_by('order')
+        positions = list(rows.values_list('order', 'pk'))
+        self.assertEqual([order for order, _ in positions], list(range(len(positions))))
+        return [pk for _, pk in positions]
+
+    def test_append_blank_then_edit_and_delete_preserves_result_order(self):
+        self.source.insert_last('X2')
+        first = self.source.insert_last('D1', definition_formal='X1')
+        last = self.source.insert_last('D2', definition_formal='X1')
+        operation = self._relativize()
+        family = self._row(operation, first, 'family')
+        anchor = self._row(operation, last, 'family')
+        self._create_term(operation.result_id, 'D99', f'{family.alias}[X1]', family)
+        initial = self._ordered_ids(operation)
+        term = self._create_term(self.source.model.pk, 'D3', '', last)
+        projected = self._row(operation, term, 'preserved')
+        expected = initial.copy()
+        expected.insert(initial.index(anchor.pk) + 1, projected.pk)
+        self.assertEqual(self._ordered_ids(operation), expected)
+
+        for data in ({'term_raw': 'New name'}, {'definition_formal': '1'}, {'definition_formal': 'X1'}):
+            response = self._update(term, **data)
+            self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+            self.assertEqual(self._ordered_ids(operation), expected)
+        self.assertEqual(self._row(operation, term, 'family').pk, projected.pk)
+        response = self._delete(term)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(self._ordered_ids(operation), initial)
+
+    def test_batch_insert_follows_source_predecessor_before_own_row(self):
+        first = self.source.insert_last('D1', definition_formal='X1')
+        self.source.insert_last('D2', definition_formal='X1')
+        operation = self._relativize()
+        anchor = self._row(operation, first, 'family')
+        own = self._create_term(operation.result_id, 'D99', 'X1', anchor)
+        initial = self._ordered_ids(operation)
+        response = self.client.post(f'/api/rsforms/{self.source.model.pk}/create-multiple-cst', {
+            'insert_after': first.pk,
+            'items': [
+                {'alias': 'D3', 'cst_type': 'term', 'definition_formal': 'X1'},
+                {'alias': 'D4', 'cst_type': 'term', 'definition_formal': '1'},
+            ],
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        inserted = [Inheritance.objects.get(operation=operation, parent_id=row['id']).child_id
+                    for row in response.data['cst_list']]
+        index = initial.index(own.pk)
+        self.assertEqual(self._ordered_ids(operation), initial[:index] + inserted + initial[index:])
+
+    def test_first_accessor_and_family_follow_relation_not_copied_base(self):
+        second = self.source.insert_last('X2')
+        operation = self._relativize()
+        relation = self._row(operation, second, 'relation')
+        own = self._create_term(operation.result_id, 'D99', 'X1', relation)
+        initial = self._ordered_ids(operation)
+        term = self._create_term(self.source.model.pk, 'D1', 'X2', second)
+        family = self._row(operation, term, 'family')
+        accessor = self._row(operation, None, 'accessor')
+        index = initial.index(own.pk)
+        self.assertEqual(self._ordered_ids(operation), initial[:index] + [accessor.pk, family.pk] + initial[index:])
+        response = self._delete(term)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(self._ordered_ids(operation), initial)
+
+    def test_changed_dependency_moves_family_and_own_dependent_after_supplier(self):
+        first = self.source.insert_last('D1', definition_formal='X1')
+        second = self.source.insert_last('D2', definition_formal='X1')
+        operation = self._relativize()
+        family = self._row(operation, first, 'family')
+        supplier = self._row(operation, second, 'family')
+        own = self._create_term(operation.result_id, 'D99', f'{family.alias}[X1]', family)
+        response = self._update(first, definition_formal='D2')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        ids = self._ordered_ids(operation)
+        self.assertLess(ids.index(supplier.pk), ids.index(family.pk))
+        self.assertLess(ids.index(family.pk), ids.index(own.pk))
+        response = self._update(first, definition_formal='X1')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(self._ordered_ids(operation), ids)
+
     def test_refresh_updates_projection_order_and_keeps_own_rows(self):
         first = self.source.insert_last('D1', definition_formal='X1')
         second = self.source.insert_last('D2', definition_formal='X1')
