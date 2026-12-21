@@ -14,6 +14,7 @@ import { SelectLibraryItem } from '@/features/library/components/select-library-
 import { DialogTourID } from '@/features/onboarding/tours/editor-tours';
 import { useRSForm } from '@/features/rsform/backend/use-rsform';
 import { PickMultiConstituenta } from '@/features/rsform/components/pick-multi-constituenta';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { ModalForm } from '@/components/modal';
@@ -97,7 +98,7 @@ export function DlgRelocateConstituents() {
   })();
 
   const moveTarget = filteredConstituents
-    .filter(item => !item.is_inherited && selected.includes(item.id))
+    .filter(item => !isManagedConstituenta(item) && selected.includes(item.id))
     .map(item => item.id);
   const isValid = moveTarget.length > 0;
   const canSubmit = isValid && destinationItem !== undefined;

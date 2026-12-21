@@ -18,6 +18,7 @@ import {
 
 import { PillValueClass } from '@/features/rsform/components/pill-valueClass';
 import { useSchemaEdit } from '@/features/rsform/pages/rsform-page/schema-edit-context';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 import { useCstStatus } from '@/features/rsmodel/hooks/use-cst-status';
 import { processBindingData, processValueData } from '@/features/rsmodel/models/data-loading';
 
@@ -255,7 +256,7 @@ export function ValuePrimaryActions({ activeCst, cstData, onChangeValue }: Value
         <PillValueClass
           value={!isProperty}
           toggleValue={toggleValueClass}
-          disabled={metaFieldsDisabled || isModified || activeCst.is_inherited}
+          disabled={metaFieldsDisabled || isModified || isManagedConstituenta(activeCst)}
         />
       ) : null}
 

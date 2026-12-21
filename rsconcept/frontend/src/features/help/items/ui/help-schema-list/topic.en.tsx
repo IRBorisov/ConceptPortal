@@ -30,7 +30,9 @@ export function HelpSchemaListEn() {
         </li>
         <li>hovering over a name displays its attributes</li>
         <li>
-          <LinkTopic text='inherited' topic={HelpTopic.CC_OSS} /> constituents are shown with a dashed border
+          a dashed border marks <LinkTopic text='inherited' topic={HelpTopic.CC_OSS} /> constituents and those generated
+          by <LinkTopic text='relativization' topic={HelpTopic.CC_RELATIVIZATION} /> in an OSS. You cannot delete them
+          directly from the result
         </li>
       </ul>
 

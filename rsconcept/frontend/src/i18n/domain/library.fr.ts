@@ -142,7 +142,8 @@ export const txLibraryFr: Record<string, string> = {
   'tx.concept.derived.hint': 'Concepts dérivés et énoncés',
   'tx.concept.inherited.plural': 'Héritées',
   'tx.concept.inherited.select': 'Sélectionner les héritées',
-  'tx.concept.inherited.definition.readOnly': 'Impossible de modifier la définition d’un héritier',
+  'tx.concept.inherited.definition.readOnly':
+    'La définition formelle des constituantes héritées ou générées par relativisation est en lecture seule',
   'tx.concept.inheritor': 'Héritier',
   'tx.concept.parametric.short': 'Paramètre...',
   'tx.concept.parametric.hint': 'Paramétrisés - concepts dont les définitions contiennent des paramètres externes',
@@ -559,7 +560,7 @@ export const txLibraryFr: Record<string, string> = {
 
   'tx.substitution.error.reuseOriginal': 'Réutilisation de la constituenta supprimée dans la substitution',
   'tx.substitution.error.substituteInherited':
-    'Impossible de supprimer des constituantes héritées lors de la substitution',
+    'La substitution ne peut pas supprimer les constituantes héritées ou générées par relativisation',
   'tx.substitution.error.invalidIDs': 'Erreur d’identifiants de schémas',
   'tx.substitution.error.incorrectCst': 'Erreur {from} → {to} : expression de constituante non valide',
   'tx.substitution.error.invalidBasic': 'Erreur {from} → {to} : remplacer une notion générique par un ensemble de base',

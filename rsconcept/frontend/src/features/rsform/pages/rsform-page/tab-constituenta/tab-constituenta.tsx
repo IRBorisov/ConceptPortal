@@ -8,6 +8,7 @@ import { isSchemaIssue } from '@rsconcept/domain/library/rsform-api';
 import { isModelIssue } from '@rsconcept/domain/library/rsmodel-api';
 
 import { useConceptNavigation } from '@/app';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { IconMoveDown, IconMoveUp } from '@/components/icons';
@@ -59,6 +60,8 @@ export function TabConstituenta({ engine }: TabConstituentaProps) {
   const disabled = !activeCst || !isContentEditable || isProcessing;
   const canReorderConstituents = isContentEditable && !isProcessing && !isModified && !hasActiveFilter;
 
+  const reorderDisabled =
+    !activeCst || isManagedConstituenta(activeCst) || !canReorderConstituents || schema.items.length < 2;
   const listHeight = useFitHeight('8.2rem', '10rem');
 
   const prevActiveCstId = useRef<number | null>(null);
@@ -211,7 +214,7 @@ export function TabConstituenta({ engine }: TabConstituentaProps) {
                   className='px-0'
                   icon={<IconMoveUp size='1.1rem' className='hover:icon-primary text-muted-foreground' />}
                   onClick={moveUp}
-                  disabled={disabled || !canReorderConstituents || schema.items.length < 2}
+                  disabled={reorderDisabled}
                 />
                 <MiniButton
                   title={prepareTooltip(tx('tx.general.moveDown'), 'Alt + ↓')}
@@ -219,7 +222,7 @@ export function TabConstituenta({ engine }: TabConstituentaProps) {
                   className='px-0'
                   icon={<IconMoveDown size='1.1rem' className='hover:icon-primary text-muted-foreground' />}
                   onClick={moveDown}
-                  disabled={disabled || !canReorderConstituents || schema.items.length < 2}
+                  disabled={reorderDisabled}
                 />
               </div>
             ) : null

@@ -30,7 +30,9 @@ export function HelpSchemaListFr() {
         </li>
         <li>le survol d'un nom affiche ses attributs</li>
         <li>
-          les constituants <LinkTopic text='hérités' topic={HelpTopic.CC_OSS} /> sont affichés en pointillés
+          une bordure en pointillés signale les constituants <LinkTopic text='hérités' topic={HelpTopic.CC_OSS} /> ou
+          générés par <LinkTopic text='relativisation' topic={HelpTopic.CC_RELATIVIZATION} /> dans un SOS. Vous ne
+          pouvez pas les supprimer directement du résultat
         </li>
       </ul>
 

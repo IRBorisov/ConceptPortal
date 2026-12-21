@@ -7,6 +7,7 @@ import { useTx } from '@/i18n';
 import { type Constituenta, type LibraryItem, type RSForm, type Substitution } from '@rsconcept/domain/library';
 
 import { SelectLibraryItem } from '@/features/library/components/select-library-item';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { createColumnHelper, DataTable, type IConditionalStyle } from '@/components/data-table';
@@ -34,6 +35,8 @@ interface PickSubstitutionsProps extends Styling {
 
   rows?: number;
   allowSelfSubstitution?: boolean;
+  /** Inline synthesis only removes originals from the receiving schema. */
+  receiverID?: number;
 
   schemas: RSForm[];
   filterCst?: (cst: Constituenta) => boolean;
@@ -49,6 +52,7 @@ export function PickSubstitutions({
   schemas,
   filterCst,
   allowSelfSubstitution,
+  receiverID,
   className,
   ...restProps
 }: PickSubstitutionsProps) {
@@ -144,8 +148,9 @@ export function PickSubstitutions({
     if (!leftCst || !rightCst) {
       return;
     }
+    const original = deleteRight ? rightCst : leftCst;
     const newSubstitution: Substitution = {
-      original: deleteRight ? rightCst.id : leftCst.id,
+      original: original.id,
       substitution: deleteRight ? leftCst.id : rightCst.id
     };
     const toDelete = value.map(item => item.original);
@@ -158,11 +163,10 @@ export function PickSubstitutions({
       toast.error(tx('tx.substitution.error.reuseOriginal'));
       return;
     }
-    if (leftArgument === rightArgument) {
-      if ((deleteRight && rightCst?.is_inherited) || (!deleteRight && leftCst?.is_inherited)) {
-        toast.error(tx('tx.substitution.error.substituteInherited'));
-        return;
-      }
+    const removesOriginal = leftCst.schema === rightCst.schema || original.schema === receiverID;
+    if (removesOriginal && isManagedConstituenta(original)) {
+      toast.error(tx('tx.substitution.error.substituteInherited'));
+      return;
     }
     onChange([...value, newSubstitution]);
     setLeftCst(null);

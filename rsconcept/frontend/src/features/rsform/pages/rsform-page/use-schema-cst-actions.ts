@@ -8,6 +8,11 @@ import { type Constituenta, CstType, type RSForm } from '@rsconcept/domain/libra
 import { generateAlias, removeAliasReference } from '@rsconcept/domain/library/rsform-api';
 
 import { type UnsavedSaveHandler, useConceptNavigation, useUnsavedChanges } from '@/app';
+import {
+  areOwnConstituents,
+  canToggleCrucial,
+  isManagedConstituenta
+} from '@/features/rsform/utils/constituent-editing';
 
 import { useModificationStore } from '@/stores/modification';
 import { PARAMETER, prefixes } from '@/utils/constants';
@@ -68,8 +73,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
 
   const activeCst = selectedCst.length === 0 ? null : (schema.cstByID.get(selectedCst[selectedCst.length - 1]) ?? null);
   const canDeleteSelected =
-    (selectedCst.length > 0 && selectedCst.every(id => !schema.cstByID.get(id)?.is_inherited)) ||
-    (selectedCst.length === 0 && selectedEdges.length === 1);
+    areOwnConstituents(schema, selectedCst) || (selectedCst.length === 0 && selectedEdges.length === 1);
 
   function handleSetFocus(newValue: Constituenta | null) {
     setFocusCst(newValue);
@@ -109,7 +113,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
   }
 
   function moveToIndex(targetIndex: number, selected = selectedCst) {
-    if (selected.length === 0) {
+    if (!areOwnConstituents(schema, selected)) {
       return;
     }
     void cstMove({
@@ -279,7 +283,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
         }
       });
     } else if (schema.graph.hasEdge(sourceID, targetID)) {
-      if (targetCst.is_inherited || targetCst.is_projected) {
+      if (isManagedConstituenta(targetCst)) {
         toast.error(tx('tx.concept.inherited.definition.readOnly'));
         return;
       }
@@ -321,7 +325,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
   }
 
   function toggleCrucial() {
-    if (!activeCst) {
+    if (!activeCst || !canToggleCrucial(schema, selectedCst)) {
       return;
     }
     void updateCrucial({
@@ -334,7 +338,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
   }
 
   function toggleValueClass() {
-    if (!activeCst) {
+    if (!activeCst || isManagedConstituenta(activeCst)) {
       return;
     }
     void updateConstituenta({
@@ -375,7 +379,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
   }
 
   function promptRename() {
-    if (!activeCst) {
+    if (!activeCst || activeCst.is_projected) {
       return;
     }
     showRenameCst({

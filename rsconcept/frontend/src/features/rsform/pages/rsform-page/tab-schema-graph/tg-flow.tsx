@@ -18,6 +18,7 @@ import { useTx } from '@/i18n';
 import { addAliasReference } from '@rsconcept/domain/library/rsform-api';
 
 import { useConceptNavigation } from '@/app';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { DiagramFlow } from '@/components/flow/diagram-flow';
 import { useContinuousPan } from '@/components/flow/use-continuous-panning';
@@ -353,7 +354,7 @@ export function TGFlow() {
     const sourceCst = schema.cstByID.get(sourceID)!;
     const targetCst = schema.cstByID.get(targetID)!;
     if (effectiveConnectionType === TGEdgeType.definition) {
-      if (targetCst.is_inherited || targetCst.is_projected) {
+      if (isManagedConstituenta(targetCst)) {
         toast.error(tx('tx.concept.inherited.definition.readOnly'));
         return;
       }

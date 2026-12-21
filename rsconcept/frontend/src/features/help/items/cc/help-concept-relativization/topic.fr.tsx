@@ -65,6 +65,11 @@ export function HelpConceptRelativizationFr() {
         recalculer ce même schéma. Modifiez les termes, les définitions et les conventions dans le résultat.
       </p>
       <p>
+        Dans un schéma lié, une bordure en pointillés signale tous les constituants générés par l’opération, y compris
+        les axiomes obligatoires. Vous ne pouvez pas les supprimer ni les déplacer manuellement. Ces restrictions ne
+        concernent pas les constituants que vous ajoutez vous-même.
+      </p>
+      <p>
         Lors de la propagation des changements ou de la modification des paramètres, le SOS conserve vos modifications
         sur les constituants qui subsistent. Les autres textes sont recalculés. Pour modifier les expressions formelles
         des constituants hérités ou des artefacts générés, modifiez le schéma source ou les paramètres de

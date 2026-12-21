@@ -30,7 +30,9 @@ export function HelpSchemaListRu() {
         </li>
         <li>при наведении на имя отображаются атрибуты</li>
         <li>
-          пунктиром отображаются <LinkTopic text='наследованные' topic={HelpTopic.CC_OSS} /> конституенты
+          пунктирная рамка отмечает <LinkTopic text='наследованные' topic={HelpTopic.CC_OSS} /> конституенты и
+          конституенты, порождённые <LinkTopic text='релятивизацией' topic={HelpTopic.CC_RELATIVIZATION} /> в ОСС.
+          Удалить их из результата вручную нельзя
         </li>
       </ul>
 

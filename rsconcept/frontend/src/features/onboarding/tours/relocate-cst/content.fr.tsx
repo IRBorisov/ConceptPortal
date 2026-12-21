@@ -10,8 +10,8 @@ export const relocateCstContentFr: Record<string, TourStepContent> = {
     body: (
       <>
         <p>
-          <TourHelpLink text='Déplacer' topic={HelpTopic.UI_RELOCATE_CST} /> transfère des constituantes originales entre
-          schémas liés par une opération OSS.
+          <TourHelpLink text='Déplacer' topic={HelpTopic.UI_RELOCATE_CST} /> transfère des constituantes originales
+          entre schémas liés par une opération OSS.
         </p>
         <p>
           Choisissez <b>Schéma source</b>, inversez le <b>Sens du déplacement</b>{' '}
@@ -26,10 +26,8 @@ export const relocateCstContentFr: Record<string, TourStepContent> = {
     title: 'Ce qui peut bouger',
     body: (
       <p>
-        La liste se remplit après le choix de <b>Schéma cible</b> — elle montre les candidates pour la paire{' '}
-        <b>Schéma source</b> → <b>Schéma cible</b> ; les éléments inadmissibles n&apos;apparaissent pas. Seules les
-        constituantes <b>originales</b> sont déplacées ; les héritées (bordure en pointillés) peuvent figurer dans la
-        liste sans être déplacées. Sélectionnez-les puis cliquez sur <b>Déplacer</b>.
+        Après avoir choisi le schéma cible, sélectionnez les constituantes sans bordure en pointillés et cliquez sur{' '}
+        <b>Déplacer</b>. Les constituantes héritées ou générées par relativisation restent dans le schéma source.
       </p>
     )
   }

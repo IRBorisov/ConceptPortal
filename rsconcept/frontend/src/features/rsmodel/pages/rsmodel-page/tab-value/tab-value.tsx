@@ -12,6 +12,7 @@ import { ViewConstituents } from '@/features/rsform/components/view-constituents
 import { ConstituentsNarrowPicker } from '@/features/rsform/components/view-constituents/constituents-narrow-picker';
 import { useSchemaEdit } from '@/features/rsform/pages/rsform-page/schema-edit-context';
 import { hasActiveCstFilter, useCstSearchStore } from '@/features/rsform/stores/cst-search';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { IconMoveDown, IconMoveUp } from '@/components/icons';
@@ -53,7 +54,7 @@ export function TabValue() {
 
   const canReorderConstituents =
     isContentEditable && !isProcessing && !isModified && schema.items.length > 1 && !hasActiveFilter;
-  const reorderDisabled = !activeCst || !canReorderConstituents;
+  const reorderDisabled = !activeCst || isManagedConstituenta(activeCst) || !canReorderConstituents;
 
   const cloneDisabled = !activeCst || !isContentEditable || isProcessing || isModified;
 

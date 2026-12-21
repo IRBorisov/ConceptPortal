@@ -19,6 +19,7 @@ import {
   type RSFormDTO,
   type UpdateConstituentaDTO
 } from '@/features/rsform/backend/types';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { cn } from '@/components/utils';
 import { useResetOnChange } from '@/hooks/use-reset-on-change';
@@ -310,7 +311,7 @@ export function EditorRSExpression({
       />
 
       <RSEditorControls
-        isOpen={showControls && (!disabled || (!!isProcessing && !activeCst?.is_inherited && !activeCst?.is_projected))}
+        isOpen={showControls && (!disabled || (!!isProcessing && (!activeCst || !isManagedConstituenta(activeCst))))}
         onEdit={handleEdit}
         disabled={disabled}
       />

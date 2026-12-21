@@ -19,6 +19,7 @@ import { labelType } from '@rsconcept/domain/rslang/labels';
 
 import { useRegisterUnsavedSave } from '@/app';
 import { HelpTopic } from '@/features/help';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { TextButton } from '@/components/control/text-button';
 import { Label, TextArea } from '@/components/input';
@@ -290,7 +291,7 @@ export function FormConstituenta({ id, toggleReset, schema, activeCst, onOpenEdi
                   id='cst_typification_manual'
                   label={tx('tx.rslang.typification.manual')}
                   placeholder={disabled ? '' : tx('tx.rslang.typification.manual.hint')}
-                  disabled={disabled || activeCst.is_inherited || activeCst.is_projected}
+                  disabled={disabled || isManagedConstituenta(activeCst)}
                   value={field.state.value ?? ''}
                   onChange={field.handleChange}
                   onBlur={field.handleBlur}
@@ -348,7 +349,7 @@ export function FormConstituenta({ id, toggleReset, schema, activeCst, onOpenEdi
               onCreateCst={createCstFromData}
               onUpdateCst={patchConstituenta}
               onSaveUnsaved={() => form.handleSubmit()}
-              disabled={disabled || activeCst.is_inherited || activeCst.is_projected}
+              disabled={disabled || isManagedConstituenta(activeCst)}
             />
           )}
         </form.Field>
