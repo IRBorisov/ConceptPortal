@@ -41,8 +41,9 @@ export function HelpConceptRelativizationFr() {
       </p>
       <p>
         Un terme dépendant devient une fonction du contexte. Une fonction ou un prédicat reçoit le contexte en premier
-        argument si le corps ou un domaine de paramètre en dépend. Les conditions dépendantes valent pour chaque
-        contexte.
+        argument si le corps ou un domaine de paramètre en dépend. Choisissez les arguments dans l’ordre de déclaration.
+        Par exemple, choisissez d’abord une équipe, puis un membre de cette équipe. Les conditions dépendantes valent
+        pour chaque contexte.
       </p>
       <p>
         Dans les <LinkTopic text='définitions formelles' topic={HelpTopic.CC_CONSTITUENTA} />, le Portail utilise une{' '}

@@ -44,39 +44,17 @@ function inspect(root: AstNode, subject: string, text: (node: AstNode) => string
   return { parameters, calls, subject };
 }
 
-// Templates describe the operation when no verified subject-specific wording is available.
 const generic = {
   ru: {
     fallback: 'Значение функции',
-    choose: 'В контексте «{context}» аргументы выбирают в порядке объявления.',
-    card: 'Подсчитывает элементы множества',
-    intersection: 'Выбирает общие элементы множеств',
-    reduction: 'Объединяет множества из',
-    projection: 'Выбирает компоненту',
-    call: 'Возвращает результат вызова',
-    other: 'Вычисляет значение выражения',
     singleton: 'Допустим единственный аргумент'
   },
   en: {
     fallback: 'Function value',
-    choose: 'In the selected context “{context}”, choose arguments in declaration order.',
-    card: 'Counts the elements of',
-    intersection: 'Selects the elements common to',
-    reduction: 'Takes the union of the sets in',
-    projection: 'Selects the component',
-    call: 'Returns the value of the call',
-    other: 'Evaluates the expression',
     singleton: 'The only admissible argument satisfies'
   },
   fr: {
     fallback: 'Valeur de la fonction',
-    choose: 'Dans le contexte « {context} », choisir les arguments dans l’ordre de déclaration.',
-    card: 'Compte les éléments de',
-    intersection: 'Sélectionne les éléments communs à',
-    reduction: 'Réunit les ensembles de',
-    projection: 'Sélectionne la composante',
-    call: 'Renvoie le résultat de l’appel',
-    other: 'Calcule la valeur de',
     singleton: 'Le seul argument admissible vérifie'
   }
 };
@@ -138,8 +116,10 @@ export function describeFunction(
   const body = parameters.length ? root.children[1] : root;
   const target = [...originals.values()].find(item => item.id === options.target)!;
   const term = (item?: Constituenta) => (item?.term_resolved || item?.term_raw || '').toLowerCase();
-  const write = (name: string, definition: string, convention = source.convention) => {
-    Object.assign(proposal, { term_raw: name, definition_raw: definition, convention });
+  const write = (name: string, definition = '', convention = '') => {
+    proposal.term_raw = name;
+    proposal.definition_raw = source.definition_raw || definition;
+    proposal.convention = source.convention || convention;
     return evidence;
   };
   if (row.role === 'condition') {
@@ -207,11 +187,7 @@ export function describeFunction(
     ) {
       const equality = blocked?.length ? parameters[1].name + '=' + parameters[0].name + '.' : '';
       if (equality) evidence.reason = 'parameter';
-      return write(
-        'Число вершин в заданном наборе',
-        'Определяет число вершин в выбранном наборе.',
-        equality || source.convention
-      );
+      return write('Число вершин в заданном наборе', 'Определяет число вершин в выбранном наборе.', equality);
     }
     if (locale === 'ru' && isShift && /работник/iu.test(individuals)) {
       if (count.direct && parameters.length === 1 && context === 'смена')
@@ -246,7 +222,7 @@ export function describeFunction(
     });
     if (!qualification) {
       evidence.reason = 'meaning';
-      return write(subject, words.intersection + ' ' + body.children.map(text).join(', ') + '.');
+      return write(subject);
     }
     if (context === 'смена') {
       const name = 'Квалифицированные работники заданной смены';
@@ -318,32 +294,13 @@ export function describeFunction(
             subject.toLowerCase().replace(/^станции/u, 'станций') +
             ' в выбранной схеме пересадок.'
         : 'Из каждой тройки выбранной схемы пересадок берёт компоненту ' + position + '.',
-      source.convention || (reduced ? 'Станция, встречающаяся в нескольких наборах, входит в результат один раз.' : '')
+      reduced ? 'Станция, встречающаяся в нескольких наборах, входит в результат один раз.' : ''
     );
   }
   evidence.reason = !subject ? (component ? 'component' : 'name') : blocked?.length ? 'parameter' : 'meaning';
-  const operands = body.children.map(text);
-  const operation = () => {
-    switch (body.typeID) {
-      case TokenID.CARD:
-        return words.card + ' ' + operands[0];
-      case TokenID.SET_INTERSECTION:
-        return words.intersection + ' ' + operands.join(', ');
-      case TokenID.REDUCE:
-        return words.reduction + ' ' + operands[0];
-      case TokenID.BIGPR:
-      case TokenID.SMALLPR:
-        return words.projection + ' ' + text(body);
-      case TokenID.NT_FUNC_CALL:
-        return words.call + ' ' + text(body);
-      default:
-        return words.other + ' ' + text(body);
-    }
-  };
-  const description = words.choose.replace('{context}', () => contextName) + ' ' + operation() + '.';
   if (blocked?.length && parameters[1]) {
     const equality = parameters[1].name + '=' + parameters[0].name;
-    return write(subject || words.fallback, description, words.singleton + ' ' + equality + '.');
+    return write(subject || words.fallback, '', words.singleton + ' ' + equality + '.');
   }
-  return write(subject || words.fallback, [source.definition_raw, description].filter(Boolean).join('\n\n'));
+  return write(subject || words.fallback);
 }
