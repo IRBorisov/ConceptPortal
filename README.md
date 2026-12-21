@@ -132,6 +132,18 @@ docker compose -f docker-compose-prod.yml run --rm certbot certonly \
 docker compose -f docker-compose-prod.yml up --build -d
 ```
 
+**Upgrading OSS relativization**
+
+Back up the database and stop old application workers before applying OSS
+migration 0018. It converts every existing relativization node to an input
+in place. Each result keeps its constituents, formulas, layout and downstream
+uses. Its source will no longer update it. Restoring the previous links
+requires the backup. New relativizations use context functions.
+
+If detaching a result would give additional readers access to source data,
+the migration stops before changing any nodes. Restrict access to the
+indicated result to readers of all its sources and retry the migration.
+
 **Update:**
 
 ```bash
