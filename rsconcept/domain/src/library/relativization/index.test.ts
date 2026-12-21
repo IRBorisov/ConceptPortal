@@ -140,7 +140,7 @@ describe('relativization projection', () => {
       'Each context “Graphs” is selected from the admissible subsets of “vertices”\n\nA graph has at least one vertex.'
     );
     expect(result.items.find(item => item.id === 3)).toMatchObject({
-      term_raw: 'edges (Graphs)',
+      term_raw: 'edges (context “Graphs”)',
       convention: 'Pairs of the form (context of type “Graphs”, corresponding value of “edges”)'
     });
     expect(result.items.find(item => item.id === 2)?.convention).toBe('Natural numbers.');
@@ -603,6 +603,19 @@ it('checks nested powersets on actual members even above the powerset limit', ()
       expect(evaluateCondition(result.items, model, constraint.id)).toBe(Number(!value.flat().includes(20)));
     }
   }
+});
+
+it.each([
+  ['ru', 'смена', 'назначенные дежурные', 'назначенные дежурные (контекст «смена»)'],
+  ['fr', 'équipe', 'personnes de garde', 'personnes de garde (contexte « équipe »)']
+] as const)('labels dependent terms with the quoted context in %s', (locale, context, term, expected) => {
+  const items = [
+    row(1, 'X1', CstType.BASE, '', 'X'),
+    row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'Y'),
+    row(3, 'S2', CstType.STRUCTURED, 'ℬ(S1)', term)
+  ];
+  expect(project(items, [1], 2, context, locale).get(3).term_raw).toBe(expected);
+  expect(project(items, [1, 3], 2, context, locale).get(3).term_raw).toBe(term);
 });
 
 it('explains why relativization adds a uniqueness axiom without copying the source convention', () => {

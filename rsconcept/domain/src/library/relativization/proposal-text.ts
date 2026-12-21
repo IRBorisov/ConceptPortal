@@ -18,6 +18,7 @@ type Description = (input: { context: string; subject: string; isSet: boolean })
 
 interface TextTemplates {
   quote: (name: string) => string;
+  contextLabel: string;
   accessorName: string;
   accessorConvention: string;
   descriptions: Record<Exclude<RelativizationRole, 'preserved' | AxiomRole>, Description>;
@@ -26,6 +27,7 @@ interface TextTemplates {
 const text: Record<TextLocale, TextTemplates> = {
   ru: {
     quote: name => `«${name}»`,
+    contextLabel: 'контекст',
     accessorName: 'Дерелятивизатор',
     accessorConvention:
       'Извлечение определено, если выбранному элементу сопоставлено ровно одно значение. Это может быть пустое множество',
@@ -52,6 +54,7 @@ const text: Record<TextLocale, TextTemplates> = {
   },
   en: {
     quote: name => `“${name}”`,
+    contextLabel: 'context',
     accessorName: 'Derelativizer',
     accessorConvention:
       'Extraction is defined when exactly one value is associated with the selected member. The value may be an empty set',
@@ -74,6 +77,7 @@ const text: Record<TextLocale, TextTemplates> = {
   },
   fr: {
     quote: name => `« ${name} »`,
+    contextLabel: 'contexte',
     accessorName: 'Fonction de dérélativisation',
     accessorConvention:
       'L’extraction est définie si une seule valeur est associée au membre choisi. Cette valeur peut être un ensemble vide',
@@ -130,7 +134,8 @@ export function proposeText(
   }
 
   const term = original.term_raw.trim();
-  const term_raw = term ? `${term} (${contextName})` : role === 'axis' ? contextName : '';
+  const suffix = role === 'axis' ? contextName : `${templates.contextLabel} ${context}`;
+  const term_raw = term ? `${term} (${suffix})` : role === 'axis' ? contextName : '';
   if (role === 'axis' || role === 'relation') {
     return { ...original, term_raw, convention: paragraphs(description, original.convention) };
   }
