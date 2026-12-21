@@ -57,7 +57,7 @@ test(
     await page.getByRole('button', { name: 'Создать самостоятельную КС релятивизацией' }).click();
     const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
     const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
-    const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+    const context = dialog.getByRole('textbox', { name: 'Имя одного контекста' });
     await expect(context).toHaveValue('');
     const emptyTargetBox = await boxInDialog(target);
     const contextBox = await boxInDialog(context);
@@ -133,9 +133,9 @@ test('submits the source language for a French schema in the Russian interface',
   await expect(dialog.getByRole('combobox')).toHaveCount(1);
   await dialog.getByRole('combobox', { name: 'Фокус релятивизации' }).click();
   await page.getByRole('button', { name: /^X1.*sommets/ }).click();
-  const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+  const context = dialog.getByRole('textbox', { name: 'Имя одного контекста' });
   await expect(context).toHaveValue('');
-  await expect(context).toHaveAttribute('placeholder', 'Имя семейства');
+  await expect(context).toHaveAttribute('placeholder', 'Имя одного контекста');
   await context.fill('contexte');
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('GrapheContexte');
   const endpoint = BACKEND_URL + '/api/rsforms/' + source.id + '/create-relativization';
@@ -202,7 +202,7 @@ test(
     await expect(create).toBeDisabled();
     await target.press('Enter');
     await page.getByRole('button', { name: /^X1/ }).click();
-    const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+    const context = dialog.getByRole('textbox', { name: 'Имя одного контекста' });
     await expect(context).toHaveValue('');
     await expect(create).toBeDisabled();
     await context.fill('   ');
@@ -262,10 +262,10 @@ test('relativizes a schema from its editing menu and keeps operation parameters 
   const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
   await dialog.locator('#relativization_target').click();
   await page.getByRole('button', { name: /^X1.*Вершины/ }).click();
-  await dialog.getByRole('textbox', { name: 'Имя семейства' }).fill('группа');
+  await dialog.getByRole('textbox', { name: 'Имя одного контекста' }).fill('группа');
   await dialog.getByLabel('Сокращение').fill('Relative');
   const create = dialog.getByRole('button', { name: 'Создать', exact: true });
-  const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+  const context = dialog.getByRole('textbox', { name: 'Имя одного контекста' });
   const rejected = waitForApiResponse(page, { url: endpoint, method: 'POST', ok: false });
   await create.click();
   expect((await rejected).status()).toBe(409);

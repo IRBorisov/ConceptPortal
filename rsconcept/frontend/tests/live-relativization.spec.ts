@@ -46,7 +46,14 @@ test('relativization retries a stale creation and allows editing result texts', 
     schema_data: {
       attribution: [],
       items: [
-        { id: 1, alias: 'X1', cst_type: 'basic', term_raw: 'вершины', convention: 'Множество вершин.' },
+        {
+          id: 1,
+          alias: 'X1',
+          cst_type: 'basic',
+          term_raw: 'вершины',
+          term_forms: [{ tags: 'gent,plur', text: 'вершин' }],
+          convention: 'Множество вершин.'
+        },
         {
           id: 2,
           alias: 'S1',
@@ -54,6 +61,15 @@ test('relativization retries a stale creation and allows editing result texts', 
           term_raw: 'рёбра',
           definition_formal: 'ℬ(X1×X1)',
           convention: 'Упорядоченные пары вершин.'
+        },
+        { id: 3, alias: 'D1', cst_type: 'term', term_raw: 'число вершин', definition_formal: 'card(X1)' },
+        {
+          id: 4,
+          alias: 'A1',
+          cst_type: 'axiom',
+          term_raw: 'Непустота',
+          definition_formal: 'D1>0',
+          definition_raw: 'Число @{X1|gent,plur} положительно.'
         }
       ]
     }
@@ -83,8 +99,8 @@ test('relativization retries a stale creation and allows editing result texts', 
   const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
   await dialog.getByRole('combobox', { name: 'Фокус релятивизации' }).click();
   await page.getByRole('button', { name: /^X1.*вершины/ }).click();
-  await dialog.getByRole('textbox', { name: 'Имя семейства' }).fill('набор вершин');
-  await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('REL' + suffix);
+  await dialog.getByRole('textbox', { name: 'Имя одного контекста' }).fill('набор вершин');
+  await expect(dialog.getByRole('textbox', { name: 'Сокращение' })).toHaveValue(metadata.alias + '-R');
   const create = dialog.getByRole('button', { name: 'Создать', exact: true });
   await page.route(
     '**/create-relativization',
@@ -97,19 +113,37 @@ test('relativization retries a stale creation and allows editing result texts', 
   const rejected = page.waitForResponse(response => response.url().endsWith('/create-relativization'));
   await create.click();
   expect((await rejected).status()).toBe(409);
-  await expect(dialog.getByRole('textbox', { name: 'Имя семейства' })).toHaveValue('набор вершин');
-
+  await expect(dialog.getByRole('textbox', { name: 'Имя одного контекста' })).toHaveValue('набор вершин');
+  const unchanged = await call<OperationCreatedResponse['oss']>('GET', '/api/oss/' + oss.id + '/details');
+  expect(unchanged.operations).toHaveLength(1);
   const saved = page.waitForResponse(response => response.url().endsWith('/create-relativization'));
-  await create.click();
+  await create.dblclick();
   const response = await saved;
   expect(response.status(), await response.text()).toBe(201);
   const data = (await response.json()) as OperationCreatedResponse;
   const result = data.oss.operations.find(row => row.id === data.new_operation)!.result;
   const stored = await call<RSFormDTO>('GET', '/api/rsforms/' + result + '/details');
+  const confirmed = stored.items.find(row => row.alias === 'F1')!;
+  expect(confirmed).toMatchObject({
+    term_raw: 'Число вершин в заданном наборе',
+    term_resolved: 'Число вершин в заданном наборе',
+    definition_formal: '[c∈S2] card(c)',
+    definition_raw: 'Определяет число вершин в выбранном наборе.',
+    convention: ''
+  });
+  expect(stored.items.find(row => row.alias === 'X1')!.term_forms).toContainEqual({
+    tags: 'gent,plur',
+    text: 'вершин'
+  });
+  const axiom = stored.items.find(row => row.alias === 'A1')!;
+  expect(axiom.definition_raw).toContain('@{X1|gent,plur}');
+  expect(axiom.definition_resolved).toContain('Число вершин положительно.');
+  const after = await call<OperationCreatedResponse['oss']>('GET', '/api/oss/' + oss.id + '/details');
+  expect(after.operations).toHaveLength(2);
   const axis = stored.items.find(row => row.term_raw === 'вершины (набор вершин)')!;
   expect(stored.items.some(row => row.term_raw === 'рёбра (набор вершин)')).toBe(true);
   expect(axis.convention).toBe(
-    'Семейство «набор вершин» состоит из допустимых подмножеств множества «вершины»\n\nМножество вершин.'
+    'Каждый контекст «набор вершин» выбирают из множества допустимых подмножеств множества «вершины»\n\nМножество вершин.'
   );
   expect(stored.projected).toContain(axis.id);
   const edited = 'Конвенция допустимых наборов вершин.';

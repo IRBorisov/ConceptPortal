@@ -18,10 +18,12 @@ import {
 } from '@/features/relativization/components/parameter-fields';
 import { RelativizationDialog } from '@/features/relativization/components/relativization-dialog';
 import { describeRelativizationRequestError } from '@/features/relativization/models/request-error';
+import { resultAlias } from '@/features/relativization/models/result-alias';
 import { getRelativizationLocale } from '@/features/relativization/models/source-locale';
 
 import { KEYS } from '@/backend/configuration';
 import { Loader } from '@/components/loader';
+import { limits } from '@/utils/constants';
 
 import { rsformsApi } from '../../backend/api';
 import { cctextApi } from '../../backend/cctext/api';
@@ -56,7 +58,7 @@ export function DlgRelativize() {
   const [targetID, setTargetID] = useState<number | null>(null);
   const [excludedIDs, setExcludedIDs] = useState<number[]>([]);
   const [manualTitle, setManualTitle] = useState<string | null>(null);
-  const [alias, setAlias] = useState('');
+  const [manualAlias, setAlias] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [contextName, setContextName] = useState('');
   const [pending, setPending] = useState(false);
@@ -70,7 +72,7 @@ export function DlgRelativize() {
   const exclusionOptions = getRelativizationExclusions(schema?.items ?? [], target);
   const term = target?.term_resolved.trim() ?? '';
   const locale = getRelativizationLocale(source, DEFAULT_LOCALE);
-  const familyName = contextName.trim();
+  const trimmedContext = contextName.trim();
   const useInflection = intl.locale === 'ru' && locale === 'ru' && !!term && manualTitle === null;
   const formQuery = useQuery({
     queryKey: [KEYS.cctext, 'inflect', term, Grammeme.gent],
@@ -86,9 +88,15 @@ export function DlgRelativize() {
           term: inflected || term || target.alias
         })
       : '';
-  const title = manualTitle ?? defaultTitle;
+  const title = manualTitle ?? defaultTitle.slice(0, limits.len_title);
+  const alias = manualAlias ?? (schema && target ? resultAlias(schema.alias) : '');
   const canPrepare =
-    !!source && !!target && !!familyName && !!alias.trim() && !!title.trim() && !(useInflection && formQuery.isLoading);
+    !!source &&
+    !!target &&
+    !!trimmedContext &&
+    !!alias.trim() &&
+    !!title.trim() &&
+    !(useInflection && formQuery.isLoading);
 
   function changeTarget(item: Constituenta | null) {
     setTargetID(item?.id ?? null);
@@ -110,7 +118,7 @@ export function DlgRelativize() {
         target: target.id,
         excluded: exclusionOptions.filter(item => excludedIDs.includes(item.id)).map(item => item.id),
         locale,
-        context_name: familyName
+        context_name: trimmedContext
       };
       const result = await create.mutateAsync({
         itemID: schemaID,

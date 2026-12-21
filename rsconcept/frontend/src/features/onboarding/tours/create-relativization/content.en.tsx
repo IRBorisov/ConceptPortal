@@ -14,13 +14,20 @@ export const createRelativizationContentEn: Record<string, TourStepContent> = {
     title: 'Relativization target and exclusions',
     body: (
       <p>
-        Choose a base set or generic structure and enter a family name. Under “Excluded constituents”, mark the
-        undefined concepts shared across contexts.
+        Choose a base set or generic structure and enter a name for a single context. Under “Excluded constituents”,
+        mark the undefined concepts shared across contexts.
       </p>
     )
   },
   result: {
     title: 'Title and result',
-    body: <p>Check the title and enter an alias. Select “Create”. Check the texts in the resulting schema.</p>
+    body: (
+      <p>
+        The title and an available alias are filled in automatically. You can edit them and expand the section below to
+        add a description or select a parent block. Choose “Create” to open the resulting schema. When editing the
+        operation, choose “Save” to recalculate the same schema. Edit terms, definitions and conventions directly in the
+        result.
+      </p>
+    )
   }
 };

@@ -14,9 +14,12 @@ export function HelpConceptRelativizationFr() {
         aux concepts et aux énoncés dépendants.
       </p>
       <p>
-        Saisissez le <b>nom de la famille</b> pour fixer le nouveau point de vue. Dans le{' '}
-        <LinkTopic text='schéma conceptuel' topic={HelpTopic.CC_SYSTEM} /> résultant, le Portail ajoute ce nom aux
-        termes de la cible et des constituants relativisés.
+        Enregistrez le résultat comme <LinkTopic text='schéma conceptuel' topic={HelpTopic.CC_SYSTEM} /> indépendant ou
+        liez-le à la source dans le SOS.
+      </p>
+      <p>
+        Dans le SOS, nommez un contexte, par exemple une équipe. Un contexte est un sous-ensemble pour un ensemble de
+        base et une valeur entière pour une structure générique.
       </p>
       <p>
         Pour obtenir l’<b>ensemble des contextes</b>, le Portail applique l’
@@ -25,12 +28,11 @@ export function HelpConceptRelativizationFr() {
         du schéma source peuvent être associés à cet ensemble ou être exclus de la relativisation.
       </p>
       <p>
-        Le Portail réécrit les formules des énoncés et des concepts dérivés qui dépendent de la cible ou de concepts non
-        définis relativisés. Ces formules utilisent les valeurs des concepts dans le contexte courant. Les termes
-        dépendants deviennent des familles de couples « contexte, valeur ». Les fonctions et les prédicats reçoivent le
-        contexte en premier argument. Les axiomes et les énoncés relativisés sont vérifiés dans tous les contextes
-        admissibles. Si une autre formule relativisée fait référence à une telle condition, le Portail crée un prédicat
-        auxiliaire pour la vérifier dans le contexte courant.
+        Un concept exclu conserve une valeur commune et arrête la propagation sur ce chemin. Les contraintes initiales
+        restent applicables. Les nouveaux axiomes imposent un seul couple par contexte dans chaque nouvelle relation. Sa
+        valeur peut être vide. Un terme dépendant devient une fonction du contexte. Une fonction ou un prédicat reçoit
+        le contexte en premier argument si le corps ou un domaine de paramètre en dépend. Les conditions dépendantes
+        valent pour chaque contexte.
       </p>
       <p>
         Dans les <LinkTopic text='définitions formelles' topic={HelpTopic.CC_CONSTITUENTA} />, le Portail utilise une{' '}
@@ -53,15 +55,14 @@ export function HelpConceptRelativizationFr() {
           Dans « {tx('tx.oss.relativization.excluded')} », sélectionnez les concepts communs à tous les contextes.
         </li>
         <li>
-          Dans « {tx('tx.oss.relativization.result')} », indiquez le titre et une abréviation unique dans le SOS. Vous
-          pouvez aussi modifier la description et choisir un bloc parent si le SOS contient des blocs.
+          Le titre et une abréviation disponible sont proposés automatiquement. Vous pouvez les modifier et déplier la
+          section suivante pour ajouter une description ou choisir un bloc parent.
         </li>
       </ul>
       <h3>Travailler sur le résultat</h3>
       <p>
-        Cliquez sur « {tx('tx.general.save')} » pour appliquer les paramètres. Le Portail recalcule les formules et
-        ouvre le schéma résultant. Après la création ou l’enregistrement, vérifiez le sens du résultat et modifiez au
-        besoin les termes, les définitions textuelles et les conventions dans le schéma.
+        Cliquez sur « Créer » pour ouvrir le schéma obtenu. Lors de la modification, cliquez sur « Enregistrer » pour
+        recalculer ce même schéma. Modifiez les termes, les définitions et les conventions dans le résultat.
       </p>
       <p>
         Lors de la propagation des changements ou de la modification des paramètres, le SOS conserve vos modifications

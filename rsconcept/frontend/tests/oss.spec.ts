@@ -143,7 +143,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await title.fill('Моё название');
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('РО-р');
   await expect(title).toHaveValue('Моё название');
-  await dialog.getByRole('textbox', { name: 'Имя семейства' }).fill('группа');
+  await dialog.getByRole('textbox', { name: 'Имя одного контекста' }).fill('группа');
   await dialog.getByText('Отмена', { exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(add).toBeFocused();
@@ -189,7 +189,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await page.getByRole('button', { name: /^KS_402.*Родственные отношения/ }).click();
   const target = dialog.getByRole('combobox', { name: 'Фокус релятивизации' });
   await expect(target).toHaveText('Фокус релятивизации');
-  const context = dialog.getByRole('textbox', { name: 'Имя семейства' });
+  const context = dialog.getByRole('textbox', { name: 'Имя одного контекста' });
   await expect(context).toHaveValue('');
   await dialog.getByRole('textbox', { name: 'Название' }).fill(result.title);
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('РО-р');
@@ -205,11 +205,16 @@ test('OSS Add offers an editable title and saves relativization from the paramet
 
   const saved = waitForApiResponse(page, { url: endpoint, method: 'POST' });
   const opened = waitForAppURL(page, new RegExp(`/rsforms/${result.id}(?:[/?]|$)`));
+  await page.setViewportSize({ width: 320, height: 680 });
+  const panel = dialog.locator('[class*="@container/modal"]');
+  await expect.poll(() => panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  await expect(create).toBeInViewport({ ratio: 1 });
   await create.click();
   const submission = (await saved).request().postDataJSON() as CreateRelativizationDTO;
   await opened;
   expect(submission).toMatchObject({ context_name: 'группа', target: 1 });
   expect(submission).not.toHaveProperty('revision');
+  expect(submission).not.toHaveProperty('edits');
   await expect(dialog).toHaveCount(0);
 });
 

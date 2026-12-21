@@ -7,7 +7,7 @@ import { createRelativizationContentRu } from './content.ru';
 
 export const createRelativizationTour: Tour = {
   id: DialogTourID.CREATE_RELATIVIZATION,
-  version: 1,
+  version: 3,
   route: '/oss',
   autoStart: false,
   steps: [
