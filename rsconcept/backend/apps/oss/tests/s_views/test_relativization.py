@@ -528,7 +528,7 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(successor.pk, axis.pk)
         self.assertEqual(successor.term_raw, 'Local context')
         self.assertEqual(successor.term_forms, forms)
-        self.assertEqual(self._row(operation, edges, 'relation').term_raw, 'Edges (Networks)')
+        self.assertEqual(self._row(operation, edges, 'relation').term_raw, 'Edges (context “Networks”)')
         self.assertIn('context “Networks”', successor.convention)
         self.assertIn('Updated source.', successor.convention)
         self.assertEqual(Inheritance.objects.get(operation=operation, parent=self.base).child_id, axis.pk)

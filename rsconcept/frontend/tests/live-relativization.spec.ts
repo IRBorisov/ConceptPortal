@@ -141,7 +141,7 @@ test('relativization retries a stale creation and allows editing result texts', 
   const after = await call<OperationCreatedResponse['oss']>('GET', '/api/oss/' + oss.id + '/details');
   expect(after.operations).toHaveLength(2);
   const axis = stored.items.find(row => row.term_raw === 'вершины (набор вершин)')!;
-  expect(stored.items.some(row => row.term_raw === 'рёбра (набор вершин)')).toBe(true);
+  expect(stored.items.some(row => row.term_raw === 'рёбра (контекст «набор вершин»)')).toBe(true);
   expect(axis.convention).toBe(
     'Каждый контекст «набор вершин» выбирают из множества допустимых подмножеств множества «вершины»\n\nМножество вершин.'
   );
