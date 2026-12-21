@@ -203,9 +203,15 @@ export const topicSearchOverridesEn: Record<HelpTopicValue, HelpSearchOverride> 
       'Conceptual schema synthesis. Merging schemas, composing definitions, and building larger systems of concepts.'
   },
   [HelpTopic.CC_RELATIVIZATION]: {
-    keywords: ['relativization', 'relativization focus', 'set of contexts', 'family name', 'derelativizer'],
+    keywords: [
+      'relativization',
+      'relativization focus',
+      'set of contexts',
+      'name for a single context',
+      'derelativizer'
+    ],
     searchText:
-      'Conceptual schema relativization. The focus, family name, set of contexts, and transformation of dependent formulas.'
+      'Conceptual schema relativization. The focus, name for a single context, set of contexts, and transformation of dependent formulas.'
   },
   [HelpTopic.CC_STRUCTURING]: {
     keywords: ['structuring', 'domain', 'decomposition', 'concept organization'],

@@ -149,16 +149,23 @@ export function RelativizationResultFields({
             onChange={event => onAliasChange(event.target.value)}
           />
         </div>
-        <TextArea
-          id='relativization_description'
-          aria-label={tx('tx.lib.description')}
-          placeholder={tx('tx.lib.description')}
-          value={description}
-          maxLength={limits.len_description}
-          rows={2}
-          onChange={event => onDescriptionChange(event.target.value)}
-        />
-        {children}
+        <details>
+          <summary className='cursor-pointer text-sm text-foreground/80 focus-visible:focus-frame'>
+            {children ? tx('tx.oss.relativization.details') : tx('tx.lib.description')}
+          </summary>
+          <div className='grid min-w-0 gap-3 pt-2'>
+            <TextArea
+              id='relativization_description'
+              aria-label={tx('tx.lib.description')}
+              placeholder={tx('tx.lib.description')}
+              value={description}
+              maxLength={limits.len_description}
+              rows={2}
+              onChange={event => onDescriptionChange(event.target.value)}
+            />
+            {children}
+          </div>
+        </details>
       </div>
     </fieldset>
   );

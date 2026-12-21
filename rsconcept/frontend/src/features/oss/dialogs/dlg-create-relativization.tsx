@@ -18,6 +18,7 @@ import {
 } from '@/features/relativization/components/parameter-fields';
 import { RelativizationDialog } from '@/features/relativization/components/relativization-dialog';
 import { describeRelativizationRequestError } from '@/features/relativization/models/request-error';
+import { resultAlias } from '@/features/relativization/models/result-alias';
 import { getRelativizationLocale } from '@/features/relativization/models/source-locale';
 import { rsformsApi } from '@/features/rsform/backend/api';
 import { cctextApi } from '@/features/rsform/backend/cctext/api';
@@ -61,7 +62,7 @@ export function DlgCreateRelativization() {
   const [targetID, setTargetID] = useState<number | null>(options?.target ?? null);
   const [excludedIDs, setExcludedIDs] = useState<number[]>(options?.excluded ?? []);
   const [manualTitle, setManualTitle] = useState<string | null>(existing?.title ?? null);
-  const [alias, setAlias] = useState(existing?.alias ?? '');
+  const [manualAlias, setAlias] = useState<string | null>(existing?.alias ?? null);
   const [description, setDescription] = useState(existing?.description ?? '');
   const [contextName, setContextName] = useState(options?.context_name ?? '');
   const [pending, setPending] = useState(false);
@@ -90,8 +91,8 @@ export function DlgCreateRelativization() {
   const exclusionOptions = getRelativizationExclusions(schema?.items ?? [], target);
 
   const term = target?.term_resolved.trim() ?? '';
-  const locale = getRelativizationLocale(sourceQuery.data?.raw, options?.locale ?? DEFAULT_LOCALE);
-  const familyName = contextName.trim();
+  const locale = options?.locale ?? getRelativizationLocale(sourceQuery.data?.raw, DEFAULT_LOCALE);
+  const trimmedContext = contextName.trim();
   const canInflect = !!term && manualTitle === null && intl.locale === 'ru' && locale === 'ru';
   const formQuery = useQuery({
     queryKey: [KEYS.cctext, 'inflect', term, Grammeme.gent],
@@ -106,7 +107,15 @@ export function DlgCreateRelativization() {
           term: (canInflect ? formQuery.data?.result.trim() : undefined) || term || target.alias
         })
       : '';
-  const title = manualTitle ?? defaultTitle;
+  const title = manualTitle ?? defaultTitle.slice(0, limits.len_title);
+  const alias =
+    manualAlias ??
+    (source && target
+      ? resultAlias(
+          source.alias,
+          oss.operations.map(op => op.alias)
+        )
+      : '');
 
   const create = useMutation({
     mutationKey: [ossApi.baseKey, 'create-relativization'],
@@ -132,7 +141,7 @@ export function DlgCreateRelativization() {
     !!source &&
     !!schema &&
     !!target &&
-    !!familyName &&
+    !!trimmedContext &&
     !!alias.trim() &&
     !!title.trim() &&
     alias.length <= limits.len_alias &&
@@ -180,7 +189,7 @@ export function DlgCreateRelativization() {
         target: target.id,
         excluded: exclusionOptions.filter(item => excludedIDs.includes(item.id)).map(item => item.id),
         locale,
-        context_name: familyName
+        context_name: trimmedContext
       };
       const { layout, position, expectedTimeUpdate } = getRelativizationPlacement(
         oss,

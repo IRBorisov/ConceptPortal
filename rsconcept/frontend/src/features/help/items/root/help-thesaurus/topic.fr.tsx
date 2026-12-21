@@ -264,7 +264,7 @@ export function HelpThesaurusFr() {
       <ul>
         <li>Cible de relativisation – entité individuelle choisie pour la relativisation.</li>
         <li>
-          Nom de la famille – nom choisi par l’utilisateur et ajouté aux termes du schéma source pour fixer le nouveau
+          Nom d’un contexte – nom choisi par l’utilisateur et ajouté aux termes du schéma source pour fixer le nouveau
           point de vue.
         </li>
         <li>

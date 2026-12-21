@@ -236,11 +236,11 @@ export const topicSearchOverridesFr: Record<HelpTopicValue, HelpSearchOverride> 
       'relativisation',
       'cible de relativisation',
       'ensemble des contextes',
-      'nom de la famille',
+      'nom d’un contexte',
       'dérélativisation'
     ],
     searchText:
-      'Relativisation d’un schéma conceptuel. Cible, nom de la famille, ensemble des contextes et transformation des formules dépendantes.'
+      'Relativisation d’un schéma conceptuel. Cible, nom d’un contexte, ensemble des contextes et transformation des formules dépendantes.'
   },
   [HelpTopic.CC_STRUCTURING]: {
     keywords: ['structuration', 'domaine', 'décomposition', 'organisation concepts'],
