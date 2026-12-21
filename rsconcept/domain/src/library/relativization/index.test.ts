@@ -697,8 +697,8 @@ it('explains why relativization adds a uniqueness axiom without copying the sour
 });
 
 it.each([
-  ['ℬ(S1)', 'состав смены', 'включение', '⊆'],
-  ['S1', 'дежурный', 'принадлежность', '∈']
+  ['ℬ(S1)', 'состав смены', 'включено в', '⊆'],
+  ['S1', 'дежурный', 'принадлежит', '∈']
 ])('describes the domain of a %s focus using the matching relation', (domain, term, relation, operator) => {
   const result = project(
     [
@@ -730,7 +730,7 @@ it('explains why an excluded structure still needs a constraint when its domain 
     term_raw: '',
     definition_formal: '∀c∈S1 S2⊆c',
     definition_raw:
-      'Для каждого контекста «смена» выполняется «доступные работники» (общее значение) включение «состав смены»',
+      'Для каждого контекста «смена» выполняется «доступные работники» (общее значение) включено в «состав смены»',
     convention:
       'Родовая структура «доступные работники» включена в список исключений релятивизации, поэтому её значение общее для всех контекстов. ' +
       'Её область определения зависит от контекста. Аксиома требует, чтобы общее значение было определено в каждом контексте'
