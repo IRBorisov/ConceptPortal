@@ -30,6 +30,19 @@ Portable, principle-level docs (no tool flags or version pins): [`docs/architect
 - Frontend UI text: follow frontend i18n rules; keep `useTx`/`globalTx` ids and `en`/`ru`/`fr` slices synced.
 - API contract changes: sync frontend/backend.
 
+## Commit messages
+
+For every commit, including local fixes, follow the [README](README.md) markers.
+Write the subject in English as `<type>: <imperative summary>`, for example
+`B: Preserve tuple values during relativization`. Aim for 72 characters or fewer.
+Use English for the body too, keeping literal UI strings in their original language.
+
+Choose the marker by the purpose of the change, regardless of the package:
+`F` feature, `B` bug fix, `M` small fix, `R` refactor or cleanup,
+`D` documentation only, `I` infrastructure.
+Before committing, check the subject against `^[FBMRDI]: [A-Z]` even when
+recent commits use other formats.
+
 ## Agent skills
 
 Repo skills live in `.agents/skills/<name>/SKILL.md` (one copy for every agent). This list is the entry point: read the linked file when the task matches, whether or not your host loads that folder.
