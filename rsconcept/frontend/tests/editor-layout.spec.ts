@@ -5,6 +5,32 @@ import { expect, test } from './setup';
 
 const scrollRange = (element: Element) => element.scrollHeight - element.clientHeight;
 
+test('selecting rows keeps the counter and search field in place', async ({ page, api }) => {
+  api.authAdmin();
+  const schema = createRSFormMock(724);
+  schema.items = Array.from({ length: 23 }, (_, i) => createCstMock(i + 1, `X${i + 1}`, CstType.BASE));
+  api.dataRSForms.set(schema.id, schema);
+  api.dataRSModels.set(725, createRSModelMock(725, schema.id));
+
+  for (const path of ['/rsforms/724?tab=1', '/models/725?tab=1']) {
+    await page.goto(path);
+    const counter = page.locator('[data-tour="list-selection"]');
+    const search = page.locator('#constituents_search');
+    await expect(counter).toHaveText('Выбраны 0 из 23');
+    await page.evaluate(() => document.fonts.ready);
+    const width = await counter.evaluate(el => el.getBoundingClientRect().width);
+    const left = await search.evaluate(el => el.getBoundingClientRect().left);
+    const table = page.locator('[data-tour="list-table"]');
+    await table.locator('tbody tr').first().locator('td button').first().click();
+    await expect(counter).toHaveText('Выбраны 1 из 23');
+    expect(await counter.evaluate(el => el.getBoundingClientRect().width)).toBe(width);
+    await table.getByRole('columnheader').first().getByRole('button').click();
+    await expect(counter).toHaveText('Выбраны 23 из 23');
+    expect(await counter.evaluate(el => el.getBoundingClientRect().width)).toBe(width);
+    expect(await search.evaluate(el => el.getBoundingClientRect().left)).toBe(left);
+  }
+});
+
 test('Tab moves directly between the term and formal definition across editors', async ({ page, api }) => {
   api.authAdmin();
   const schema = createRSFormMock(705);
@@ -204,6 +230,10 @@ test(
     await page.goto('/sandbox?tab=2');
     const search = page.locator('#constituents_search_narrow');
     await expect(search).toBeVisible();
+    const resetIcon = page.getByRole('button', { name: 'Сбросить фильтр', exact: true }).locator('svg');
+    const heading = page.locator('[data-tour="concept-form"] h2');
+    await expect(heading).toBeVisible();
+    expect((await resetIcon.boundingBox())!.x).toBe((await heading.boundingBox())!.x);
     await page.getByRole('button', { name: 'Скрыть навигацию' }).click();
     await search.focus();
     const picker = page.getByRole('dialog');

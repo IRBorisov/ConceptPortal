@@ -11,6 +11,7 @@ import { globalIDs, prefixes } from '@/utils/constants';
 import { colorBgGraphNode } from '../../colors';
 import { useCstTooltipStore } from '../../stores/cst-tooltip';
 import { useTermGraphStore } from '../../stores/term-graph';
+import { SelectionStatus } from '../selection-status';
 
 interface ViewHiddenProps {
   items: number[];
@@ -66,12 +67,15 @@ export function ViewHidden({
 
       <div className={cn('py-2 bg-input border-x', isFolded && 'border-b rounded-b-md')}>
         <div className={cn('w-fit select-none cc-view-hidden-header', !isFolded && 'open')}>
-          {localSelected
-            ? tx('tx.termGraph.hidden.status', {
-                selected: localSelected.length,
-                total: items.length
-              })
-            : tx('tx.lib.filter.byHidden')}
+          {localSelected ? (
+            <SelectionStatus
+              messageId='tx.termGraph.hidden.status'
+              selected={localSelected.length}
+              total={items.length}
+            />
+          ) : (
+            tx('tx.lib.filter.byHidden')
+          )}
         </div>
       </div>
 

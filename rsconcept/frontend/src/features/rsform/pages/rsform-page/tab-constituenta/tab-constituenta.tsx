@@ -167,7 +167,6 @@ export function TabConstituenta({ engine }: TabConstituentaProps) {
           <ConstituentsNarrowPicker
             className='min-h-0 flex-1'
             scrollChildren
-            searchClassName='mb-1 ml-6 mt-2 w-fit'
             schema={schema}
             engine={engine}
             activeCst={activeCst}

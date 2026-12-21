@@ -23,7 +23,6 @@ interface ConstituentsNarrowPickerProps {
   showModelFilter?: boolean;
   stopSearchKeyPropagation?: boolean;
   className?: string;
-  searchClassName?: string;
   /** Keep the search bar fixed and scroll only {@link children}. Parent must constrain height. */
   scrollChildren?: boolean;
   children?: ReactNode;
@@ -45,7 +44,6 @@ export function ConstituentsNarrowPicker({
   showModelFilter,
   stopSearchKeyPropagation,
   className,
-  searchClassName,
   scrollChildren,
   children
 }: ConstituentsNarrowPickerProps) {
@@ -58,13 +56,10 @@ export function ConstituentsNarrowPicker({
       ref={containerRef}
       className={cn('relative w-full', scrollChildren && 'flex min-h-0 flex-1 flex-col', className)}
     >
-      <div
-        ref={anchorRef}
-        className={cn('relative shrink-0 lg:hidden', searchClassName)}
-        onFocusCapture={() => setOpen(true)}
-      >
+      <div ref={anchorRef} className='relative mb-1 ml-5 w-fit shrink-0 lg:hidden' onFocusCapture={() => setOpen(true)}>
         <ConstituentsSearch
           id='constituents_search_narrow'
+          className='rounded-md bg-input pl-0'
           compact
           showModelFilter={showModelFilter}
           stopSearchKeyPropagation={stopSearchKeyPropagation}

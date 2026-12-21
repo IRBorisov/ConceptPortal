@@ -1,6 +1,5 @@
 'use client';
 
-import { useTx } from '@/i18n';
 import { CstType } from '@rsconcept/domain/library/rsform';
 
 import { useConceptNavigation } from '@/app';
@@ -15,6 +14,7 @@ import { useMainHeight } from '@/stores/app-layout';
 import { usePreferencesStore } from '@/stores/preferences';
 import { withPreventDefault } from '@/utils/utils';
 
+import { SelectionStatus } from '../../../components/selection-status';
 import { ConstituentsSearch } from '../../../components/view-constituents/constituents-search';
 import { useFilteredItems } from '../../../components/view-constituents/use-filtered-items';
 import { hasActiveCstFilter, useCstSearchStore } from '../../../stores/cst-search';
@@ -24,7 +24,6 @@ import { TableSchemaList } from './table-schema-list';
 import { ToolbarSchemaList } from './toolbar-schema-list';
 
 export function TabSchemaList() {
-  const tx = useTx();
   const router = useConceptNavigation();
   const {
     isContentEditable,
@@ -166,10 +165,7 @@ export function TabSchemaList() {
       >
         {isContentEditable ? (
           <div className='px-2' data-tour='list-selection'>
-            {tx('tx.general.selection.status', {
-              selected: selectedCst.length,
-              total: schema.items.length
-            })}
+            <SelectionStatus selected={selectedCst.length} total={schema.items.length} />
           </div>
         ) : null}
         {!isContentEditable && schema.oss.length > 0 ? (

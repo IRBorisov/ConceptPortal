@@ -1,12 +1,12 @@
 'use client';
 
-import { useTx } from '@/i18n';
 import { CstType } from '@rsconcept/domain/library/rsform';
 import { isSchemaIssue } from '@rsconcept/domain/library/rsform-api';
 import { isModelIssue } from '@rsconcept/domain/library/rsmodel-api';
 
 import { useConceptNavigation } from '@/app';
 import { emitOnboardingAction, OnboardingActionID } from '@/features/onboarding/models/actions';
+import { SelectionStatus } from '@/features/rsform/components/selection-status';
 import { useFilteredItems } from '@/features/rsform/components/view-constituents/use-filtered-items';
 import { useSchemaEdit } from '@/features/rsform/pages/rsform-page/schema-edit-context';
 import { hasActiveCstFilter, useCstSearchStore } from '@/features/rsform/stores/cst-search';
@@ -26,7 +26,6 @@ import { TableModelList } from './table-model-list';
 import { ToolbarModelList } from './toolbar-model-list';
 
 export function TabModelList() {
-  const tx = useTx();
   const router = useConceptNavigation();
   const {
     isContentEditable,
@@ -164,10 +163,7 @@ export function TabModelList() {
       >
         {isContentEditable ? (
           <div className='px-2 shrink-0' data-tour='list-selection'>
-            {tx('tx.general.selection.status', {
-              selected: selectedCst.length,
-              total: schema.items.length
-            })}
+            <SelectionStatus selected={selectedCst.length} total={schema.items.length} />
           </div>
         ) : null}
         <SearchBar

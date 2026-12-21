@@ -27,6 +27,7 @@ import { useFitHeight, useMainHeight } from '@/stores/app-layout';
 import { PARAMETER } from '@/utils/constants';
 
 import { colorGraphEdge } from '../../../colors';
+import { SelectionStatus } from '../../../components/selection-status';
 import { TGConnectionLine } from '../../../components/term-graph/graph/tg-connection';
 import { TGEdgeTypes } from '../../../components/term-graph/graph/tg-edge-types';
 import { applyLayout, inferEdgeType, type TGNode } from '../../../components/term-graph/graph/tg-models';
@@ -409,10 +410,7 @@ export function TGFlow() {
       >
         <ToolbarTGEdit className='pr-1 w-fit whitespace-nowrap backdrop-blur-xs rounded-xl' graph={filteredGraph} />
         <div className='px-2 py-1 select-none whitespace-nowrap backdrop-blur-xs rounded-xl w-fit'>
-          {tx('tx.general.selection.status', {
-            selected: selectedCst.length,
-            total: schema.items.length
-          })}
+          <SelectionStatus selected={selectedCst.length} total={schema.items.length} />
         </div>
         <div className='flex'>
           <div className='flex flex-col w-54'>

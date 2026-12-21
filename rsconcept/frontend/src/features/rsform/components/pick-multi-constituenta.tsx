@@ -17,6 +17,7 @@ import { NoData } from '@/components/view';
 import { describeConstituenta } from '../labels';
 
 import { BadgeConstituenta } from './badge-constituenta';
+import { SelectionStatus } from './selection-status';
 import { ToolbarGraphSelection } from './toolbar-graph-selection';
 
 interface PickMultiConstituentaProps extends Styling {
@@ -104,12 +105,7 @@ export function PickMultiConstituenta({
     <div className={cn(!noBorder && 'border', className)} {...restProps}>
       <div className='px-3 flex justify-between items-center bg-input border-b rounded-t-md'>
         <div className='w-[24ch] select-none whitespace-nowrap'>
-          {items.length > 0
-            ? tx('tx.general.selection.status', {
-                selected: value.length,
-                total: items.length
-              })
-            : tx('tx.cst.plural')}
+          {items.length > 0 ? <SelectionStatus selected={value.length} total={items.length} /> : tx('tx.cst.plural')}
         </div>
         <SearchBar
           id='dlg_constituents_search'

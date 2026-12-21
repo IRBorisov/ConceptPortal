@@ -66,13 +66,12 @@ export function TabEvaluator() {
             'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden',
             'max-lg:flex-1 md:w-195 lg:w-195 lg:shrink-0',
             'mx-0 md:mx-auto lg:mx-0',
-            'pt-16 xs:pt-8'
+            'pt-8 xs:pt-0 lg:pt-8'
           )}
         >
           <ConstituentsNarrowPicker
             className='min-h-0 flex-1'
             scrollChildren
-            searchClassName='mb-1 ml-6 -mt-6 w-fit'
             schema={schema}
             engine={engine}
             activeCst={activeCst}

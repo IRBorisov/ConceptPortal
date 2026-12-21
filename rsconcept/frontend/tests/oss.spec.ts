@@ -37,6 +37,40 @@ test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({
   await expect(page.getByRole('link', { name: 'Библиотека' }).first()).toBeVisible();
 });
 
+test('long OSS operation tooltips scroll only their content', async ({ page, api }) => {
+  const oss = createOssMock(424);
+  oss.operations.push({
+    id: 1,
+    oss: oss.id,
+    operation_type: OperationType.SYNTHESIS,
+    alias: 'ДС',
+    title: 'Назначение дежурных',
+    description: 'Смена\n'.repeat(25),
+    parent: null,
+    is_import: false,
+    has_additions: false,
+    result: null
+  });
+  api.dataOss.set(oss.id, oss);
+
+  await page.setViewportSize({ width: 960, height: 850 });
+  await page.goto(`/oss/${oss.id}`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'Граф' }).click();
+  const tooltip = page.locator('#operation_tooltip');
+  // The graph can still be fitting its nodes into the viewport on the first hover.
+  await expect(async () => {
+    await page.locator('[data-tooltip-id="operation_tooltip"]').hover();
+    await expect(tooltip).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 10000 });
+  const content = tooltip.locator('.react-tooltip-content-wrapper');
+  expect(await tooltip.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+  await content.hover();
+  await page.mouse.wheel(0, 1000);
+  await expect
+    .poll(() => content.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight))
+    .toBe(true);
+});
+
 test('OSS Add offers an editable title and saves relativization from the parameters', async ({ page, api }) => {
   const schema = createRSFormMock(402, 'Родственные отношения');
   schema.items.push({

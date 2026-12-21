@@ -22,7 +22,7 @@ export function OperationTooltip() {
       delayHide={300}
       id={globalIDs.operation_tooltip}
       layer='z-topmost'
-      className='max-w-100 lg:max-w-140 dense max-h-80 lg:max-h-120! overflow-y-auto!'
+      className='box-content max-w-100 lg:max-w-140 dense max-h-80 lg:max-h-120!'
       hidden={!hoverItem}
     >
       {hoverItem && isOperationNode ? <InfoOperation operation={hoverItem} /> : null}
