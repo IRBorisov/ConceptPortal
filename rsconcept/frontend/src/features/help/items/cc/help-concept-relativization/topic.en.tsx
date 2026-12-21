@@ -76,6 +76,12 @@ export function HelpConceptRelativizationEn() {
         yourself.
       </p>
       <p>
+        When you add a constituent to the source schema, the Portal places its successor after the successor of the
+        preceding constituent. Edits and deletions preserve the relative order of the remaining constituents. Where
+        formal dependencies require it, the Portal moves constituents below those they reference. This also applies to
+        constituents you added to the result yourself.
+      </p>
+      <p>
         When changes propagate or parameters change, the OSS preserves your edits to surviving constituents. Other texts
         are recalculated. To change formal expressions of inherited constituents or generated artifacts, edit the source
         schema or the relativization parameters. When the focus is a base set, the context structure inherits from it

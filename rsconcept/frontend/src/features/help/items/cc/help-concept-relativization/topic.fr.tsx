@@ -81,6 +81,12 @@ export function HelpConceptRelativizationFr() {
         concernent pas les constituants que vous ajoutez vous-même.
       </p>
       <p>
+        Quand vous ajoutez un constituant au schéma source, le Portail place son successeur après celui du constituant
+        précédent. Les modifications et les suppressions préservent l’ordre relatif des autres constituants. Si les
+        dépendances formelles l’exigent, le Portail déplace les constituants après ceux auxquels ils font référence.
+        Cette règle vaut aussi pour les constituants que vous avez ajoutés au résultat.
+      </p>
+      <p>
         Lors de la propagation des changements ou de la modification des paramètres, le SOS conserve vos modifications
         sur les constituants qui subsistent. Les autres textes sont recalculés. Pour modifier les expressions formelles
         des constituants hérités ou des artefacts générés, modifiez le schéma source ou les paramètres de

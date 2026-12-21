@@ -2,15 +2,16 @@
 from rest_framework.exceptions import ValidationError
 
 from apps.library.models import LibraryItem
-from apps.rsform.models import DELETED_ALIAS, Attribution, Constituenta, CstType, RSForm, RSFormCached
+from apps.rsform.models import DELETED_ALIAS, Attribution, Constituenta, CstType, RSFormCached
 from apps.rsform.models.api_RSLanguage import get_type_prefix
 from apps.rsform.relativization import EDITABLE_TEXT_FIELDS, TEXT_FIELDS, calculate_projection, require_valid_projection
 from apps.rsform.utils import replace_entities, replace_globals
 
 from .models.PropagationFacade import PropagationFacade
 from .models.Relativization import Relativization, RelativizationRow
-from .propagation_state import mark_schema
+from .propagation_state import mark_schema, order_requested
 from .relativization import correspondence, correspondence_key, store_correspondence
+from .relativization_order import apply_projection_order
 
 Match = tuple[dict, RelativizationRow | None, dict, Constituenta | None]
 MUTABLE_FIELDS = (
@@ -59,7 +60,7 @@ def refresh_projection(
         relativization.save(update_fields=['parameters', 'attribution', 'passport'])
     if changed:
         result.save(update_fields=['time_update'])
-        mark_schema(result.pk)
+        mark_schema(result.pk, reordered=order_requested(relativization.source_id))
 
 
 def _allocate_aliases(rows: list[Match], used: set[str]) -> dict[str, str]:
@@ -160,16 +161,18 @@ def _apply_projection(
                 mapped[name] = getattr(current, name)
             if 'convention' in old.text_overrides:
                 mapped['convention'] = replace_entities(mapped['convention'], renamed)
-        updates.append((proposal['id'], current, mapped))
+        updates.append((proposal, current, mapped))
 
-    changed_shape = bool(removed or renamed)
-    current_ids, changed = _write_updates(schema, updates, propagation, changed_shape)
+    # Remove stale inputs before checking the order of the refreshed definitions.
+    placeholder_changed = False
     for pk in placeholders:
         if known[pk].definition_formal != DELETED_ALIAS:
             data = {'definition_formal': DELETED_ALIAS}
             old_data = schema.update_cst(pk, data)
             propagation.after_update_cst(schema.pk, pk, data, old_data)
-            changed = True
+            placeholder_changed = True
+    changed_shape = bool(removed or renamed)
+    current_ids, changed = _write_updates(schema, updates, propagation, changed_shape, relativization.source_id)
     new_rows = []
     for proposal, old, _, current in rows:
         if old is None or current is None:
@@ -180,17 +183,17 @@ def _apply_projection(
         [current_ids[row['container']], current_ids[row['attribute']]] for row in projection['attribution']
     ]
     changed = _apply_attributions(result.pk, relativization.attribution, attributes, propagation) or changed
-    return attributes, changed or changed_shape
+    return attributes, changed or changed_shape or placeholder_changed
 
 
 def _write_updates(
-    schema: RSFormCached, updates: list[tuple[int, Constituenta | None, dict]], propagation: PropagationFacade,
-    changed_shape: bool,
+    schema: RSFormCached, updates: list[tuple[dict, Constituenta | None, dict]], propagation: PropagationFacade,
+    changed_shape: bool, source_id: int,
 ) -> tuple[dict[int, int], bool]:
     created: list[Constituenta] = []
     existing: list[tuple[Constituenta, dict]] = []
     current_ids = {}
-    for draft_id, current, item in updates:
+    for proposal, current, item in updates:
         if current is None:
             current = Constituenta.objects.create(
                 schema_id=schema.pk, order=len(schema.cache.constituents) + len(created),
@@ -199,10 +202,9 @@ def _write_updates(
             created.append(current)
         else:
             existing.append((current, item))
-        current_ids[draft_id] = current.pk
+        current_ids[proposal['id']] = current.pk
 
     schema.cache.insert_multi(created)
-    order_changed = _apply_order(schema, list(current_ids.values()))
     changes: list[tuple[int, CstType | None, dict, dict]] = []
     for current, item in existing:
         new_type = None
@@ -218,8 +220,12 @@ def _write_updates(
             old_data = schema.update_cst(current.pk, modifications) if modifications else {}
             changes.append((current.pk, new_type, modifications, old_data))
 
+    # Check the final expressions, including local references rewritten by alias changes.
+    projected = [(proposal, current_ids[proposal['id']]) for proposal, _, _ in updates]
+    order_changed = apply_projection_order(schema, source_id, projected, {row.pk for row in created})
     if created or changed_shape:
         schema.resolve_all_text()
+    created.sort(key=lambda row: row.order)
     propagation.after_create_cst(created)
     for cst_id, new_type, modifications, old_data in changes:
         if new_type is not None:
@@ -227,18 +233,6 @@ def _write_updates(
         if modifications:
             propagation.after_update_cst(schema.pk, cst_id, modifications, old_data)
     return current_ids, bool(created or changes or order_changed)
-
-
-def _apply_order(schema: RSFormCached, projected_ids: list[int]) -> bool:
-    projected = iter(schema.cache.by_id[pk] for pk in projected_ids)
-    managed = set(projected_ids)
-    current = schema.cache.constituents
-    ordered = [next(projected) if cst.pk in managed else cst for cst in current]
-    if ordered == current:
-        return False
-    RSForm.save_order(ordered)
-    schema.cache.constituents = ordered
-    return True
 
 
 def _apply_attributions(source_id: int, old_pairs: list[list[int]], pairs: list[list[int]],
