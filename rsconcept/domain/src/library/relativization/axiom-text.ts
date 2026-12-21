@@ -29,7 +29,7 @@ const words = {
         'Аксиома гарантирует, что по контексту можно однозначно определить это значение'
     }),
     domain: (name: string, context: string, bound: string, subset: boolean) =>
-      `Для каждого контекста ${context} выполняется ${name} ${subset ? 'включение' : 'принадлежность'} ${bound}`
+      `Для каждого контекста ${context} выполняется ${name} ${subset ? 'включено в' : 'принадлежит'} ${bound}`
   },
   en: {
     quote: (s: string) => '“' + s + '”',
