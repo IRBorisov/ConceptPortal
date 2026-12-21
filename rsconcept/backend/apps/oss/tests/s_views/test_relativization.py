@@ -1,8 +1,10 @@
 ''' Regression tests for changes propagated through relativization. '''
 from concurrent.futures import ThreadPoolExecutor
+from importlib import import_module
 from threading import Event
 
 from django.db import connection, connections, transaction
+from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase, skipUnlessDBFeature
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
@@ -83,6 +85,84 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(result.convention, 'Count once.')
         self._relativize(existing=operation)
         self.assertEqual(self._row(operation, term, 'family').pk, result.pk)
+
+    @staticmethod
+    def _detach_old_results():
+        state = MigrationExecutor(connection).loader.project_state([('oss', '0017_relativization')])
+        migration = import_module('apps.oss.migrations.0018_detach_relativization_results')
+        migration.detach_results(state.apps, connection.schema_editor())
+
+    def test_upgrade_keeps_old_results_as_editable_inputs_with_downstream_synthesis(self):
+        term = self.source.insert_last('D1', definition_formal='X1', term_raw='Members')
+        operation = self._relativize()
+        graph = self._row(operation, term, 'family')
+        Constituenta.objects.filter(pk=graph.pk).update(
+            alias='D1', cst_type='term', definition_formal='I{(c, v) | c:∈S1; v:=c}', term_raw='Custom graph',
+        )
+        graph.refresh_from_db()
+        carrier = self._row(operation, self.base, 'carrier')
+        replica = self.oss.create_replica(operation)
+        structure = self.other.insert_last('S1', definition_formal='ℬ(ℬ(X1)×ℬ(X1))')
+        dependent = self.other.insert_last('D1', definition_formal='Pr1(S1)')
+        synthesis = self._synthesize('Use graph', operation, self.other_operation, [
+            (self.other_base, carrier), (structure, graph),
+        ])
+        child = Inheritance.objects.get(operation=synthesis, parent=dependent).child
+        before = list(Constituenta.objects.filter(schema_id=operation.result_id).order_by('pk').values())
+        layout = OperationSchema.layoutQ(self.oss.model.pk).data
+        self._detach_old_results()
+        operation.refresh_from_db()
+        self.assertEqual(operation.operation_type, OperationType.INPUT)
+        self.assertEqual(before, list(Constituenta.objects.filter(schema_id=operation.result_id).order_by('pk').values()))
+        self.assertEqual(layout, OperationSchema.layoutQ(self.oss.model.pk).data)
+        self.assertFalse(operation.getQ_arguments().exists())
+        self.assertFalse(operation.inheritances.exists())
+        self.assertFalse(Relativization.objects.exists())
+        self.assertFalse(RelativizationRow.objects.exists())
+        self.assertTrue(operation.getQ_replicas().filter(replica=replica).exists())
+        self.assertTrue(synthesis.getQ_arguments().filter(argument=operation).exists())
+        self.assertTrue(synthesis.getQ_substitutions().filter(original=structure, substitution=graph).exists())
+        self.assertEqual(Inheritance.objects.get(operation=synthesis, parent=dependent).child_id, child.pk)
+        child.refresh_from_db()
+        self.assertEqual(child.definition_formal, 'Pr1(D1)')
+        details = self.client.get(f'/api/oss/{self.oss.model.pk}/details')
+        node = next(item for item in details.data['operations'] if item['id'] == operation.pk)
+        self.assertEqual(node['operation_type'], 'input')
+        self.assertFalse(node['is_import'])
+        self.assertEqual(self._update(term, term_raw='Changed source').status_code, 200)
+        graph.refresh_from_db()
+        self.assertEqual(graph.term_raw, 'Custom graph')
+        self.assertEqual(self._update(graph, definition_formal='I{(c, v) | c:∈S1; v:=c∩c}').status_code, 200)
+        new = self._relativize(item_data={'alias': 'New', 'title': 'New result', 'parent': None})
+        self.assertEqual(self._row(new, term, 'family').definition_formal, '[c∈S1] c')
+
+    def test_upgrade_detaches_every_result_in_a_chain(self):
+        first = self._relativize()
+        axis = self._row(first, self.base, 'axis')
+        self.source = RSForm(first.result)
+        second = self._relativize(
+            axis, source_operation=first,
+            item_data={'alias': 'Nested', 'title': 'Second projection', 'parent': None},
+        )
+        self._detach_old_results()
+        for operation in (first, second):
+            result_id = operation.result_id
+            operation.refresh_from_db()
+            self.assertEqual(operation.operation_type, OperationType.INPUT)
+            self.assertEqual(operation.result_id, result_id)
+            self.assertFalse(operation.getQ_arguments().exists())
+            self.assertFalse(operation.inheritances.exists())
+        self.assertFalse(RelativizationRow.objects.exists())
+
+    def test_upgrade_checks_source_access_before_removing_links(self):
+        operation = self._relativize()
+        LibraryItem.objects.filter(pk=self.source.model.pk).update(access_policy='private')
+        LibraryItem.objects.filter(pk=operation.result_id).update(access_policy='public')
+        with self.assertRaisesRegex(RuntimeError, 'Check access'):
+            self._detach_old_results()
+        self.assertTrue(operation.getQ_arguments().exists())
+        self.assertTrue(operation.inheritances.exists())
+        self.assertTrue(Relativization.objects.filter(operation=operation).exists())
 
     def test_reconfiguration_preserves_reference_to_own_result_term(self):
         operation = self._relativize()
