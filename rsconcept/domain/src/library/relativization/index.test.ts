@@ -620,7 +620,7 @@ it('explains why relativization adds a uniqueness axiom without copying the sour
   expect(result.get(axiom.id)).toMatchObject({
     term_raw: '',
     term_resolved: '',
-    definition_raw: 'Для каждого допустимого контекста «смена» сущность «доступные работники» единственна',
+    definition_raw: 'Для каждого контекста «смена» сущность «доступные работники» единственна',
     convention:
       'Сущность «доступные работники» не входит в список исключений релятивизации, поэтому её значение задают отдельно для каждого контекста. ' +
       'Аксиома гарантирует, что по контексту можно однозначно определить это значение'
@@ -656,8 +656,8 @@ it('explains why an excluded structure still needs a constraint when its domain 
 });
 
 it.each([
-  ['en', 'shift', 'supervisor', 'For every admissible context “shift”, the entity “supervisor” is unique'],
-  ['fr', 'équipe', 'responsable', 'Pour chaque contexte admissible « équipe », l’entité « responsable » est unique']
+  ['en', 'shift', 'supervisor', 'For every context “shift”, the entity “supervisor” is unique'],
+  ['fr', 'équipe', 'responsable', 'Pour chaque contexte « équipe », l’entité « responsable » est unique']
 ] as const)('uses the same uniqueness rule for individual values in %s', (locale, context, term, definition) => {
   const items = [row(1, 'X1', CstType.BASE, '', 'X'), row(2, 'S1', CstType.STRUCTURED, 'X1', term)];
   const result = project(items, [], 1, context, locale);
