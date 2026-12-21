@@ -28,11 +28,21 @@ export function HelpConceptRelativizationFr() {
         du schéma source peuvent être associés à cet ensemble ou être exclus de la relativisation.
       </p>
       <p>
-        Un concept exclu conserve une valeur commune et arrête la propagation sur ce chemin. Les contraintes initiales
-        restent applicables. Les nouveaux axiomes imposent un seul couple par contexte dans chaque nouvelle relation. Sa
-        valeur peut être vide. Un terme dépendant devient une fonction du contexte. Une fonction ou un prédicat reçoit
-        le contexte en premier argument si le corps ou un domaine de paramètre en dépend. Les conditions dépendantes
-        valent pour chaque contexte.
+        Un concept exclu conserve une valeur commune et arrête la propagation sur ce chemin. Si le domaine d’une
+        structure générique exclue dépend du contexte, le Portail ajoute un axiome qui vérifie la contrainte initiale
+        dans chaque contexte. Supposons que les personnes disponibles doivent faire partie de l’équipe. Si vous excluez
+        les « personnes disponibles » de la relativisation, chacune doit faire partie de toutes les équipes.
+      </p>
+      <p>
+        Le Portail ajoute un axiome d’unicité pour chaque nouvelle relation. À chaque contexte doit correspondre un seul
+        couple de la forme (contexte, valeur). Si la valeur est un ensemble, l’unicité porte sur l’ensemble tout entier.
+        Par exemple, plusieurs personnes peuvent être disponibles pour une équipe. Si personne n’est disponible, le
+        couple doit tout de même figurer dans la relation, avec l’ensemble vide comme valeur.
+      </p>
+      <p>
+        Un terme dépendant devient une fonction du contexte. Une fonction ou un prédicat reçoit le contexte en premier
+        argument si le corps ou un domaine de paramètre en dépend. Les conditions dépendantes valent pour chaque
+        contexte.
       </p>
       <p>
         Dans les <LinkTopic text='définitions formelles' topic={HelpTopic.CC_CONSTITUENTA} />, le Portail utilise une{' '}

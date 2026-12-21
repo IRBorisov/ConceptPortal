@@ -28,9 +28,19 @@ export function HelpConceptRelativizationEn() {
         this set or excluded from relativization.
       </p>
       <p>
-        An excluded concept has one shared value and stops propagation along that path. Original constraints still
-        apply. New axioms require exactly one pair per context in each new relation. An empty set can be a value. A
-        dependent term becomes a function of the context. A function or predicate takes a new first argument when its
+        An excluded concept has one shared value and stops propagation along that path. If the domain of an excluded
+        generic structure depends on the context, the Portal adds an axiom that checks the original constraint in each
+        context. For example, suppose available workers must be on the shift roster. If you exclude “available workers”
+        from relativization, every worker in that shared set must be on every shift roster.
+      </p>
+      <p>
+        The Portal adds a uniqueness axiom for each new relation. Each context must occur in exactly one pair of the
+        form (context, value). If the value is a set, uniqueness applies to the whole set. For example, several workers
+        may be available for a shift. If none are available, the pair must still be present, with the empty set as its
+        value.
+      </p>
+      <p>
+        A dependent term becomes a function of the context. A function or predicate takes a new first argument when its
         body or a parameter domain depends on the context. Dependent conditions apply in every context.
       </p>
       <p>

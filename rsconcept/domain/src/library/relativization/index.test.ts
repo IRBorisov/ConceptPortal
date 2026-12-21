@@ -605,6 +605,69 @@ it('checks nested powersets on actual members even above the powerset limit', ()
   }
 });
 
+it('explains why relativization adds a uniqueness axiom without copying the source convention', () => {
+  const items = [
+    row(1, 'X1', CstType.BASE, '', 'работники'),
+    row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'состав смены'),
+    row(3, 'S2', CstType.STRUCTURED, 'ℬ(X1)', 'доступные работники', {
+      convention: 'Учитываются работники из @{S1|gent,sing}.'
+    })
+  ];
+  const result = project(items, [1]);
+  const axiom = result.proposals.find(p => p.role === 'uniqueness')!;
+  expect(axiom.missing).toEqual([]);
+  expect(axiom.ambiguous).toEqual([]);
+  expect(result.get(axiom.id)).toMatchObject({
+    term_raw: '',
+    term_resolved: '',
+    definition_raw: 'Для каждого допустимого контекста «смена» сущность «доступные работники» единственна',
+    convention:
+      'Сущность «доступные работники» не входит в список исключений релятивизации, поэтому её значение задают отдельно для каждого контекста. ' +
+      'Аксиома гарантирует, что по контексту можно однозначно определить это значение'
+  });
+  const excluded = project(items, [1, 3]);
+  expect(excluded.proposals.filter(p => p.origin === 3).map(p => p.role)).toEqual(['preserved']);
+});
+
+it('explains why an excluded structure still needs a constraint when its domain varies by context', () => {
+  const items = [
+    row(1, 'X1', CstType.BASE, '', 'работники'),
+    row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'состав смены', { convention: 'Состав утверждён.' }),
+    row(3, 'S2', CstType.STRUCTURED, 'ℬ(S1)', 'доступные работники', { convention: 'См. @{S1|nomn,sing}.' })
+  ];
+  const excluded = project(items, [1, 3]);
+  expect(excluded.proposals.some(p => p.role === 'uniqueness')).toBe(false);
+  const shared = excluded.proposals.find(p => p.role === 'sharedDomain')!;
+  expect(shared.ambiguous).toEqual([]);
+  expect(excluded.get(shared.id)).toMatchObject({
+    term_raw: '',
+    definition_formal: '∀c∈S1 S2⊆c',
+    definition_raw:
+      'В каждом контексте «смена» сущность «доступные работники» (общее значение) является подмножеством множества «состав смены» (в данном контексте)',
+    convention:
+      'Родовая структура «доступные работники» включена в список исключений релятивизации, поэтому её значение общее для всех контекстов. ' +
+      'Её область определения зависит от контекста. Аксиома требует, чтобы общее значение было определено в каждом контексте'
+  });
+  const local = project(items, [1]);
+  const constraint = local.get(local.proposals.find(p => p.role === 'domain')!.id);
+  expect(constraint.term_raw).toBe('');
+  expect(constraint.convention).toContain('Аксиома восстанавливает');
+  expect(constraint.convention).not.toContain('исключений');
+});
+
+it.each([
+  ['en', 'shift', 'supervisor', 'For every admissible context “shift”, the entity “supervisor” is unique'],
+  ['fr', 'équipe', 'responsable', 'Pour chaque contexte admissible « équipe », l’entité « responsable » est unique']
+] as const)('uses the same uniqueness rule for individual values in %s', (locale, context, term, definition) => {
+  const items = [row(1, 'X1', CstType.BASE, '', 'X'), row(2, 'S1', CstType.STRUCTURED, 'X1', term)];
+  const result = project(items, [], 1, context, locale);
+  const axiom = result.get(result.proposals.find(p => p.role === 'uniqueness')!.id);
+  expect(axiom.term_raw).toBe('');
+  expect(axiom.definition_raw).toBe(definition);
+  expect(axiom.convention).toContain(term);
+  expect(axiom.convention).not.toMatch(/\.$/);
+});
+
 it('requires a focus name only if used by the uniqueness text', () => {
   const items = shifts();
   items[1].term_raw = items[1].term_resolved = '';
