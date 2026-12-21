@@ -45,6 +45,7 @@ type CrossMapping = Map<number, AliasMapping>;
 /** Validator for Substitution table. */
 export class SubstitutionValidator {
   public errors: SubstitutionErrorDescription[] = [];
+  public readonly functionStructureWarnings = new Set<Substitution>();
   public suggestions: Substitution[] = [];
 
   private schemas: RSForm[];
@@ -92,14 +93,15 @@ export class SubstitutionValidator {
     }
   }
 
-  public validate(): boolean {
+  public validate({ allowFunctionStructure = false } = {}): boolean {
     this.errors = [];
+    this.functionStructureWarnings.clear();
     this.suggestions = [];
     this.calculateSuggestions();
     if (this.substitutions.length === 0) {
       return true;
     }
-    if (!this.checkTypes()) {
+    if (!this.checkTypes(allowFunctionStructure)) {
       return false;
     }
     if (!this.checkTypificationCycles()) {
@@ -166,7 +168,7 @@ export class SubstitutionValidator {
     }
   }
 
-  private checkTypes(): boolean {
+  private checkTypes(allowFunctionStructure: boolean): boolean {
     for (const item of this.substitutions) {
       const original = this.cstByID.get(item.original);
       const substitution = this.cstByID.get(item.substitution);
@@ -179,6 +181,14 @@ export class SubstitutionValidator {
         (!original.analysis.success || !substitution.analysis.success)
       ) {
         return this.reportError(SubstitutionErrorType.incorrectCst, [substitution.alias, original.alias]);
+      }
+      if (
+        allowFunctionStructure &&
+        ((original.cst_type === CstType.FUNCTION && substitution.cst_type === CstType.STRUCTURED) ||
+          (original.cst_type === CstType.STRUCTURED && substitution.cst_type === CstType.FUNCTION))
+      ) {
+        this.functionStructureWarnings.add(item);
+        continue;
       }
       switch (substitution.cst_type) {
         case CstType.NOMINAL: {
@@ -359,6 +369,9 @@ export class SubstitutionValidator {
       return false;
     }
     for (const item of this.substitutions) {
+      if (this.functionStructureWarnings.has(item)) {
+        continue;
+      }
       const original = this.cstByID.get(item.original)!;
       if (
         original.cst_type === CstType.BASE ||

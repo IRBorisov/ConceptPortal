@@ -341,6 +341,8 @@ export const txLibraryEn: Record<string, string> = {
   'tx.substitution.table.empty': 'Add at least one substitution',
   'tx.substitution.table.hint': 'Table of constituent identifications',
   'tx.substitution.table.validate.success': 'Substitution table validated',
+  'tx.substitution.warning.functionStructure':
+    'A function and a generic structure belong to different classes. This substitution still allows you to create the synthesis.',
   'tx.substitution.add': 'Add a substitution',
   'tx.substitution.add.hint': 'Add to substitution table',
   'tx.substitution.suggestion.accept': 'Accept suggestion',

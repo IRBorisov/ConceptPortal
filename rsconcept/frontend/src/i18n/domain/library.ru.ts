@@ -345,6 +345,8 @@ export const txLibraryRu: Record<string, string> = {
   'tx.substitution.table.empty': 'Добавьте хотя бы одно отождествление',
   'tx.substitution.table.hint': 'Таблица отождествлений конституент',
   'tx.substitution.table.validate.success': 'Таблица отождествлений прошла проверку',
+  'tx.substitution.warning.functionStructure':
+    'Терм-функция и родовая структура относятся к разным классам. Это отождествление не мешает создать синтез.',
   'tx.substitution.add': 'Добавьте отождествление',
   'tx.substitution.add.hint': 'Добавить в таблицу отождествлений',
   'tx.substitution.suggestion.accept': 'Принять предложение',

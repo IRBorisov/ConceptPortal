@@ -27,7 +27,7 @@ export function SubstitutionValiditySync({
     .map(operation => operation.result)
     .filter(id => id !== null);
   const schemas = useRSForms(schemasIDs);
-  const isCorrect = new SubstitutionValidator(schemas, substitutions).validate();
+  const isCorrect = new SubstitutionValidator(schemas, substitutions).validate({ allowFunctionStructure: true });
 
   useEffect(
     function syncSubstitutionValidity() {

@@ -5,7 +5,11 @@ export function HelpSubstitutionsFr() {
   return (
     <>
       <h1>{tx('tx.substitution.table')}</h1>
-      <p>Une paire d'identifications désignant le remplacement des occurrences d'un constituant par un autre.</p>
+      <p>Chaque paire du tableau indique quel constituant en remplace un autre.</p>
+      <p>
+        Si vous identifiez une fonction (F) à une structure générique (S), un avertissement sous le tableau signale la
+        différence de classes. Le bouton « Créer » reste disponible dans la boîte de dialogue de synthèse.
+      </p>
       <p>
         La table d'identifications impose les contraintes suivantes :
         <ul>

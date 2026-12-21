@@ -345,6 +345,8 @@ export const txLibraryFr: Record<string, string> = {
   'tx.substitution.table.empty': 'Ajoutez au moins une identification',
   'tx.substitution.table.hint': 'Tableau des identifications de constituantes',
   'tx.substitution.table.validate.success': 'Le tableau des identifications a été validé',
+  'tx.substitution.warning.functionStructure':
+    'Une fonction et une structure générique appartiennent à des classes différentes. Cette identification permet tout de même de créer la synthèse.',
   'tx.substitution.add': 'Ajoutez une substitution',
   'tx.substitution.add.hint': 'Ajouter au tableau des substitutions',
   'tx.substitution.suggestion.accept': 'Accepter la suggestion',
