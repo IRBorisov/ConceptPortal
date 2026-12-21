@@ -306,14 +306,8 @@ export function projectRelativization(
     const computed = after.cstByID.get(pending.id)!;
     const ambiguous = new Set<string>();
     if (row.role === 'uniqueness' || row.role === 'domain' || row.role === 'sharedDomain') {
-      const { text, unnamed } = proposeAxiom(
-        row.role,
-        original!,
-        target,
-        options,
-        before.cstByAlias,
-        localOrigins,
-        value => transferText(value, undefined, stableAliases, terms, ambiguous)
+      const { text, unnamed } = proposeAxiom(row.role, original!, target, options, before.cstByAlias, value =>
+        transferText(value, undefined, stableAliases, terms, ambiguous)
       );
       Object.assign(pending, text);
       const domain = applyAliasMapping(original!.definition_formal, identities).replace(/\s/g, '');

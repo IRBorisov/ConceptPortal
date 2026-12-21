@@ -12,7 +12,6 @@ import { type ProposalFields } from './proposal-text';
 const words = {
   ru: {
     quote: (s: string) => '«' + s + '»',
-    local: 'в данном контексте',
     shared: 'общее значение',
     context: 'контекст',
     subsets: '«все подмножества»',
@@ -30,11 +29,10 @@ const words = {
         'Аксиома гарантирует, что по контексту можно однозначно определить это значение'
     }),
     domain: (name: string, context: string, bound: string, subset: boolean) =>
-      `В каждом контексте ${context} сущность ${name} является ${subset ? 'подмножеством' : 'элементом'} множества ${bound}`
+      `Для каждого контекста ${context} верно, что ${name} ${subset ? 'является подмножеством' : 'принадлежит множеству'} ${bound}`
   },
   en: {
     quote: (s: string) => '“' + s + '”',
-    local: 'in this context',
     shared: 'shared value',
     context: 'context',
     subsets: 'subsets of',
@@ -52,11 +50,10 @@ const words = {
         'The axiom ensures that each context uniquely determines this value'
     }),
     domain: (name: string, context: string, bound: string, subset: boolean) =>
-      `In each context ${context}, ${name} is ${subset ? 'a subset' : 'an element'} of ${bound}`
+      `For every context ${context}, ${name} ${subset ? 'is a subset of' : 'belongs to'} ${bound}`
   },
   fr: {
     quote: (s: string) => '« ' + s + ' »',
-    local: 'dans ce contexte',
     shared: 'valeur commune',
     context: 'contexte',
     subsets: 'sous-ensembles de',
@@ -74,7 +71,7 @@ const words = {
         'L’axiome garantit que chaque contexte détermine cette valeur de manière unique'
     }),
     domain: (name: string, context: string, bound: string, subset: boolean) =>
-      `Dans chaque contexte ${context}, ${name} est un ${subset ? 'sous-ensemble' : 'élément'} de ${bound}`
+      `Pour chaque contexte ${context}, ${name} ${subset ? 'est un sous-ensemble de' : 'appartient à'} ${bound}`
   }
 };
 
@@ -84,7 +81,6 @@ export function proposeAxiom(
   target: Constituenta,
   options: ProjectionOptions,
   sources: Map<string, Constituenta>,
-  localOrigins: Set<number | null>,
   transfer: (value: string) => string
 ): { text: ProposalFields; unnamed: boolean } {
   const w = words[options.locale];
@@ -105,10 +101,7 @@ export function proposeAxiom(
   const describe = (node: AstNode): string => {
     const literal = original.definition_formal.slice(node.from, node.to);
     const source = sources.get(literal);
-    if (source) {
-      const label = name(source);
-      return localOrigins.has(source.id) ? label + ' (' + w.local + ')' : label;
-    }
+    if (source) return name(source);
     const parts = node.children.map(describe).join(', ');
     if (node.typeID === TokenID.DECART) return w.product + ' (' + parts + ')';
     if (node.typeID === TokenID.BOOLEAN) return w.subsets + ' (' + parts + ')';

@@ -696,6 +696,26 @@ it('explains why relativization adds a uniqueness axiom without copying the sour
   expect(excluded.proposals.filter(p => p.origin === 3).map(p => p.role)).toEqual(['preserved']);
 });
 
+it.each([
+  ['ℬ(S1)', 'состав смены', 'является подмножеством', '⊆'],
+  ['S1', 'дежурный', 'принадлежит множеству', '∈']
+])('describes the domain of a %s focus using the matching relation', (domain, term, relation, operator) => {
+  const result = project(
+    [
+      row(1, 'X1', CstType.BASE, '', 'работники'),
+      row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'допущенные к работе'),
+      row(3, 'S2', CstType.STRUCTURED, domain, term)
+    ],
+    [1],
+    3
+  );
+  const axiom = result.get(result.proposals.find(p => p.role === 'domain')!.id);
+  expect(axiom.definition_formal).toContain(`c${operator}`);
+  expect(axiom.definition_raw).toBe(
+    `Для каждого контекста «смена» верно, что «${term}» ${relation} «допущенные к работе»`
+  );
+});
+
 it('explains why an excluded structure still needs a constraint when its domain varies by context', () => {
   const items = [
     row(1, 'X1', CstType.BASE, '', 'работники'),
@@ -710,7 +730,7 @@ it('explains why an excluded structure still needs a constraint when its domain 
     term_raw: '',
     definition_formal: '∀c∈S1 S2⊆c',
     definition_raw:
-      'В каждом контексте «смена» сущность «доступные работники» (общее значение) является подмножеством множества «состав смены» (в данном контексте)',
+      'Для каждого контекста «смена» верно, что «доступные работники» (общее значение) является подмножеством «состав смены»',
     convention:
       'Родовая структура «доступные работники» включена в список исключений релятивизации, поэтому её значение общее для всех контекстов. ' +
       'Её область определения зависит от контекста. Аксиома требует, чтобы общее значение было определено в каждом контексте'
