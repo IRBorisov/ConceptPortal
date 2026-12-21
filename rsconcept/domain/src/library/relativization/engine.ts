@@ -322,7 +322,10 @@ export function transformRelativization(
       const domain = applyAliasMapping(labelType(type), output);
       return type.typeID === TypeID.tuple ? '(' + domain + ')' : domain;
     }
-    return applyAliasMapping(expression, output);
+    const domain = applyAliasMapping(expression, output);
+    const ast = asts.get(alias);
+    // In axis × (A × B), the whole tuple must remain the second coordinate.
+    return affected.has(alias) && ast?.typeID === TokenID.DECART && !ast.parenthesis ? '(' + domain + ')' : domain;
   }
 
   let lastKernelIndex = -1;

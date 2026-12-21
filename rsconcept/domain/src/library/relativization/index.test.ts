@@ -271,6 +271,39 @@ describe('context values', () => {
   const workers = { id: 1, type: 'basic', value: { 1: 'Иван', 2: 'Пётр', 3: 'Анна', 4: 'Олег', 5: 'Мария' } };
   const qualifiedWorkers = { id: 3, type: 'shape:ℬ(*)', value: [1, 3] };
 
+  it('keeps a tuple over shared sets as the second coordinate of a context pair', () => {
+    const source = [
+      row(1, 'X1', CstType.BASE, '', 'работники'),
+      row(2, 'S1', CstType.STRUCTURED, 'X1×X1', 'пара работников'),
+      row(3, 'S2', CstType.STRUCTURED, 'X1×ℬ(X1)', 'руководитель и группа'),
+      row(4, 'D1', CstType.TERM, 'pr1(S1)'),
+      row(5, 'D2', CstType.TERM, 'pr2(S1)'),
+      row(6, 'D3', CstType.TERM, '{D1, D2}'),
+      row(7, 'D4', CstType.TERM, 'pr2(S2)')
+    ];
+    const { items, get, proposal } = project(source, [1]);
+    expect(get(3).definition_formal).toBe('ℬ(S1×(X1×ℬ(X1)))');
+    expect(proposal(3).afterType).toBe('ℬ((X1×X1)×(X1×ℬ(X1)))');
+    expect(get(7).alias).toBe('F4');
+    expect(proposal(7).afterType).toBe('[X1×X1] → ℬ(X1)');
+
+    const first = tuple([1, 2]);
+    const second = tuple([2, 3]);
+    const bindings = [
+      workers,
+      { id: 2, type: 'shape:ℬ(*×*)', value: [first, second] },
+      {
+        id: 3,
+        type: 'shape:ℬ((*×*)×(*×ℬ(*)))',
+        value: [tuple([first, tuple([1, [2, 3]])]), tuple([second, tuple([2, []])])]
+      }
+    ];
+    const groups = row(100, 'D1', CstType.TERM, 'I{(c,v) | c:∈S1; v:=F4[c]}');
+    expect(evaluateCondition([...items, groups], bindings, groups.id)).toEqual(
+      set([tuple([first, [2, 3]]), tuple([second, []])])
+    );
+  });
+
   it('counts each shift and rejects a third shift without a qualified worker', () => {
     const { items, get } = project(shifts(), [1, 3]);
     const groups = [
