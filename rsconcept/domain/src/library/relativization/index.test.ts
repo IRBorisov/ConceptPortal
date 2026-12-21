@@ -147,8 +147,8 @@ describe('relativization projection', () => {
     const callable = result.items.find(item => item.id === 4)!;
     expect(callable).toMatchObject({
       term_raw: 'loops',
-      definition_raw:
-        'In the selected context “Graphs”, choose arguments in declaration order. Selects the elements common to {(a,a)}, F2[c, S1].'
+      definition_raw: '',
+      convention: ''
     });
     expect(callable.definition_formal).toMatch(/^\[c∈S2, a∈c\]/);
     expect(result.proposals.filter(proposal => proposal.formalInvalid)).toEqual([]);
@@ -158,6 +158,27 @@ describe('relativization projection', () => {
         { target: 4, excluded: [], locale: 'en', contextName: 'context' }
       )
     ).toBeNull();
+  });
+
+  it.each(['ru', 'en', 'fr'] as const)('preserves dependent definitions and comments in %s', locale => {
+    const source = [
+      row(1, 'X1', CstType.BASE, '', 'работники'),
+      row(2, 'S1', CstType.STRUCTURED, 'ℬ(X1)', 'состав смены'),
+      row(3, 'D1', CstType.TERM, 'S1∩X1', 'назначенные дежурные', {
+        definition_raw: 'Работники по графику.',
+        convention: 'График утверждает диспетчер.'
+      }),
+      row(4, 'F1', CstType.FUNCTION, '[x∈S1] {x}', 'выбор', { definition_raw: 'Выбранный работник.' }),
+      row(5, 'A1', CstType.AXIOM, 'D1≠∅', 'наличие дежурных', { definition_raw: 'Есть дежурные.' }),
+      row(6, 'T1', CstType.STATEMENT, 'A1 ∨ S1=∅'),
+      row(7, 'D2', CstType.TERM, 'card(S1)', 'численность смены', { definition_raw: 'Число работников по графику.' })
+    ];
+    const result = project(source, [1], 2, 'смена', locale);
+    for (const { id, definition_raw, convention } of source.slice(2)) {
+      expect(result.get(id)).toMatchObject({ definition_raw, convention });
+    }
+    const predicate = result.proposals.find(p => p.role === 'predicate')!;
+    expect(result.get(predicate.id)).toMatchObject({ definition_raw: 'Есть дежурные.', convention: '' });
   });
 
   it.each(['@{D7|gent,plur}', '@{D7|}'])('keeps a nameless entity as plain text for review (%s)', reference => {

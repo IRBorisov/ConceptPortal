@@ -557,7 +557,7 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertTrue(function.definition_formal.startswith('[c∈'))
         inherited = Inheritance.objects.get(operation=external, parent=function).child
         self.assertTrue(function.term_resolved)
-        self.assertTrue(function.definition_resolved)
+        self.assertEqual(function.definition_resolved, 'The additional set.')
         self.assertEqual(inherited.term_resolved, function.term_resolved)
         self.assertEqual(inherited.definition_resolved, function.definition_resolved)
         own = self._create_term(relativization.result_id, 'D99', function.alias, function)

@@ -41,7 +41,8 @@ export function HelpConceptRelativizationEn() {
       </p>
       <p>
         A dependent term becomes a function of the context. A function or predicate takes a new first argument when its
-        body or a parameter domain depends on the context. Dependent conditions apply in every context.
+        body or a parameter domain depends on the context. Choose arguments in declaration order. For example, first
+        select a shift, then a worker on that shift. Dependent conditions apply in every context.
       </p>
       <p>
         In <LinkTopic text='formal definitions' topic={HelpTopic.CC_CONSTITUENTA} />, the Portal uses a helper function

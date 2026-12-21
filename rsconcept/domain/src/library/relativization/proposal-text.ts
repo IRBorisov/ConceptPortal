@@ -21,7 +21,7 @@ interface TextTemplates {
   contextLabel: string;
   accessorName: string;
   accessorConvention: string;
-  descriptions: Record<Exclude<RelativizationRole, 'preserved' | AxiomRole>, Description>;
+  descriptions: Record<'carrier' | 'axis' | 'relation' | 'accessor', Description>;
 }
 
 const text: Record<TextLocale, TextTemplates> = {
@@ -45,10 +45,6 @@ const text: Record<TextLocale, TextTemplates> = {
             ? `подмножество ${subject ? `множества ${subject}` : 'общего множества'}`
             : `соответствующее значение${subject ? ` ${subject}` : ''}`
         })`,
-      family: ({ subject }) => subject,
-      callable: ({ context }) => `Первый аргумент — контекст вида ${context}`,
-      condition: ({ context }) => `Условие выполняется для каждого контекста вида ${context}`,
-      predicate: ({ context }) => `Проверяет условие для заданного контекста вида ${context}`,
       accessor: ({ context }) => `Извлекает значение, сопоставленное заданному контексту вида ${context}`
     }
   },
@@ -68,10 +64,6 @@ const text: Record<TextLocale, TextTemplates> = {
         `Pairs of the form (context of type ${context}, ${
           isSet ? `subset of ${subject || 'the common set'}` : `corresponding value${subject ? ` of ${subject}` : ''}`
         })`,
-      family: ({ subject }) => subject,
-      callable: ({ context }) => `The first argument is a context of type ${context}`,
-      condition: ({ context }) => `The condition holds for every context of type ${context}`,
-      predicate: ({ context }) => `Checks the condition for the given context of type ${context}`,
       accessor: ({ context }) => `Retrieves the value associated with the given context of type ${context}`
     }
   },
@@ -96,10 +88,6 @@ const text: Record<TextLocale, TextTemplates> = {
             ? `sous-ensemble de ${subject || 'l’ensemble commun'}`
             : `valeur correspondante${subject ? ` de ${subject}` : ''}`
         })`,
-      family: ({ subject }) => subject,
-      callable: ({ context }) => `Le premier argument est un contexte de type ${context}`,
-      condition: ({ context }) => `La condition est satisfaite pour chaque contexte de type ${context}`,
-      predicate: ({ context }) => `Vérifie la condition pour le contexte donné de type ${context}`,
       accessor: ({ context }) => `Extrait la valeur associée au contexte donné de type ${context}`
     }
   }
@@ -119,6 +107,13 @@ export function proposeText(
 
   const templates = text[locale];
   const context = templates.quote(contextName);
+  const term = original.term_raw.trim();
+  const suffix = role === 'axis' ? contextName : `${templates.contextLabel} ${context}`;
+  const term_raw = term ? `${term} (${suffix})` : role === 'axis' ? contextName : '';
+  if (role === 'family' || role === 'callable' || role === 'condition' || role === 'predicate') {
+    return { ...original, term_raw };
+  }
+
   const description = templates.descriptions[role]({
     context,
     subject: subject ? templates.quote(subject) : '',
@@ -133,11 +128,5 @@ export function proposeText(
     };
   }
 
-  const term = original.term_raw.trim();
-  const suffix = role === 'axis' ? contextName : `${templates.contextLabel} ${context}`;
-  const term_raw = term ? `${term} (${suffix})` : role === 'axis' ? contextName : '';
-  if (role === 'axis' || role === 'relation') {
-    return { ...original, term_raw, convention: paragraphs(description, original.convention) };
-  }
-  return { ...original, term_raw, definition_raw: paragraphs(description, original.definition_raw) };
+  return { ...original, term_raw, convention: paragraphs(description, original.convention) };
 }
