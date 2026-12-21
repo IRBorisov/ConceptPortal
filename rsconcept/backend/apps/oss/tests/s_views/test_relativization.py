@@ -310,7 +310,66 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertIn(error_key, response.data)
         self.assertEqual(state(), before)
 
-    def test_reject_target_deletion_retyping_and_invalid_definition(self):
+    def test_unresolved_focus_recovers_without_losing_synthesis_links(self):
+        bound = self.source.insert_last('S5', definition_formal='ℬ(X1)')
+        focus = self.source.insert_last('S4', definition_formal='ℬ(X1×S5)')
+        term = self.source.insert_last('D1', definition_formal='Pr1(S4)')
+        op = self._relativize(focus, excluded=[self.base])
+        axis = self._row(op, focus, 'axis')
+        family = self._row(op, term, 'family')
+        relation = self._row(op, bound, 'relation')
+        rule = self._row(op, focus, 'domain')
+        self.assertEqual(self._update(rule, definition_raw='Local rule').status_code, status.HTTP_200_OK)
+        other = self.other.insert_last('S1', definition_formal='ℬ(X1)')
+        downstream = self._synthesize('Next', op, self.other_operation, [(other, relation)])
+        link = downstream.getQ_substitutions().get()
+        inherited = Inheritance.objects.get(operation=downstream, parent=axis).child
+        own = self._create_term(op.result_id, 'D99', f'{family.alias}[debool({axis.alias})]', family)
+
+        def snapshot():
+            return list(Constituenta.objects.filter(schema_id__in=[op.result_id, downstream.result_id])
+                        .order_by('pk').values_list('pk', 'alias', 'definition_formal', 'definition_raw'))
+
+        before = snapshot()
+        for definition in ('ℬ(S4×S5)', 'X1∪', ''):
+            with self.subTest(definition=definition):
+                response = self._update(focus, definition_formal=definition)
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                for item in (axis, inherited):
+                    item.refresh_from_db()
+                    self.assertEqual(item.definition_formal, 'DEL')
+                self.assertEqual(self._row(op, term, 'family').pk, family.pk)
+                if definition == 'X1∪':
+                    self._relativize(focus, excluded=[self.base], existing=op)
+                self.assertEqual(downstream.getQ_substitutions().get().pk, link.pk)
+                self.assertEqual(Constituenta.objects.get(pk=own.pk).definition_formal, own.definition_formal)
+                self.assertEqual(self._row(op, focus, 'domain').definition_raw, 'Local rule')
+                response = self._update(focus, definition_formal='ℬ(X1×S5)')
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                self.assertEqual(snapshot(), before)
+
+    def test_create_and_reconfigure_with_incomplete_focus(self):
+        focus = self.source.insert_last('S4', definition_formal='ℬ(S4×X1)')
+        op = self._relativize(focus)
+        axis = self._row(op, focus, 'axis')
+        self.assertEqual(axis.definition_formal, 'DEL')
+        updated = self._relativize(focus, excluded=[self.base], existing=op)
+        self.assertEqual(self._row(updated, focus, 'axis').pk, axis.pk)
+        self.assertEqual(self._update(focus, definition_formal='ℬ(X1)').status_code, status.HTTP_200_OK)
+        axis.refresh_from_db()
+        shared = self._row(updated, self.base, 'preserved')
+        self.assertEqual(axis.definition_formal, f'ℬℬ({shared.alias})')
+
+    def test_previous_untyped_structure_becomes_a_relation_in_place(self):
+        structure = self.source.insert_last('S1', definition_formal='ℬ(S1)')
+        op = self._relativize()
+        relation = self._row(op, structure, 'relation')
+        # Simulate the provenance stored by the previous calculator.
+        RelativizationRow.objects.filter(result=relation).update(role='preserved')
+        self.assertEqual(self._update(structure, definition_formal='ℬ(X1)').status_code, status.HTTP_200_OK)
+        self.assertEqual(self._row(op, structure, 'relation').pk, relation.pk)
+
+    def test_reject_target_deletion_and_retyping(self):
         target = self.source.insert_last(
             'S1', definition_formal='X1', term_raw='Selected vertices', convention='A set of vertices.',
         )
@@ -328,7 +387,6 @@ class TestRelativizationPropagation(EndpointTester):
             ('delete', lambda: self._delete(target)),
             ('substitute', lambda: self._substitute(target, new_target)),
             ('change type', lambda: self._update(target, cst_type='term')),
-            ('invalidate definition', lambda: self._update(target, definition_formal='X1\u222a')),
         ):
             with self.subTest(change=change):
                 self._assert_rejected(action, 'target', operations)

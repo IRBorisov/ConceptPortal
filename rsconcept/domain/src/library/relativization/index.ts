@@ -85,6 +85,8 @@ export interface RelativizationProposal {
 
 export type RelativizationProjection = ProjectionSource & {
   proposals: RelativizationProposal[];
+  /** Source structures whose missing type can temporarily hide generated constraints. */
+  unresolvedDomains?: number[];
 };
 
 const core = new Set<CstType>([CstType.BASE, CstType.CONSTANT, CstType.STRUCTURED]);
@@ -287,6 +289,9 @@ export function projectRelativization(
     items[index].definition_formal = row.definition_formal;
   });
   const after = analyze(items);
+  // Only failures downstream of unresolved source domains are expected. Keep
+  // checking independent branches and any types that could still be inferred.
+  const incomplete = new Set([...transformed.incomplete, ...after.graph.expandAllOutputs(transformed.incomplete)]);
   const roots = after.items.filter(item => core.has(item.cst_type) || item.cst_type === CstType.AXIOM);
   const kernel = new Set([...roots.map(item => item.id), ...after.graph.expandAllInputs(roots.map(item => item.id))]);
   const byAlias = new Map(transformed.items.map(row => [row.alias, row]));
@@ -304,6 +309,7 @@ export function projectRelativization(
     const original = row.origin === null ? undefined : before.cstByID.get(row.origin);
     const old = fields(original);
     const computed = after.cstByID.get(pending.id)!;
+    const inheritedFailure = !computed.analysis.success && incomplete.has(pending.id);
     const ambiguous = new Set<string>();
     if (row.role === 'uniqueness' || row.role === 'domain' || row.role === 'sharedDomain') {
       const { text, unnamed } = proposeAxiom(row.role, original!, target, options, before.cstByAlias, value =>
@@ -326,7 +332,7 @@ export function projectRelativization(
         missing: unnamed ? ['term_raw'] : [],
         inKernel: kernel.has(pending.id),
         changed: true,
-        formalInvalid: !computed.analysis.success
+        formalInvalid: !computed.analysis.success && !inheritedFailure
       };
     }
     const component = inspectComponent(
@@ -409,6 +415,10 @@ export function projectRelativization(
       (generatedCallable || (changedMeaning && original?.analysis.valueClass != null));
     const failsAnalysis =
       !computed.analysis.success && (generatedCallable || (changedMeaning && original?.analysis.success === true));
+    const invalidFamily =
+      row.role === 'family' &&
+      (computed.effectiveType?.typeID !== TypeID.function ||
+        typeText(computed.effectiveType.result) !== applyAliasMapping(beforeType, stableAliases));
     return {
       id: pending.id,
       origin: row.origin,
@@ -425,12 +435,10 @@ export function projectRelativization(
       changed,
       evidence,
       retainedParameterCalls: retained.get(row.alias),
-      formalInvalid:
-        losesComputability ||
-        failsAnalysis ||
-        (row.role === 'family' &&
-          (computed.effectiveType?.typeID !== TypeID.function ||
-            typeText(computed.effectiveType.result) !== applyAliasMapping(beforeType, stableAliases)))
+      // A known type conflict in the source is independent of a missing context type.
+      formalInvalid: inheritedFailure
+        ? row.role === 'family' && original?.is_type_mismatch === true
+        : losesComputability || failsAnalysis || invalidFamily
     };
   });
 
@@ -449,5 +457,5 @@ export function projectRelativization(
         proposal.component = components.get(expression.slice(bound.from, bound.to)) ?? null;
     }
   }
-  return { items: orderedItems, attribution: source.attribution, proposals };
+  return { items: orderedItems, attribution: source.attribution, proposals, unresolvedDomains: transformed.incomplete };
 }

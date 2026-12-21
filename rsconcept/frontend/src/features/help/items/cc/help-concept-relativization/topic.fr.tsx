@@ -23,9 +23,9 @@ export function HelpConceptRelativizationFr() {
       </p>
       <p>
         Pour obtenir l’<b>ensemble des contextes</b>, le Portail applique l’
-        <LinkTopic text='opérateur d’ensemble des parties' topic={HelpTopic.RSL_TYPIFICATION} /> au domaine de
-        définition de la cible. Les autres <LinkTopic text='concepts non définis' topic={HelpTopic.CC_CONSTITUENTA} />{' '}
-        du schéma source peuvent être associés à cet ensemble ou être exclus de la relativisation.
+        <LinkTopic text='opérateur d’ensemble des parties' topic={HelpTopic.RSL_TYPIFICATION} /> au type de la cible.
+        Les autres <LinkTopic text='concepts non définis' topic={HelpTopic.CC_CONSTITUENTA} /> du schéma source peuvent
+        être associés à cet ensemble ou être exclus de la relativisation.
       </p>
       <p>
         Un concept exclu conserve une valeur commune et arrête la propagation sur ce chemin. Si le domaine d’une
@@ -88,9 +88,15 @@ export function HelpConceptRelativizationFr() {
         l’ensemble est un artefact généré par l’opération.
       </p>
       <p>
-        Le Portail rejette une modification du schéma source si elle rend la cible invalide ou introduit une erreur dans
-        les définitions ou les types transformés. Avant de supprimer la cible ou de changer son type, choisissez une
-        autre cible dans les paramètres de l’opération.
+        Si le Portail ne peut pas déterminer le type de la cible, il enregistre le résultat avec <code>DEL</code> comme
+        domaine de définition de l’ensemble des contextes. Les expressions dépendantes peuvent afficher des erreurs.
+        Corrigez le domaine de la cible dans le schéma source. Le SOS recalcule automatiquement le résultat lié. Pour un
+        résultat indépendant, corrigez-le séparément ou recréez-le.
+      </p>
+      <p>
+        Avant de supprimer la cible ou de lui attribuer un type non admissible, choisissez une autre cible dans les
+        paramètres de l’opération. Le Portail rejette toujours les modifications qui introduisent de nouvelles erreurs
+        de transformation.
       </p>
     </>
   );
