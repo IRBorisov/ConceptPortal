@@ -24,7 +24,7 @@ const words = {
       `При релятивизации формальное определение родовой структуры ${name} больше не выражает все исходные ограничения. ` +
       'Аксиома восстанавливает их для каждого контекста',
     unique: (name: string, context: string) => ({
-      definition_raw: `Для каждого допустимого контекста ${context} сущность ${name} единственна`,
+      definition_raw: `Для каждого контекста ${context} сущность ${name} единственна`,
       convention:
         `Сущность ${name} не входит в список исключений релятивизации, поэтому её значение задают отдельно для каждого контекста. ` +
         'Аксиома гарантирует, что по контексту можно однозначно определить это значение'
@@ -46,7 +46,7 @@ const words = {
       `After relativization, the formal definition of the generic structure ${name} no longer captures all the original constraints. ` +
       'The axiom restores them for each context',
     unique: (name: string, context: string) => ({
-      definition_raw: `For every admissible context ${context}, the entity ${name} is unique`,
+      definition_raw: `For every context ${context}, the entity ${name} is unique`,
       convention:
         `The entity ${name} is not excluded from relativization, so its value is specified separately for each context. ` +
         'The axiom ensures that each context uniquely determines this value'
@@ -68,7 +68,7 @@ const words = {
       `Après la relativisation, la définition formelle de la structure générique ${name} ne traduit plus toutes les contraintes initiales. ` +
       'L’axiome les rétablit pour chaque contexte',
     unique: (name: string, context: string) => ({
-      definition_raw: `Pour chaque contexte admissible ${context}, l’entité ${name} est unique`,
+      definition_raw: `Pour chaque contexte ${context}, l’entité ${name} est unique`,
       convention:
         `L’entité ${name} ne figure pas dans la liste des exclusions de la relativisation. Sa valeur est donc définie pour chaque contexte. ` +
         'L’axiome garantit que chaque contexte détermine cette valeur de manière unique'
