@@ -36,7 +36,7 @@ export const createSynthesisContentEn: Record<string, TourStepContent> = {
           On <b>Substitutions</b>, build the{' '}
           <TourHelpLink text='substitution table' topic={HelpTopic.UI_SUBSTITUTIONS} /> of argument-schema constituents
           that should be treated as one constituent. Validation below the table shows the check result; rows may offer{' '}
-          <b>suggestions</b> (accept or ignore).
+          <b>suggestions</b> (accept or ignore). You can create the synthesis despite the warning for an F and S pair.
         </p>
         <p>
           For <IconConsolidation className='inline-icon' /> <b>Rhombus</b> synthesis (shared ancestors), add duplicate

@@ -56,6 +56,46 @@ function mockSchema(items: Constituenta[], edges: number[][] = [], id = 790, ali
 }
 
 describe('SubstitutionValidator', () => {
+  it('only treats function–structure pairs as warnings when explicitly allowed', () => {
+    const schema = mockSchema([
+      mockConstituenta({
+        id: 1,
+        alias: 'F1',
+        cst_class: CstClass.DERIVED,
+        cst_type: CstType.FUNCTION,
+        definition_formal: '[c∈X1] c'
+      }),
+      mockConstituenta({
+        id: 2,
+        alias: 'S1',
+        cst_class: CstClass.BASIC,
+        cst_type: CstType.STRUCTURED,
+        definition_formal: 'ℬ(X1×X1)'
+      }),
+      mockConstituenta({ id: 3, alias: 'X1', cst_class: CstClass.BASIC, cst_type: CstType.BASE, definition_formal: '' })
+    ]);
+    for (const pair of [
+      { original: 1, substitution: 2 },
+      { original: 2, substitution: 1 }
+    ]) {
+      const validator = new SubstitutionValidator([schema], [pair]);
+      expect(validator.validate({ allowFunctionStructure: true })).toBe(true);
+      expect(validator.functionStructureWarnings.has(pair)).toBe(true);
+      expect(validator.validate()).toBe(false);
+      expect(validator.errors[0].code).toBe(SubstitutionErrorType.invalidClasses);
+      expect(validator.functionStructureWarnings.size).toBe(0);
+    }
+    const mixed = new SubstitutionValidator(
+      [schema],
+      [
+        { original: 2, substitution: 1 },
+        { original: 3, substitution: 1 }
+      ]
+    );
+    expect(mixed.validate({ allowFunctionStructure: true })).toBe(false);
+    expect(mixed.errors[0].code).toBe(SubstitutionErrorType.invalidClasses);
+  });
+
   it('validate does not throw when substitutions table is empty', () => {
     const schema = mockSchema([
       mockConstituenta({
@@ -129,6 +169,8 @@ describe('SubstitutionValidator', () => {
       }
     ]);
     expect(SubstitutionErrorType.definitionCycle).toBe(0x8906);
+    expect(validator.validate({ allowFunctionStructure: true })).toBe(false);
+    expect(validator.errors[0].code).toBe(SubstitutionErrorType.definitionCycle);
   });
 
   it('allows identification that does not create a definition cycle', () => {

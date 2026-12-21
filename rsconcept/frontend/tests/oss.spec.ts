@@ -71,6 +71,62 @@ test('long OSS operation tooltips scroll only their content', async ({ page, api
     .toBe(true);
 });
 
+test('OSS synthesis warns about a function and a structure but submits the pair', async ({ page, api }) => {
+  const functions = createRSFormMock(421);
+  functions.items.push(createCstMock(1, 'X1', CstType.BASE), createCstMock(2, 'F1', CstType.FUNCTION, '[c∈X1] c'));
+  const structures = createRSFormMock(422);
+  structures.items.push(createCstMock(3, 'X2', CstType.BASE), createCstMock(4, 'S1', CstType.STRUCTURED, 'ℬ(X2×X2)'));
+  const oss = createOssMock(423);
+  for (const schema of [functions, structures]) {
+    api.dataRSForms.set(schema.id, schema);
+    const id = oss.operations.length + 1;
+    oss.operations.push({
+      id,
+      oss: oss.id,
+      operation_type: OperationType.INPUT,
+      alias: schema.alias,
+      title: schema.title,
+      description: '',
+      parent: null,
+      is_import: false,
+      has_additions: true,
+      result: schema.id
+    });
+    oss.layout.push({ nodeID: `o${id}`, x: id * 200, y: 0, width: 150, height: 40 });
+  }
+  api.dataOss.set(oss.id, oss);
+  const endpoint = `/api/oss/${oss.id}/create-synthesis`;
+  await page.route(`**${endpoint}`, route => route.fulfill({ status: 201, json: { new_operation: 3, oss } }));
+  await page.goto(`/oss/${oss.id}`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'Граф' }).click();
+  await page.getByRole('button', { name: /^Добавить/ }).click();
+  await page.getByRole('button', { name: /Синтез концептуальных схем/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Синтез' });
+  const create = dialog.getByRole('button', { name: 'Создать', exact: true });
+  await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('Syn');
+  await expect(create).toBeDisabled();
+  for (const schema of [functions, structures]) {
+    await dialog.getByRole('combobox').last().click();
+    await page.getByRole('button', { name: new RegExp(`^${schema.alias}`) }).click();
+  }
+  await dialog.getByRole('tab', { name: 'Отождествления' }).click();
+  for (const [index, alias] of ['F1', 'S1'].entries()) {
+    await dialog.getByRole('combobox').filter({ hasText: 'Аргумент' }).first().click();
+    await page.getByRole('button', { name: new RegExp(`^${oss.operations[index].alias}`) }).click();
+    await dialog.getByRole('combobox').filter({ hasText: 'Выберите конституенту' }).first().click();
+    await page.getByRole('button', { name: new RegExp(`^${alias}`) }).click();
+  }
+  await dialog.getByRole('button', { name: 'Добавить в таблицу отождествлений' }).click();
+  await expect(dialog.locator('textarea:visible')).toHaveValue(/разным классам/);
+  await expect(create).toBeEnabled();
+  const saved = waitForApiResponse(page, { url: endpoint, method: 'POST' });
+  await create.click();
+  expect((await saved).request().postDataJSON()).toMatchObject({
+    arguments: [1, 2],
+    substitutions: [{ original: 4, substitution: 2 }]
+  });
+});
+
 test('OSS Add offers an editable title and saves relativization from the parameters', async ({ page, api }) => {
   const schema = createRSFormMock(402, 'Родственные отношения');
   schema.items.push({

@@ -39,7 +39,8 @@ export const createSynthesisContentFr: Record<string, TourStepContent> = {
           Dans <b>Identifications</b>, construisez la{' '}
           <TourHelpLink text="table d'identification" topic={HelpTopic.UI_SUBSTITUTIONS} /> des constituantes des
           schémas arguments qui doivent représenter une seule constituante. Sous la table — le résultat de la
-          vérification ; dans les lignes — des <b>suggestions</b> (accepter ou ignorer).
+          vérification ; dans les lignes — des <b>suggestions</b> (accepter ou ignorer). Vous pouvez créer la synthèse
+          malgré l’avertissement pour une paire F et S.
         </p>
         <p>
           Pour une <IconConsolidation className='inline-icon' /> synthèse en <b>losange</b> (ancêtres communs), ajoutez

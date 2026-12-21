@@ -5,7 +5,11 @@ export function HelpSubstitutionsEn() {
   return (
     <>
       <h1>{tx('tx.substitution.table')}</h1>
-      <p>A pair of identifications denoting the replacement of occurrences of one constituent by another.</p>
+      <p>Each pair in the table specifies which constituent replaces another.</p>
+      <p>
+        Pairing a function (F) with a generic structure (S) shows a warning about different classes below the table. You
+        can still click Create in the synthesis dialog.
+      </p>
       <p>
         The identification table imposes the following constraints:
         <ul>

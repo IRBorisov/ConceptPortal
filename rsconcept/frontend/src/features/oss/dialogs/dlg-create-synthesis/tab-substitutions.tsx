@@ -34,10 +34,12 @@ export function TabSubstitutions({ oss, inputs, substitutions, fields }: TabSubs
   const schemas = useRSForms(schemasIDs);
 
   const validator = new SubstitutionValidator(schemas, substitutions);
-  const isCorrect = validator.validate();
-  const validationMessages = isCorrect
-    ? [tx('tx.substitution.table.validate.success')]
-    : validator.errors.map(error => describeSubstitutionError(error));
+  const isCorrect = validator.validate({ allowFunctionStructure: true });
+  const validationMessages = isCorrect ? [] : validator.errors.map(error => describeSubstitutionError(error));
+  if (validator.functionStructureWarnings.size > 0) {
+    validationMessages.push(tx('tx.substitution.warning.functionStructure'));
+  }
+  const hasMessages = validationMessages.length > 0;
   const { SubstitutionsField } = fields;
 
   return (
@@ -56,9 +58,9 @@ export function TabSubstitutions({ oss, inputs, substitutions, fields }: TabSubs
 
       <TextArea
         disabled
-        value={validationMessages.join('\n')}
+        value={hasMessages ? validationMessages.join('\n') : tx('tx.substitution.table.validate.success')}
         rows={4}
-        areaClassName={isCorrect ? '' : 'border-accent-red-foreground border-2'}
+        areaClassName={hasMessages ? 'border-accent-red-foreground border-2' : ''}
       />
     </div>
   );
