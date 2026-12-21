@@ -8,6 +8,7 @@ import { HelpTopic } from '@/features/help';
 import { BadgeHelp } from '@/features/help/components/badge-help';
 import { MiniSelectorOSS } from '@/features/library/components/mini-selector-oss';
 import { EditorTourID } from '@/features/onboarding/tours/editor-tours';
+import { areOwnConstituents, canToggleCrucial } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { Dropdown, DropdownButton, useDropdown } from '@/components/dropdown';
@@ -57,6 +58,12 @@ export function ToolbarSchemaList({ className, onDeselectAll }: ToolbarSchemaLis
   const filter = useCstSearchStore(state => state.filter);
   const hasActiveFilter = hasActiveCstFilter(query, filter);
 
+  const moveDisabled =
+    isProcessing ||
+    hasActiveFilter ||
+    selectedCst.length === schema.items.length ||
+    !areOwnConstituents(schema, selectedCst);
+
   return (
     <div className={cn('cc-icons items-start outline-hidden', className)} data-tour='list-toolbar'>
       {schema.oss.length > 0 ? (
@@ -77,25 +84,21 @@ export function ToolbarSchemaList({ className, onDeselectAll }: ToolbarSchemaLis
         aria-label={tx('tx.general.moveUp')}
         icon={<IconMoveUp size='1.25rem' className='icon-primary' />}
         onClick={moveUp}
-        disabled={
-          isProcessing || selectedCst.length === 0 || selectedCst.length === schema.items.length || hasActiveFilter
-        }
+        disabled={moveDisabled}
       />
       <MiniButton
         title={prepareTooltip(tx('tx.general.moveDown'), 'Alt + ↓')}
         aria-label={tx('tx.general.moveDown')}
         icon={<IconMoveDown size='1.25rem' className='icon-primary' />}
         onClick={moveDown}
-        disabled={
-          isProcessing || selectedCst.length === 0 || selectedCst.length === schema.items.length || hasActiveFilter
-        }
+        disabled={moveDisabled}
       />
       <MiniButton
         title={tx('tx.cst.crucial')}
         aria-label={tx('tx.cst.crucial.toggle')}
         icon={<IconCrucial size='1.25rem' className='icon-primary' />}
         onClick={toggleCrucial}
-        disabled={isProcessing || selectedCst.length === 0}
+        disabled={isProcessing || !canToggleCrucial(schema, selectedCst)}
       />
       <div ref={menuRef} onBlur={handleMenuBlur} className='relative hidden xs:block'>
         <MiniButton

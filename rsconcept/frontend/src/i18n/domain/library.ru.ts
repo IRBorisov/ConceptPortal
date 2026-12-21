@@ -143,7 +143,8 @@ export const txLibraryRu: Record<string, string> = {
   'tx.concept.derived.hint': 'Выводимые понятия и утверждения',
   'tx.concept.inherited.plural': 'Наследованные',
   'tx.concept.inherited.select': 'Выделить наследованные',
-  'tx.concept.inherited.definition.readOnly': 'Невозможно изменить определение наследника',
+  'tx.concept.inherited.definition.readOnly':
+    'Формальное определение наследованной или порождённой релятивизацией конституенты защищено от изменений',
   'tx.concept.inheritor': 'Наследник',
   'tx.concept.parametric.short': 'Параметр...',
   'tx.concept.parametric.hint': 'Параметризованные – понятия, определения которых содержат внешние параметры',
@@ -559,7 +560,8 @@ export const txLibraryRu: Record<string, string> = {
   'tx.termGraph.edit.validate.inheritedEdge': 'Нельзя удалять или добавлять связь между наследниками из одной схемы',
 
   'tx.substitution.error.reuseOriginal': 'Повторное использование удаляемой конституенты при отождествлении',
-  'tx.substitution.error.substituteInherited': 'Нельзя удалять наследованные конституенты при отождествлении',
+  'tx.substitution.error.substituteInherited':
+    'При отождествлении нельзя удалить наследованную или порождённую релятивизацией конституенту',
   'tx.substitution.error.invalidIDs': 'Ошибка в идентификаторах схем',
   'tx.substitution.error.incorrectCst': 'Ошибка {from} -> {to}: некорректное выражение конституенты',
   'tx.substitution.error.invalidBasic': 'Ошибка {from} -> {to}: замена структурного понятия базисным множеством',

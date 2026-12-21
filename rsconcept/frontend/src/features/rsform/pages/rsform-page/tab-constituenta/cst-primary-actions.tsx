@@ -6,6 +6,7 @@ import { canProduceStructure } from '@rsconcept/domain/library/rsform-api';
 
 import { type UnsavedSaveHandler, useUnsavedChanges } from '@/app';
 import { PillValueClass } from '@/features/rsform/components/pill-valueClass';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { TextButton } from '@/components/control/text-button';
 import { cn } from '@/components/utils';
@@ -90,7 +91,7 @@ export function ConstituentaPrimaryActions({
             <PillCrucial
               value={crucial}
               toggleValue={toggleCrucial}
-              disabled={disabled || isProcessing || isModified}
+              disabled={disabled || isProcessing || isModified || activeCst.is_projected}
             />
           ) : null}
 
@@ -98,7 +99,7 @@ export function ConstituentaPrimaryActions({
             <PillValueClass
               value={!isProperty}
               toggleValue={toggleValueClass}
-              disabled={disabled || isProcessing || isModified || activeCst.is_inherited || activeCst.is_projected}
+              disabled={disabled || isProcessing || isModified || isManagedConstituenta(activeCst)}
             />
           ) : null}
         </div>
@@ -109,7 +110,7 @@ export function ConstituentaPrimaryActions({
           text={tx('tx.general.rename')}
           title={isModified ? tx('tx.general.changes.unsaved.hint') : tx('tx.cst.rename')}
           onClick={promptRename}
-          disabled={isModified}
+          disabled={isModified || activeCst.is_projected}
           className='text-sm'
         />
       ) : null}

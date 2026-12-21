@@ -3,6 +3,8 @@
 import { useTx } from '@/i18n';
 import { type Constituenta, type RSForm } from '@rsconcept/domain/library';
 
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
+
 import { MiniButton } from '@/components/control';
 import { IconDropArrow, IconDropArrowUp } from '@/components/icons';
 import { cn } from '@/components/utils';
@@ -101,7 +103,7 @@ export function ViewHidden({
                 'cc-view-hidden-item w-12 rounded-md text-center select-none',
                 cst.crucial && 'text-primary',
                 localSelected.includes(cstID) && 'selected',
-                cst.is_inherited && 'inherited'
+                isManagedConstituenta(cst) && 'inherited'
               )}
               style={{ backgroundColor: colorBgGraphNode(cst, coloring) }}
               onClick={event => handleClick(event, cstID)}

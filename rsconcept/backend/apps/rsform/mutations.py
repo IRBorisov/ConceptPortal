@@ -236,7 +236,7 @@ def move_constituents(item: LibraryItem, validated: dict, request: Request | Non
     with transaction.atomic():
         _lock_schema(item, request)
         if request is not None:
-            _require_own_constituents([cst.pk for cst in validated['items']])
+            _require_own_constituents([cst.pk for cst in validated['items']], item.pk)
         schema = m.RSForm(item)
         schema.move_cst(target=validated['items'], destination=validated['move_to'])
         mark_schema(item.pk)

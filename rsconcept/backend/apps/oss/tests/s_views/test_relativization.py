@@ -72,6 +72,27 @@ class TestRelativizationPropagation(EndpointTester):
         )
         self.assertFalse(Inheritance.objects.filter(child_id=carrier.result_id).exists())
 
+    def test_generated_axiom_is_protected_without_an_inheritance_link(self):
+        structure = self.source.insert_last('S1', definition_formal='ℬ(X1)', term_raw='Edges')
+        operation = self._relativize()
+        axiom = self._row(operation, structure, 'uniqueness')
+        self.assertFalse(Inheritance.objects.filter(child=axiom).exists())
+        own = self._create_term(operation.result_id, 'D99', 'X1', axiom)
+        url = f'/api/rsforms/{operation.result_id}'
+        for endpoint, data in (
+            ('delete-multiple-cst', {'items': [axiom.pk]}),
+            ('delete-multiple-cst', {'items': [own.pk, axiom.pk]}),
+            ('move-cst', {'items': [axiom.pk], 'move_to': 0}),
+        ):
+            with self.subTest(endpoint=endpoint, data=data):
+                response = self.client.patch(f'{url}/{endpoint}', data, format='json')
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+                self.assertIn('managed by relativization', str(response.data))
+                axiom.refresh_from_db()
+                own.refresh_from_db()
+        self.assertEqual(self._update(axiom, convention='Local note').status_code, status.HTTP_200_OK)
+        self.assertEqual(self._delete(own).status_code, status.HTTP_200_OK)
+
     def test_recalculate_context_function_with_local_text(self):
         term = self.source.insert_last('D1', definition_formal='card(X1)', term_raw='Size')
         self.source.insert_last('A1', definition_formal='D1>0', term_raw='Positive size')

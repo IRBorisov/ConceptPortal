@@ -6,6 +6,7 @@ import { type LibraryItemReference } from '@rsconcept/domain/library';
 
 import { useConceptNavigation } from '@/app';
 import { MiniSelectorOSS } from '@/features/library/components/mini-selector-oss';
+import { canToggleCrucial } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { IconCrucial, IconDestroy, IconEdit2, IconNewItem, IconTypeGraph } from '@/components/icons';
@@ -46,7 +47,7 @@ export function ToolbarTGEdit({ className, graph }: ToolbarTGEditProps) {
           aria-label={tx('tx.cst.crucial.toggle')}
           icon={<IconCrucial size='1.25rem' className='icon-primary' />}
           onClick={toggleCrucial}
-          disabled={isProcessing || selectedCst.length === 0}
+          disabled={isProcessing || !canToggleCrucial(schema, selectedCst)}
         />
       ) : null}
       {isContentEditable ? (

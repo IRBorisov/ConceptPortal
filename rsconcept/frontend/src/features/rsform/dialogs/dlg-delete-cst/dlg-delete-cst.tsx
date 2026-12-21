@@ -5,6 +5,8 @@ import { type SubmitEvent, useState } from 'react';
 import { useTx } from '@/i18n';
 import { type RSForm } from '@rsconcept/domain/library';
 
+import { areOwnConstituents } from '@/features/rsform/utils/constituent-editing';
+
 import { Checkbox } from '@/components/input';
 import { ModalForm } from '@/components/modal';
 import { prefixes } from '@/utils/constants';
@@ -25,6 +27,7 @@ export function DlgDeleteCst() {
 
   const [expandOut, setExpandOut] = useState(false);
   const expansion: number[] = schema.graph.expandAllOutputs(selected);
+  const canExpand = areOwnConstituents(schema, expansion);
   const hasInherited = selected.some(
     id => schema.inheritance.find(item => item.parent === id),
     [selected, schema.inheritance]
@@ -32,7 +35,7 @@ export function DlgDeleteCst() {
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const deleted = expandOut ? selected.concat(expansion) : selected;
+    const deleted = expandOut && canExpand ? selected.concat(expansion) : selected;
     onDelete(deleted);
   }
 
@@ -58,7 +61,8 @@ export function DlgDeleteCst() {
       <Checkbox
         label={tx('tx.cst.delete.dependant')}
         className='mb-2'
-        value={expandOut}
+        disabled={!canExpand}
+        value={expandOut && canExpand}
         onChange={value => setExpandOut(value)}
       />
       {hasInherited ? <p className='text-sm clr-text-red'>{tx('tx.cst.delete.warnInherited')}</p> : null}

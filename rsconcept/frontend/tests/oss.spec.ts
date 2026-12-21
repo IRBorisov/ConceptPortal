@@ -1,7 +1,7 @@
 import { CstType, OperationType } from '@rsconcept/domain/library';
 
 import { type CreateRelativizationDTO } from '../src/features/oss/backend/types';
-import { createCstMock, createOssMock, createRSFormMock } from './mocks/concepts';
+import { createCstMock, createOssMock, createRSFormMock, createRSModelMock } from './mocks/concepts';
 import { waitForApiResponse, waitForAppURL } from './navigation';
 import { expect, test } from './setup';
 
@@ -218,16 +218,23 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   await expect(dialog).toHaveCount(0);
 });
 
-test('OSS relativization locks the projected expression and leaves its texts editable', async ({ page, api }) => {
+function createRelativizationResult() {
   const result = createRSFormMock(405, 'Результат релятивизации');
   result.is_produced = true;
   result.items = [
     createCstMock(41, 'X1', CstType.BASE),
     createCstMock(42, 'S1', CstType.STRUCTURED, 'ℬ(ℬ(X1))'),
-    createCstMock(43, 'F1', CstType.FUNCTION, '[x∈X1] x')
+    createCstMock(43, 'F1', CstType.FUNCTION, '[x∈X1] x'),
+    createCstMock(44, 'A2', CstType.AXIOM, 'X1≠∅'),
+    createCstMock(45, 'A3', CstType.AXIOM, 'X1=X1')
   ];
-  result.projected = [41, 42, 43];
+  result.projected = [41, 42, 43, 44];
   result.inheritance = [{ child: 42, child_source: result.id, parent: 1, parent_source: 402 }];
+  return result;
+}
+
+test('OSS relativization locks the projected expression and leaves its texts editable', async ({ page, api }) => {
+  const result = createRelativizationResult();
   api.dataRSForms.set(result.id, result);
 
   await page.goto('/rsforms/' + result.id + '?tab=2&active=42', { waitUntil: 'domcontentloaded' });
@@ -236,9 +243,56 @@ test('OSS relativization locks the projected expression and leaves its texts edi
   await expect(expression).toHaveAttribute('contenteditable', 'false');
   await expect(page.locator('#cst_term .cm-content')).toHaveAttribute('contenteditable', 'true');
   await expect(page.locator('#cst_convention')).toBeEditable();
+  await expect(page.getByRole('button', { name: /Перейти к исходной конституенте/ })).toBeEnabled();
 
   await page.goto('/rsforms/' + result.id + '?tab=2&active=43', { waitUntil: 'domcontentloaded' });
   await expect(expression).toHaveText('[x∈X1] x');
   await expect(expression).toHaveAttribute('contenteditable', 'false');
   await expect(page.locator('#cst_term .cm-content')).toHaveAttribute('contenteditable', 'true');
+});
+
+test('Generated axioms without a predecessor are protected in both editors', async ({ page, api }) => {
+  const result = createRelativizationResult();
+  api.dataRSForms.set(result.id, result);
+  api.dataRSModels.set(406, createRSModelMock(406, result.id));
+
+  for (const path of ['/models/406?tab=4&active=44', '/rsforms/405?tab=2&active=44']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    const expression = page.locator('#cst_expression .cm-content');
+    await expect(expression).toHaveText('X1≠∅');
+    await expect(expression).toHaveAttribute('contenteditable', 'false');
+    await expect(page.getByRole('button', { name: 'Удаление конституенты' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Переместить выше' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Клонировать конституенту' })).toBeEnabled();
+    await expect(page.locator('#cst_term .cm-content')).toHaveAttribute('contenteditable', 'true');
+    await expect(page.locator('#cst_definition .cm-content')).toHaveAttribute('contenteditable', 'true');
+  }
+  await expect(page.getByRole('button', { name: 'Нет исходной конституенты' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Переименовать', exact: true })).toBeDisabled();
+});
+
+test('A generated axiom protects a mixed selection from deletion and reordering', async ({ page, api }) => {
+  const result = createRelativizationResult();
+  api.dataRSForms.set(result.id, result);
+  await page.goto('/rsforms/' + result.id + '?tab=1', { waitUntil: 'domcontentloaded' });
+  const list = page.locator('[data-tour="list-table"]');
+  const generated = list.getByText('A2', { exact: true });
+  const own = list.getByText('A3', { exact: true });
+  const remove = page.getByRole('button', { name: 'Удалить выделенные', exact: true });
+  await expect(generated).toHaveCSS('border-top-style', 'dashed');
+  await expect(own).toHaveCSS('border-top-style', 'solid');
+  await own.click();
+  await expect(remove).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Переместить выше' })).toBeEnabled();
+  await generated.click({ modifiers: ['ControlOrMeta'] });
+  await expect(page.locator('[data-tour="list-selection"]')).toHaveText('Выбраны 2 из 5');
+  await expect(remove).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Переместить выше' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Переключить статус ключевой' })).toBeDisabled();
+  await page.keyboard.press('Delete');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await generated.click({ modifiers: ['ControlOrMeta'] });
+  await expect(remove).toBeEnabled();
+  await page.keyboard.press('Delete');
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

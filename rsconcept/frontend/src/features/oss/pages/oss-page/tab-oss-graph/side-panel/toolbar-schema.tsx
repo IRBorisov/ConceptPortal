@@ -17,6 +17,7 @@ import { useResetAliases } from '@/features/rsform/backend/use-reset-aliases';
 import { useRestoreOrder } from '@/features/rsform/backend/use-restore-order';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 import { buildCloneConstituentsBatch } from '@/features/rsform/utils/build-clone-batch';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { Dropdown, DropdownButton, useDropdown } from '@/components/dropdown';
@@ -121,7 +122,7 @@ export function ToolbarSchema({
   }
 
   function promptDeleteCst() {
-    if (!activeCst) {
+    if (!activeCst || isManagedConstituenta(activeCst)) {
       return;
     }
     showDeleteCst({
@@ -221,7 +222,7 @@ export function ToolbarSchema({
         title={tx('tx.general.selection.selected.delete')}
         onClick={promptDeleteCst}
         icon={<IconDestroy size='1rem' className='icon-red' />}
-        disabled={!isMutable || !activeCst || isProcessing || activeCst?.is_inherited}
+        disabled={!isMutable || !activeCst || isProcessing || isManagedConstituenta(activeCst)}
       />
 
       <MiniButton

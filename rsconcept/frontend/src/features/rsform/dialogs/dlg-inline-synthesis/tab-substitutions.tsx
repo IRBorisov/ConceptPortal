@@ -28,6 +28,7 @@ export function TabSubstitutions({
       value={substitutions}
       onChange={onChangeSubstitutions}
       allowSelfSubstitution={selfSubstitution}
+      receiverID={receiver.id}
       rows={10}
       schemas={selfSubstitution ? [source] : [source, receiver]}
       filterCst={selected.length === 0 ? undefined : cst => cst.schema !== source.id || selected.includes(cst.id)}

@@ -24,6 +24,7 @@ import { RefsInput } from '@/features/rsform/components/refs-input';
 import { TypificationInput } from '@/features/rsform/components/typification-input';
 import { describeCstDiagnostic, labelRSExpression } from '@/features/rsform/labels';
 import { useSchemaEdit } from '@/features/rsform/pages/rsform-page/schema-edit-context';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { TextButton } from '@/components/control/text-button';
 import { TextArea } from '@/components/input';
@@ -91,7 +92,7 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
   const [conventionDraft, setConventionDraft] = useState(activeCst.convention);
   const [forceComment, setForceComment] = useState(false);
 
-  const canManualType = canHaveManualTypification(activeCst.cst_type);
+  const canManualType = !activeCst.is_projected && canHaveManualTypification(activeCst.cst_type);
   const showManualType =
     !!manualTypificationDraft || !!activeCst.typification_manual || (canManualType && forceManualType);
 
@@ -111,7 +112,8 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
   const isDirty = valueDirty || metaDirty;
 
   const metaFieldsDisabled = !isContentEditable || isProcessing;
-  const formalFieldDisabled = metaFieldsDisabled || activeCst.is_inherited;
+  const formalFieldDisabled = metaFieldsDisabled || isManagedConstituenta(activeCst);
+  const textFieldDisabled = metaFieldsDisabled || (activeCst.is_inherited && !activeCst.is_projected);
 
   useLayoutEffect(
     function resetGlobalModifiedFlagOnCstChange() {
@@ -316,7 +318,7 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
           label={tx('tx.rslang.typification.manual')}
           placeholder={metaFieldsDisabled ? '' : tx('tx.rslang.typification.manual.hint')}
           value={manualTypificationDraft}
-          disabled={metaFieldsDisabled || activeCst.is_inherited}
+          disabled={formalFieldDisabled}
           onChange={setManualTypificationDraft}
           areaClassName={typeMismatchMessage ? 'cm-error' : undefined}
           error={typeMismatchMessage}
@@ -392,7 +394,7 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
       <RefsInput
         id='cst_definition'
         label={tx('tx.lib.defineText')}
-        placeholder={formalFieldDisabled ? tx('tx.lib.defineText.validate.empty') : tx('tx.lib.defineText.hint')}
+        placeholder={textFieldDisabled ? tx('tx.lib.defineText.validate.empty') : tx('tx.lib.defineText.hint')}
         maxHeight='6rem'
         schema={schema}
         onOpenEdit={onOpenEdit}
@@ -400,7 +402,7 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
         initialValue={activeCst.definition_raw}
         resolved={activeCst.definition_resolved}
         onChange={setRawDraft}
-        disabled={formalFieldDisabled}
+        disabled={textFieldDisabled}
       />
 
       {showConvention ? (
@@ -414,7 +416,7 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
           spellCheck
           label={isBasic ? tx('tx.lib.convention') : tx('tx.lib.comment')}
           placeholder={metaFieldsDisabled ? '' : isBasic ? tx('tx.lib.convention.hint') : tx('tx.lib.comment.hint')}
-          disabled={metaFieldsDisabled || (isBasic && activeCst.is_inherited)}
+          disabled={metaFieldsDisabled || (isBasic && textFieldDisabled)}
           value={conventionDraft}
           onChange={event => setConventionDraft(event.target.value)}
           error={needsInterpretation && !conventionDraft ? tx('tx.lib.convention.validate.empty') : undefined}

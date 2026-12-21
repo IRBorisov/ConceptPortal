@@ -9,6 +9,7 @@ import { type Constituenta, type CstType, type RSForm } from '@rsconcept/domain/
 import { generateAlias, validateNewAlias } from '@rsconcept/domain/library/rsform-api';
 
 import { HelpTopic } from '@/features/help';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { TextInput } from '@/components/input';
 import { ModalForm } from '@/components/modal';
@@ -71,7 +72,7 @@ export function DlgRenameCst() {
         id='dlg_cst_type' //
         value={cst_type}
         onChange={handleChangeType}
-        disabled={target.is_inherited || target.is_projected}
+        disabled={isManagedConstituenta(target)}
       />
       <form.Field name='item_data.alias'>
         {field => (

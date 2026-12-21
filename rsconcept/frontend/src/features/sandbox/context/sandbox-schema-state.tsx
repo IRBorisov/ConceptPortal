@@ -14,6 +14,7 @@ import { RsformDialogHost } from '@/features/rsform/dialogs/rsform-dialog-host';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 import { SchemaEditContext } from '@/features/rsform/pages/rsform-page/schema-edit-context';
 import { buildCloneConstituentsBatch } from '@/features/rsform/utils/build-clone-batch';
+import { areOwnConstituents, isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { useModificationStore } from '@/stores/modification';
 import { PARAMETER, prefixes } from '@/utils/constants';
@@ -61,8 +62,7 @@ export function SandboxSchemaState({ children }: React.PropsWithChildren) {
   }, [schema, selectedCstInSchema]);
 
   const canDeleteSelected =
-    (selectedCstInSchema.length > 0 && selectedCstInSchema.every(id => !schema.cstByID.get(id)?.is_inherited)) ||
-    (selectedCstInSchema.length === 0 && selectedEdges.length === 1);
+    areOwnConstituents(schema, selectedCstInSchema) || (selectedCstInSchema.length === 0 && selectedEdges.length === 1);
 
   function buildCreateCstData(
     source?: Constituenta | null,
@@ -334,7 +334,7 @@ export function SandboxSchemaState({ children }: React.PropsWithChildren) {
       return;
     }
     if (schema.graph.hasEdge(sourceID, targetID)) {
-      if (targetCst.is_inherited) {
+      if (isManagedConstituenta(targetCst)) {
         toast.error(tx('tx.concept.inherited.definition.readOnly'));
         return;
       }

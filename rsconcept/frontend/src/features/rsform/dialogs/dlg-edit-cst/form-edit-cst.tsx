@@ -7,6 +7,7 @@ import { labelType } from '@rsconcept/domain/rslang/labels';
 
 import { HelpTopic } from '@/features/help';
 import { BadgeHelp } from '@/features/help/components/badge-help';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { Label, TextArea, TextInput } from '@/components/input';
@@ -80,7 +81,7 @@ export function FormEditCst({
           id='dlg_cst_type'
           value={cst_type}
           onChange={handleTypeChange}
-          disabled={target.is_inherited || target.is_projected}
+          disabled={isManagedConstituenta(target)}
         />
         <AliasField>
           {field => (
@@ -149,7 +150,7 @@ export function FormEditCst({
 
       <DefinitionFormalField>
         {field =>
-          !!field.state.value || (!isElementary && !target.is_inherited && !target.is_projected) ? (
+          !!field.state.value || (!isElementary && !isManagedConstituenta(target)) ? (
             <RSInput
               id='dlg_cst_expression'
               portalHoverTooltips
@@ -159,7 +160,7 @@ export function FormEditCst({
               schema={schema}
               value={field.state.value ?? ''}
               onChange={field.handleChange}
-              disabled={target.is_inherited || target.is_projected}
+              disabled={isManagedConstituenta(target)}
               cstType={cst_type}
             />
           ) : (
