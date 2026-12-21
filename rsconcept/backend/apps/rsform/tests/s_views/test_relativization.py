@@ -28,6 +28,17 @@ class TestStandaloneRelativization(EndpointTester):
         }
         self.result_data = {'alias': 'Relative', 'title': 'Relative vertices'}
 
+    def test_create_independent_result_with_unresolved_focus(self):
+        focus = self.source.insert_last('S4', definition_formal='ℬ(S4×X1)')
+        self.source.model.refresh_from_db()
+        response = self.client.post(f'{self.url}/create-relativization', self.parameters | {
+            'target': focus.pk, 'source_time_update': self.source.model.time_update.isoformat(),
+            'item_data': self.result_data,
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        axis = Constituenta.objects.get(schema_id=response.data['id'], definition_formal='DEL')
+        self.assertEqual(axis.cst_type, 'structure')
+
     def test_create_from_read_only_source(self):
         self.source.model.read_only = True
         self.source.model.save(update_fields=['read_only'])

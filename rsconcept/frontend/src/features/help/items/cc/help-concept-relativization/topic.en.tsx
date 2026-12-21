@@ -23,7 +23,7 @@ export function HelpConceptRelativizationEn() {
       </p>
       <p>
         The Portal applies an outer <LinkTopic text='power-set operator' topic={HelpTopic.RSL_TYPIFICATION} /> to the
-        focus’s domain to form the <b>set of contexts</b>. Other{' '}
+        type of the focus to form the <b>set of contexts</b>. Other{' '}
         <LinkTopic text='undefined concepts' topic={HelpTopic.CC_CONSTITUENTA} /> in the source schema can be related to
         this set or excluded from relativization.
       </p>
@@ -82,9 +82,13 @@ export function HelpConceptRelativizationEn() {
         and the copy of the base set is a generated artifact.
       </p>
       <p>
-        The Portal rejects a source schema edit if it makes the focus invalid or introduces an error in the transformed
-        definitions or types. Before deleting the focus or changing its type, choose another focus in the operation
-        parameters.
+        If the Portal cannot determine the type of the focus, it saves the result with <code>DEL</code> as the domain of
+        the set of contexts. Dependent expressions may show errors. Correct the domain of the focus in the source
+        schema. The OSS recalculates the linked result automatically. Edit or recreate an independent result separately.
+      </p>
+      <p>
+        Choose another focus in the operation parameters before deleting the focus or changing it to an ineligible kind.
+        The Portal still rejects edits that introduce new transformation errors.
       </p>
     </>
   );

@@ -8,7 +8,7 @@ import { parser as rslangParser } from './parser/parser';
 import { ArgumentsExtractor, type ArgumentsType } from './semantic/arguments-extractor';
 export { generateExpressionFromAst } from './parser/expression-generator';
 
-/** Placeholder alias written into expressions in place of references to deleted constituents. */
+/** Placeholder for deleted references and unresolved domains in relativization results. */
 export const DELETED_ALIAS = 'DEL';
 
 /** Represents alias mapping. */

@@ -1,5 +1,5 @@
 import { type AstNode } from '../../parsing';
-import { RSLangAnalyzer, TokenID, TypeID } from '../../rslang';
+import { DELETED_ALIAS, RSLangAnalyzer, TokenID, TypeID } from '../../rslang';
 import { applyAliasMapping, extractGlobals, parseRSLangExpression } from '../../rslang/api';
 import { labelType } from '../../rslang/labels';
 import { type Constituenta, CstType } from '../rsform';
@@ -231,12 +231,9 @@ export function transformRelativization(
   const { items, byAlias, asts, locals, children, valueInputs, typed, analyzer } = prepared;
   const ignored = new Set(ignoredAliases);
   const targetItem = byAlias.get(target);
-  const contextTypification = analyzer.getType(target);
   if (
     !targetItem ||
     (targetItem.cst_type !== CstType.BASE && targetItem.cst_type !== CstType.STRUCTURED) ||
-    !typed.has(target) ||
-    !contextTypification ||
     ignored.has(target) ||
     [...ignored].some(alias => !byAlias.has(alias))
   ) {
@@ -256,14 +253,29 @@ export function transformRelativization(
       }
     }
   }
+  // A broken structure still has its original role. Its consumers can lose their
+  // types transitively even when their own syntax is intact.
+  const incomplete = items.filter(item => item.cst_type === CstType.STRUCTURED && !typed.has(item.alias));
+  const unresolved = new Set(incomplete.map(item => item.alias));
+  for (const alias of unresolved) {
+    for (const child of children.get(alias)!) {
+      if (!typed.has(child)) unresolved.add(child);
+    }
+  }
   const affected = new Set<string>();
   const computed = new Set<string>();
   const slices = new Set<string>();
   const used = new Set<string>();
   for (const alias of reachable) {
-    if (alias === target || ignored.has(alias) || !typed.has(alias)) continue;
-    affected.add(alias);
+    if (alias === target || ignored.has(alias)) continue;
     const { cst_type } = byAlias.get(alias)!;
+    if (!typed.has(alias)) {
+      const ast = asts.get(alias);
+      if (!unresolved.has(alias)) continue;
+      if (cst_type !== CstType.STRUCTURED && (!ast || ast.hasError)) continue;
+      if (isFunctional(cst_type) && ast?.typeID !== TokenID.NT_FUNC_DEFINITION) continue;
+    }
+    affected.add(alias);
     if (CORE.has(cst_type)) slices.add(alias);
     if (cst_type === CstType.TERM) computed.add(alias);
     for (const local of locals.get(alias)!) used.add(local);
@@ -289,9 +301,13 @@ export function transformRelativization(
   );
   const references = new Map([...Object.entries(output), ...generated]);
   const axis = references.get(target)!;
-  const contextType = applyAliasMapping(labelType(contextTypification), output);
-  const contextFactor = contextTypification.typeID === TypeID.collection ? contextType : '(' + contextType + ')';
-  const axisDefinition = 'ℬ' + contextFactor;
+  // Copying the source domain verbatim can introduce a cycle through a relation on this axis.
+  const contextTypification = typed.has(target) ? analyzer.getType(target) : null;
+  let axisDefinition = DELETED_ALIAS;
+  if (contextTypification) {
+    const domain = applyAliasMapping(labelType(contextTypification), output);
+    axisDefinition = contextTypification.typeID === TypeID.collection ? 'ℬ' + domain : 'ℬ(' + domain + ')';
+  }
   const result: TransformedConstituent[] = [];
   const conditionPredicates: TransformedConstituent[] = [];
   const ids = new Set(items.map(item => item.id));
@@ -317,7 +333,8 @@ export function transformRelativization(
   // Preserve the source domain type when a referenced constituent changes during relativization.
   const changedDomains = new Set([target, ...generated.keys(), ...affected]);
   function stableDomain(alias: string, expression: string): string {
-    if ([...extractGlobals(expression)].some(name => changedDomains.has(name)) && typed.has(alias)) {
+    if (!typed.has(alias)) return DELETED_ALIAS;
+    if ([...extractGlobals(expression)].some(name => changedDomains.has(name))) {
       const type = analyzer.getType(alias)!;
       const domain = applyAliasMapping(labelType(type), output);
       return type.typeID === TypeID.tuple ? '(' + domain + ')' : domain;
@@ -426,13 +443,16 @@ export function transformRelativization(
   }
   // Value propagation stops at an exclusion, domain obligations do not.
   for (const { alias, id, cst_type, definition_formal: expression } of items) {
-    if (cst_type !== CstType.STRUCTURED || !typed.has(alias)) continue;
-    const globals = [...extractGlobals(expression)];
+    if (cst_type !== CstType.STRUCTURED) continue;
+    const ast = asts.get(alias);
+    if (!ast || ast.hasError) continue;
+    const globals = [...valueInputs.get(alias)!];
+    // Missing source names must not bind to newly allocated result aliases.
+    if (globals.some(name => !byAlias.has(name))) continue;
     const lost = globals.some(
       name => changedDomains.has(name) || (alias === target && !isBaseSet(byAlias.get(name)!.cst_type))
     );
     if (!lost) continue;
-    const ast = asts.get(alias)!;
     const value =
       alias === target
         ? context
@@ -455,5 +475,5 @@ export function transformRelativization(
       definition_formal: `[${context}∈${axis}, ${graph}∈ℬ(${axis}×R1)] debool(Pr2(Fi1[{${context}}](${graph})))`
     });
   }
-  return { items: ordered, context };
+  return { items: ordered, context, incomplete: incomplete.map(item => item.id) };
 }

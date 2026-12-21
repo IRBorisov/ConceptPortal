@@ -196,6 +196,57 @@ describe('relativization projection', () => {
     expect(result.proposals.find(proposal => proposal.id === 3)?.ambiguous).toContain('D7');
   });
 
+  it.each(['ℬ(S4×S5)', 'X1∪', '', 'DEL', 'ℬ(S99)'])('keeps context references for an unresolved focus %s', domain => {
+    const source = [
+      row(1, 'X1', CstType.BASE, ''),
+      row(5, 'S5', CstType.STRUCTURED, 'ℬ(X1)'),
+      row(4, 'S4', CstType.STRUCTURED, domain),
+      row(6, 'D1', CstType.TERM, 'Pr1(S4)'),
+      row(7, 'D2', CstType.TERM, 'card(D1)'),
+      row(8, 'A1', CstType.AXIOM, 'D2>0'),
+      row(9, 'F1', CstType.FUNCTION, '[x∈S5] (x, S4)')
+    ];
+    const result = project(source, [], 4);
+    expect(result.unresolvedDomains).toContain(4);
+    expect(result.get(4).definition_formal).toBe('DEL');
+    const axis = result.get(4).alias;
+    expect(result.get(5).definition_formal).toBe(`ℬ(${axis}×ℬ(X1))`);
+    expect(result.get(6).definition_formal).toBe(`[c∈${axis}] Pr1(c)`);
+    expect(result.get(7).definition_formal).toBe(`[c∈${axis}] card(${result.get(6).alias}[c])`);
+    expect(result.get(8).definition_formal).toBe(`∀c∈${axis} ${result.get(7).alias}[c]>0`);
+    expect(result.get(9).definition_formal).toMatch(/^\[c∈S\d+, x∈F\d+\[c, S1\]\] \(x, c\)$/);
+    expect(result.proposals.some(p => p.role === 'uniqueness')).toBe(true);
+  });
+
+  it.each(['ℬ(S4×S5)', '', 'X1∪', 'ℬ(S1)'])('keeps a broken structure as a relation for %s', domain => {
+    const source = [
+      row(1, 'X1', CstType.BASE, ''),
+      row(5, 'S5', CstType.STRUCTURED, 'ℬ(X1)'),
+      row(4, 'S4', CstType.STRUCTURED, domain),
+      row(6, 'D1', CstType.TERM, 'card(S4)')
+    ];
+    const result = project(source, [1], 5);
+    expect(result.get(5).definition_formal).toBe('ℬℬ(X1)');
+    expect(result.get(4).definition_formal).toBe('ℬ(S1×DEL)');
+    expect(result.proposal(4).role).toBe('relation');
+    expect(result.proposal(6).role).toBe('family');
+    expect(result.proposals.filter(p => p.origin === 4).map(p => p.role)).toContain('uniqueness');
+  });
+
+  it('still rejects a known type conflict when the focus cannot be typed', () => {
+    const items = [
+      row(1, 'X1', CstType.BASE, ''),
+      row(2, 'X2', CstType.BASE, ''),
+      row(3, 'S1', CstType.STRUCTURED, 'ℬ(S1×X1)'),
+      row(4, 'D1', CstType.TERM, 'X1', '', { typification_manual: 'ℬ(X2)' })
+    ];
+    const result = projectRelativization(
+      { items, attribution: [] },
+      { target: 3, excluded: [], locale: 'ru', contextName: 'смена' }
+    )!;
+    expect(result.proposals.filter(p => p.formalInvalid).map(p => p.origin)).toEqual([4]);
+  });
+
   it('transforms dependents using the manual type of a malformed term', () => {
     const items = [
       row(1, 'X1', CstType.BASE, '', 'vertices'),

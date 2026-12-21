@@ -2,7 +2,7 @@
 from rest_framework.exceptions import ValidationError
 
 from apps.library.models import LibraryItem
-from apps.rsform.models import Attribution, Constituenta, CstType, RSForm, RSFormCached
+from apps.rsform.models import DELETED_ALIAS, Attribution, Constituenta, CstType, RSForm, RSFormCached
 from apps.rsform.models.api_RSLanguage import get_type_prefix
 from apps.rsform.relativization import EDITABLE_TEXT_FIELDS, TEXT_FIELDS, calculate_projection, require_valid_projection
 from apps.rsform.utils import replace_entities, replace_globals
@@ -39,7 +39,10 @@ def refresh_projection(
         projection = calculate_projection(relativization.source_id, params)
     require_valid_projection(projection)
     result = LibraryItem.objects.get(pk=operation.result_id)
-    attributes, changed = _apply_projection(result, projection, relativization)
+    previous = relativization.parameters
+    same_scope = (previous.get('target') == params['target']
+                  and set(previous.get('excluded', [])) == set(requested['excluded']))
+    attributes, changed = _apply_projection(result, projection, relativization, same_scope=same_scope)
     source_item = relativization.source
     passport = {
         'source': {'id': source_item.pk, 'alias': source_item.alias, 'title': source_item.title},
@@ -89,6 +92,7 @@ def _mapped_row(item: dict, aliases: dict[str, str]) -> dict:
 
 def match_projection(
     projection: dict, previous: list[RelativizationRow], by_id: dict[int, Constituenta],
+    *, same_scope: bool = True,
 ) -> list[Match]:
     ''' Match draft rows to existing rows by stable provenance. '''
     known = {correspondence_key(row.origin_id, row.role): row for row in previous}
@@ -96,21 +100,37 @@ def match_projection(
     matches = []
     for proposal in projection['proposals']:
         old = known.get(correspondence_key(proposal['origin'], proposal['role']))
+        # Older calculators left an untyped structure untransformed. Restore its
+        # relation in place, but never reuse a deliberately excluded structure.
+        if not old and same_scope and proposal['role'] == 'relation':
+            candidate = known.get((proposal['origin'], 'main'))
+            if candidate and candidate.role == 'preserved' and candidate.result_id in by_id:
+                if by_id[candidate.result_id].cst_type == CstType.STRUCTURED:
+                    old = candidate
         current = by_id.get(old.result_id) if old else None
         matches.append((proposal, old, items[proposal['id']], current))
     return matches
 
 
 def _apply_projection(
-    result: LibraryItem, projection: dict, relativization: Relativization,
+    result: LibraryItem, projection: dict, relativization: Relativization, *, same_scope: bool,
 ) -> tuple[list[list[int]], bool]:
     propagation = PropagationFacade()
     schema = propagation.get_schema(result.pk)
     schema.cache.ensure_loaded_terms()
     known = schema.cache.by_id
     previous = list(relativization.rows.all())
-    rows = match_projection(projection, previous, known)
+    rows = match_projection(projection, previous, known, same_scope=same_scope)
     retained = {current.pk for _, _, _, current in rows if current}
+    # An unreadable domain can temporarily hide its constraint and the only use
+    # of the accessor. Deleting either would also destroy downstream references.
+    unresolved = set(projection.get('unresolvedDomains', [])) if same_scope else set()
+    placeholders = [
+        row.result_id for row in previous if row.result_id in known and row.result_id not in retained
+        and ((row.role in ('domain', 'sharedDomain') and row.origin_id in unresolved)
+             or (row.role == 'accessor' and unresolved))
+    ]
+    retained.update(placeholders)
     removed = [row.result_id for row in previous if row.result_id in known and row.result_id not in retained]
     aliases = _allocate_aliases(rows, set(schema.cache.by_alias))
     renamed = {
@@ -144,6 +164,12 @@ def _apply_projection(
 
     changed_shape = bool(removed or renamed)
     current_ids, changed = _write_updates(schema, updates, propagation, changed_shape)
+    for pk in placeholders:
+        if known[pk].definition_formal != DELETED_ALIAS:
+            data = {'definition_formal': DELETED_ALIAS}
+            old_data = schema.update_cst(pk, data)
+            propagation.after_update_cst(schema.pk, pk, data, old_data)
+            changed = True
     new_rows = []
     for proposal, old, _, current in rows:
         if old is None or current is None:
