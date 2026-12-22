@@ -57,6 +57,7 @@ class AgentItemView(APIView):
         should_log = (
             action
             and getattr(self, '_quota_passed', False)
+            and self.request.user.is_authenticated
             and not getattr(self, '_audited', False)
         )
         if should_log and action:

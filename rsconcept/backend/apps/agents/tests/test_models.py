@@ -197,6 +197,13 @@ class TestAgentModelApi(EndpointTester):
         ''' A conceptual schema id is not a model id. '''
         self.executeNotFound(item=self.schema.model.pk)
 
+    def test_anonymous_get_set_value_returns_405_without_audit(self):
+        ''' An unsupported method has no authenticated user to record in the action log. '''
+        self.client.credentials()
+        response = self.client.get(f'/api/agents/models/{self.model_id}/set-value')
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertFalse(AgentActionLog.objects.exists())
+
     @decl_endpoint('/api/agents/models/{item}/set-value', method='post')
     def test_set_value_upserts_and_logs(self):
         ''' A second write replaces the binding and both calls are logged. '''
