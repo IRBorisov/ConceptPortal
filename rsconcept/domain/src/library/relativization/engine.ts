@@ -1,6 +1,12 @@
 import { type AstNode } from '../../parsing';
 import { DELETED_ALIAS, RSLangAnalyzer, TokenID, TypeID } from '../../rslang';
-import { applyAliasMapping, extractGlobals, parseRSLangExpression } from '../../rslang/api';
+import {
+  type AliasMapping,
+  applyAliasMapping,
+  extractGlobals,
+  generateExpressionFromAst,
+  parseRSLangExpression
+} from '../../rslang/api';
 import { labelType } from '../../rslang/labels';
 import { type Constituenta, CstType } from '../rsform';
 import { analyzeConstituentType, getCstTypePrefix, isBaseSet, isFunctional, isLogical } from '../rsform-api';
@@ -26,6 +32,7 @@ export type RelativizationRole =
 export interface TransformedConstituent extends FormalConstituent {
   origin: number | null;
   role: RelativizationRole;
+  declarativeFormula?: string;
 }
 
 interface SourceEdit {
@@ -162,6 +169,19 @@ export function prepareRelativization(items: readonly FormalConstituent[]) {
   return { items, byAlias, asts, locals, children, valueInputs, typed, analyzer };
 }
 
+function contextReference(alias: string, state: RewriteContext): string {
+  if (alias === state.target) return state.context;
+  const predicate = state.predicates.get(alias);
+  if (predicate) return predicate + '[' + state.context + ']';
+  const name = state.references.get(alias) ?? alias;
+  if (state.computed.has(alias)) return name + '[' + state.context + ']';
+  if (state.slices.has(alias)) {
+    state.usesAccessor = true;
+    return state.accessor + '[' + state.context + ', ' + name + ']';
+  }
+  return name;
+}
+
 function rewrite(expression: string, ast: AstNode | null, state: RewriteContext): string {
   const edits: SourceEdit[] = [];
   walk(ast, node => {
@@ -186,41 +206,50 @@ function rewrite(expression: string, ast: AstNode | null, state: RewriteContext)
     ) {
       return;
     }
-    const name = state.references.get(alias);
-    const predicate = state.predicates.get(alias);
-    let text = name;
-    if (alias === state.target) {
-      text = state.context;
-    } else if (predicate) {
-      text = predicate + '[' + state.context + ']';
-    } else if (state.computed.has(alias)) {
-      text = name + '[' + state.context + ']';
-    } else if (state.slices.has(alias)) {
-      state.usesAccessor = true;
-      text = state.accessor + '[' + state.context + ', ' + name + ']';
-    }
-    if (text && text !== alias) edits.push({ from: node.from, to: node.to, text });
+    const text = contextReference(alias, state);
+    if (text !== alias) edits.push({ from: node.from, to: node.to, text });
   });
   return applyEdits(expression, edits);
 }
 
-// Test the supplied value against its bound without enumerating products or powersets.
-// For a set of tuples every projection must be contained in the corresponding factor.
-function domainCheck(expression: string, bound: AstNode, state: RewriteContext, value: string, subset = false): string {
-  if (bound.typeID === TokenID.BOOLEAN) {
-    // A ⊆ ℬ(B) iff red(A) ⊆ B. For membership, A ∈ ℬ(B) iff A ⊆ B.
-    return domainCheck(expression, bound.children[0], state, subset ? 'red(' + value + ')' : value, true);
+// The original domain distinguishes D1 from X1 even when both resolve to the same type.
+// Collect actual values by source bound without enumerating products or powersets.
+function domainCheck(
+  ast: AstNode,
+  value: string,
+  sharedBases: ReadonlySet<string>,
+  mapping: AliasMapping
+): string | null {
+  const groups = new Map<string, { members: string[]; sets: string[] }>();
+  function collect(node: AstNode, part: string, subset: boolean) {
+    if (node.typeID === TokenID.BOOLEAN) {
+      collect(node.children[0], subset ? 'red(' + part + ')' : part, true);
+    } else if (node.typeID === TokenID.DECART) {
+      node.children.forEach((factor, index) => {
+        collect(factor, (subset ? 'Pr' : 'pr') + (index + 1) + '(' + part + ')', subset);
+      });
+    } else {
+      const bound = generateExpressionFromAst(node);
+      if (node.typeID === TokenID.LIT_WHOLE_NUMBERS || sharedBases.has(bound)) return;
+      const group = groups.get(bound) ?? { members: [], sets: [] };
+      (subset ? group.sets : group.members).push(part);
+      groups.set(bound, group);
+    }
   }
-  if (bound.typeID === TokenID.DECART) {
-    const checks = bound.children.map((factor, index) => {
-      const component = (subset ? 'Pr' : 'pr') + (index + 1) + '(' + value + ')';
-      return domainCheck(expression, factor, state, component, subset);
-    });
-    return '(' + checks.join(' & ') + ')';
+  collect(ast, value, false);
+
+  const checks: string[] = [];
+  for (const [bound, { members, sets }] of groups) {
+    const domain = applyAliasMapping(bound, mapping);
+    if (members.length === 1 && !sets.length) {
+      checks.push(members[0] + '∈' + domain);
+    } else {
+      if (members.length) sets.unshift('{' + members.join(', ') + '}');
+      checks.push((sets.length === 1 ? sets[0] : '(' + sets.join('∪') + ')') + '⊆' + domain);
+    }
   }
-  const rewritten = rewrite(expression, bound, state);
-  const domain = rewritten.slice(bound.from, rewritten.length - (expression.length - bound.to));
-  return value + (subset ? '⊆' : '∈') + domain;
+  if (!checks.length) return null;
+  return checks.length === 1 ? checks[0] : '(' + checks.join(' & ') + ')';
 }
 
 export function transformRelativization(
@@ -332,9 +361,13 @@ export function transformRelativization(
   };
   // Preserve the source domain type when a referenced constituent changes during relativization.
   const changedDomains = new Set([target, ...generated.keys(), ...affected]);
+  const sharedBases = new Set(ignoredAliases.filter(alias => isBaseSet(byAlias.get(alias)!.cst_type)));
+  function widensDomain(alias: string): boolean {
+    return [...valueInputs.get(alias)!].some(name => changedDomains.has(name));
+  }
   function stableDomain(alias: string, expression: string): string {
     if (!typed.has(alias)) return DELETED_ALIAS;
-    if ([...extractGlobals(expression)].some(name => changedDomains.has(name))) {
+    if (widensDomain(alias)) {
       const type = analyzer.getType(alias)!;
       const domain = applyAliasMapping(labelType(type), output);
       return type.typeID === TypeID.tuple ? '(' + domain + ')' : domain;
@@ -425,7 +458,8 @@ export function transformRelativization(
     ...conditionPredicates
   ];
   let count = items.filter(item => item.cst_type === CstType.AXIOM).length;
-  function axiom(origin: number, role: AxiomRole, predicate: string) {
+  const quantifier = '∀' + context + '∈' + axis + ' ';
+  function axiom(origin: number, role: AxiomRole, predicate: string, declarative?: string) {
     ordered.push({
       id: newId(),
       alias: 'A' + ++count,
@@ -435,32 +469,32 @@ export function transformRelativization(
       crucial: false,
       value_is_property: false,
       typification_manual: '',
-      definition_formal: '∀' + context + '∈' + axis + ' ' + predicate
+      definition_formal: quantifier + predicate,
+      declarativeFormula: declarative && declarative !== predicate ? quantifier + declarative : undefined
     });
   }
   for (const row of [...result, ...added]) {
     if (row.role === 'relation') axiom(row.origin!, 'uniqueness', 'card(Fi1[{' + context + '}](' + row.alias + '))=1');
   }
   // Value propagation stops at an exclusion, domain obligations do not.
-  for (const { alias, id, cst_type, definition_formal: expression } of items) {
+  for (const { alias, id, cst_type } of items) {
     if (cst_type !== CstType.STRUCTURED) continue;
     const ast = asts.get(alias);
     if (!ast || ast.hasError) continue;
     const globals = [...valueInputs.get(alias)!];
     // Missing source names must not bind to newly allocated result aliases.
     if (globals.some(name => !byAlias.has(name))) continue;
-    const lost = globals.some(
-      name => changedDomains.has(name) || (alias === target && !isBaseSet(byAlias.get(name)!.cst_type))
-    );
-    if (!lost) continue;
-    const value =
-      alias === target
-        ? context
-        : ignored.has(alias)
-          ? output[alias]
-          : accessor + '[' + context + ', ' + output[alias] + ']';
-    if (affected.has(alias)) state.usesAccessor = true;
-    axiom(id, ignored.has(alias) ? 'sharedDomain' : 'domain', domainCheck(expression, ast, state, value));
+    if (alias !== target && !widensDomain(alias)) continue;
+    const mapping: AliasMapping = {};
+    for (const name of globals) mapping[name] = contextReference(name, state);
+    const value = contextReference(alias, state);
+    const check = domainCheck(ast, value, sharedBases, mapping);
+    if (!check) continue;
+    // Keep the original domain readable without evaluating its products and powersets.
+    const subset = ast.typeID === TokenID.BOOLEAN;
+    const bound = generateExpressionFromAst(subset ? ast.children[0] : ast);
+    const declarative = value + (subset ? '⊆' : '∈') + applyAliasMapping(bound, mapping);
+    axiom(id, ignored.has(alias) ? 'sharedDomain' : 'domain', check, declarative);
   }
   if (state.usesAccessor && accessor) {
     ordered.push({

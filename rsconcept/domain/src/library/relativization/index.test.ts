@@ -687,6 +687,37 @@ it('checks local shift and shared qualification restrictions independently', () 
   }
 });
 
+it('checks both occurrences of D1 together and leaves the shared X1 to the type of the context', () => {
+  const source = [...shifts().slice(0, 4), row(5, 'S3', CstType.STRUCTURED, 'ℬ(ℬ(X1×ℬ(D1))×D1)', 'состав смены')];
+  const result = project(source, [1], 5);
+  const constraint = result.proposals.find(p => p.origin === 5 && p.role === 'domain')!;
+  expect(result.get(constraint.id).definition_formal).toBe('∀c∈S3 (red(Pr2(red(Pr1(c))))∪Pr2(c))⊆F1[c]');
+  expect(result.get(constraint.id).convention).toContain('\n\n∀c∈S3 c⊆ℬ(X1×ℬ(F1[c]))×F1[c]');
+
+  for (const [nested, direct, expected] of [
+    [[1], 1, 1],
+    [[2], 1, 0],
+    [[], 2, 0]
+  ] as const) {
+    const context = [tuple([[tuple([2, [...nested]])], direct])];
+    const model = [
+      { id: 1, type: 'basic', value: { 1: 'A', 2: 'B' } },
+      { id: 2, type: 'shape:ℬ(ℬ(ℬ(*×ℬ(*))×*)×ℬ(*))', value: [tuple([context, [1]])] },
+      { id: 3, type: 'shape:ℬ(ℬ(ℬ(*×ℬ(*))×*)×ℬ(*))', value: [tuple([context, [1, 2]])] },
+      { id: 5, type: 'shape:ℬℬ(ℬ(*×ℬ(*))×*)', value: [context] }
+    ];
+    expect(evaluateCondition(result.items, model, constraint.id)).toBe(expected);
+  }
+});
+
+it('keeps distinct bounds of the same type when a shared tuple loses its original domain', () => {
+  const source = [...shifts().slice(0, 4), row(5, 'S3', CstType.STRUCTURED, 'X1×D1×ℬ(D1)×S2×Z')];
+  const result = project(source, [1, 3, 5]);
+  const constraint = result.proposals.find(p => p.origin === 5 && p.role === 'sharedDomain')!;
+  expect(result.get(constraint.id).definition_formal).toBe('∀c∈S1 (({pr2(S3)}∪pr3(S3))⊆F1[c] & pr4(S3)∈S2)');
+  expect(result.get(constraint.id).convention).toContain('\n\n∀c∈S1 S3∈X1×F1[c]×ℬ(F1[c])×S2×Z');
+});
+
 it('checks nested powersets on actual members even above the powerset limit', () => {
   const items = [
     row(1, 'X1', CstType.BASE, '', 'workers'),

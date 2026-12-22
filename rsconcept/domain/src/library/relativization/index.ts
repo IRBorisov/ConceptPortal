@@ -316,6 +316,7 @@ export function projectRelativization(
         transferText(value, undefined, stableAliases, terms, ambiguous)
       );
       Object.assign(pending, text);
+      if (row.declarativeFormula) pending.convention += '\n\n' + row.declarativeFormula;
       const domain = applyAliasMapping(original!.definition_formal, identities).replace(/\s/g, '');
       return {
         basis: JSON.stringify([target.id, row.role, row.origin, domain]),
