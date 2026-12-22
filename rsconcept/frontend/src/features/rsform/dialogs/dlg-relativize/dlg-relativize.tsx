@@ -169,6 +169,7 @@ export function DlgRelativize() {
             onExcludedChange={toggleExcluded}
           />
           <RelativizationResultFields
+            legend={tx('tx.schema.new.short')}
             title={title}
             onTitleChange={setManualTitle}
             alias={alias}

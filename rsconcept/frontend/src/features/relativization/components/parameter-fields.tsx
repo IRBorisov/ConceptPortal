@@ -1,11 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useTx } from '@/i18n';
 import { type Constituenta, CstType } from '@rsconcept/domain/library';
 
 import { SelectConstituenta } from '@/features/rsform/components/select-constituenta';
 
+import { TextButton } from '@/components/control/text-button';
 import { Checkbox, Label, TextArea, TextInput } from '@/components/input';
+import { SelectChevron } from '@/components/input/select-chevron';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/components/utils';
 import { NoData } from '@/components/view';
 import { limits } from '@/utils/constants';
 
@@ -44,7 +48,8 @@ export function RelativizationParameterFields({
   useEffect(function focusTargetField() {
     fields.current?.querySelector<HTMLButtonElement>('#relativization_target')?.focus();
   }, []);
-  const count = exclusions.filter(item => excludedIDs.includes(item.id)).length;
+  const excluded = exclusions.filter(item => excludedIDs.includes(item.id));
+  const excludedLabel = tx('tx.oss.relativization.excluded');
   const targetLabel = tx('tx.oss.relativization.target.focus');
   const contextLabel = tx('tx.oss.relativization.context.name');
   if (!targets.length) {
@@ -73,14 +78,23 @@ export function RelativizationParameterFields({
         />
       </div>
       {exclusions.length > 0 ? (
-        <details className='rounded-md border border-border'>
-          <summary className='flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm focus-visible:focus-frame'>
-            {tx('tx.oss.relativization.excluded')}
-            {count > 0 ? <span className='ml-auto tabular-nums text-muted-foreground'>{count}</span> : null}
-          </summary>
-          <fieldset
-            className='grid max-h-40 gap-x-4 gap-y-1 overflow-y-auto border-t border-border px-3 py-2 @lg/modal:grid-cols-2'
-            aria-label={tx('tx.oss.relativization.excluded')}
+        <Popover>
+          <PopoverTrigger
+            className={cn(
+              'flex h-9 min-w-0 cursor-pointer items-center gap-2 border bg-input px-3 text-left focus-outline',
+              !excluded.length && 'text-muted-foreground'
+            )}
+          >
+            <span className='truncate @lg/modal:shrink-0'>{excludedLabel}</span>
+            {excluded.length ? <span className='tabular-nums'>({excluded.length})</span> : null}
+            <span className='ml-auto hidden truncate text-sm text-muted-foreground @lg/modal:block'>
+              {excluded.map(item => item.alias).join(', ')}
+            </span>
+            <SelectChevron className='ml-auto @lg/modal:ml-0' />
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label={excludedLabel}
+            className='grid max-h-[min(16rem,var(--available-height))] w-(--anchor-width) overflow-y-auto p-1'
           >
             {exclusions.map(item => {
               const checked = excludedIDs.includes(item.id);
@@ -89,21 +103,25 @@ export function RelativizationParameterFields({
                   key={item.id}
                   role='checkbox'
                   aria-checked={checked}
-                  className='min-w-0 py-1 [&>div]:shrink-0 [&>span]:wrap-anywhere [&>span]:whitespace-normal'
+                  className={cn(
+                    'min-w-0 rounded-sm px-2 py-1.5 hover:bg-accent hover:text-accent-foreground',
+                    '[&>div]:shrink-0 [&>span]:wrap-anywhere [&>span]:whitespace-normal'
+                  )}
                   label={[item.alias, item.term_resolved].filter(Boolean).join(' — ')}
                   value={checked}
                   onChange={value => onExcludedChange(item.id, value)}
                 />
               );
             })}
-          </fieldset>
-        </details>
+          </PopoverContent>
+        </Popover>
       ) : null}
     </>
   );
 }
 
 interface ResultFieldsProps extends React.PropsWithChildren {
+  legend: string;
   title: string;
   onTitleChange: (name: string) => void;
   alias: string;
@@ -114,6 +132,7 @@ interface ResultFieldsProps extends React.PropsWithChildren {
 }
 
 export function RelativizationResultFields({
+  legend,
   title,
   onTitleChange,
   alias,
@@ -124,9 +143,10 @@ export function RelativizationResultFields({
   children
 }: ResultFieldsProps) {
   const tx = useTx();
+  const [showDescription, setShowDescription] = useState(!!description);
   return (
     <fieldset data-tour='relativization-result' className='min-w-0 border-t border-border pt-3'>
-      <legend className='pr-2 text-sm font-semibold'>{tx('tx.oss.relativization.result')}</legend>
+      <legend className='pr-2 text-sm font-semibold'>{legend}</legend>
       <div className='grid gap-3'>
         <div className={fieldRowClassName}>
           <TextInput
@@ -149,23 +169,25 @@ export function RelativizationResultFields({
             onChange={event => onAliasChange(event.target.value)}
           />
         </div>
-        <details>
-          <summary className='cursor-pointer text-sm text-foreground/80 focus-visible:focus-frame'>
-            {children ? tx('tx.oss.relativization.details') : tx('tx.lib.description')}
-          </summary>
-          <div className='grid min-w-0 gap-3 pt-2'>
-            <TextArea
-              id='relativization_description'
-              aria-label={tx('tx.lib.description')}
-              placeholder={tx('tx.lib.description')}
-              value={description}
-              maxLength={limits.len_description}
-              rows={2}
-              onChange={event => onDescriptionChange(event.target.value)}
-            />
-            {children}
-          </div>
-        </details>
+        {children}
+        {showDescription ? (
+          <TextArea
+            id='relativization_description'
+            label={tx('tx.lib.description')}
+            autoFocus={!description}
+            value={description}
+            maxLength={limits.len_description}
+            rows={2}
+            onChange={event => onDescriptionChange(event.target.value)}
+          />
+        ) : (
+          <TextButton
+            text={tx('tx.lib.description.add')}
+            className='justify-self-start focus-frame'
+            tabIndex={0}
+            onClick={() => setShowDescription(true)}
+          />
+        )}
       </div>
     </fieldset>
   );

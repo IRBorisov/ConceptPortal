@@ -272,6 +272,7 @@ export function DlgCreateRelativization() {
           ) : null}
         </div>
         <RelativizationResultFields
+          legend={tx('tx.operation.passport')}
           title={title}
           onTitleChange={setManualTitle}
           alias={alias}

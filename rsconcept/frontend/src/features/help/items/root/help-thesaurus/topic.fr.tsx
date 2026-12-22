@@ -259,19 +259,48 @@ export function HelpThesaurusFr() {
         <IconRelativization className='inline-icon' />
         {'\u2009'}
         <LinkTopic text='Relativisation' topic={HelpTopic.CC_RELATIVIZATION} /> – transformation d’un schéma conceptuel
-        qui consiste à considérer une entité individuelle comme une collection d’entités de même nature.
+        qui permet de fixer les valeurs et de vérifier les conditions séparément pour chaque contexte.
       </p>
       <ul>
-        <li>Cible de relativisation – entité individuelle choisie pour la relativisation.</li>
         <li>
-          Nom d’un contexte – nom choisi par l’utilisateur et ajouté aux termes du schéma source pour fixer le nouveau
-          point de vue.
+          <b>Cible de relativisation</b> – ensemble de base ou structure générique choisi dans le schéma source.
         </li>
         <li>
-          Ensemble des contextes – valeurs admissibles de la cible, chacune correspondant à une entité de la famille.
-          Dans chaque contexte, on détermine les valeurs des concepts dépendants et on vérifie les énoncés.
+          <b>Contexte</b> – sous-ensemble de l’ensemble de base choisi ou valeur entière de la structure générique
+          choisie.
         </li>
-        <li>Fonction de dérélativisation – fonction auxiliaire qui extrait l’unique valeur pour un contexte donné.</li>
+        <li>
+          <b>Nom d’un contexte</b> – nom ajouté aux termes, par exemple « équipe ».
+        </li>
+        <li>
+          <b>Ensemble des contextes (axe des contextes)</b> – structure générique du résultat qui contient les contextes
+          considérés.
+        </li>
+        <li>
+          <b>Constituant exclu</b> – concept non défini dont la valeur est commune à tous les contextes.
+        </li>
+        <li>
+          <b>Relation par contexte</b> – ensemble de couples (contexte, valeur).
+        </li>
+        <li>
+          <b>Axiome d’existence et d’unicité</b> – impose exactement un couple par contexte dans la relation.
+        </li>
+        <li>
+          <b>Axiome d’admissibilité de la valeur</b> – vérifie dans chaque contexte la contrainte initiale sur la valeur
+          d’une structure générique.
+        </li>
+        <li>
+          <b>Axiome d’admissibilité de la valeur commune</b> – vérifie que la même valeur d’une structure générique
+          exclue est admissible dans tous les contextes.
+        </li>
+        <li>
+          <b>Fonction de dérélativisation</b> – fonction auxiliaire qui reçoit un contexte et une relation et renvoie
+          l’unique valeur pour ce contexte.
+        </li>
+        <li>
+          <b>Prédicat auxiliaire</b> – vérifie un axiome ou un énoncé dépendant dans un seul contexte pour les autres
+          formules.
+        </li>
       </ul>
 
       <h2>{tx('tx.oss')}</h2>

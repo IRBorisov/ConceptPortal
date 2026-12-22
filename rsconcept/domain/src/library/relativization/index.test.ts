@@ -110,6 +110,7 @@ describe('relativization projection', () => {
     const accessor = result.proposals.find(proposal => proposal.role === 'accessor')!;
     const accessorItem = result.items.find(item => item.id === accessor.id)!;
     expect(accessorItem.term_raw).toBe('Дерелятивизатор (Проекты)');
+    expect(accessorItem.convention).toContain('Дерелятивизатор получает контекст и отношение');
     expect(accessorItem.convention).toContain('сопоставлено ровно одно значение');
     expect(result.proposals.some(row => row.role === 'uniqueness')).toBe(true);
     const orderedIDs = result.items.map(item => item.id);
@@ -517,7 +518,7 @@ describe('context values', () => {
     expect(project(first.items, [1, 2], 3, 'набор').get(4).term_raw).toContain('из заданного набора');
     const local = project(shifts(), [1]);
     expect(local.get(4).convention).toBe('Для разных смен наборы могут различаться.');
-    expect(local.items.find(i => i.alias === 'F3')?.term_raw).toBe('Извлечение значения для заданной смены');
+    expect(local.items.find(i => i.alias === 'F3')?.term_raw).toBe('Дерелятивизатор (смена)');
   });
   it.each([[1, 2], [1], [2], []].map(excluded => ({ excluded })))(
     'uses domains independently of arguments: $excluded',
@@ -738,10 +739,10 @@ it('explains why relativization adds a uniqueness axiom without copying the sour
   expect(result.get(axiom.id)).toMatchObject({
     term_raw: '',
     term_resolved: '',
-    definition_raw: 'Для каждого контекста «смена» сущность «доступные работники» единственна',
+    definition_raw: 'Каждому контексту «смена» соответствует ровно одно значение понятия «доступные работники»',
     convention:
-      'Сущность «доступные работники» не входит в список исключений релятивизации, поэтому её значение задают отдельно для каждого контекста. ' +
-      'Аксиома гарантирует, что по контексту можно однозначно определить это значение'
+      'Аксиома существования и единственности. В отношении для понятия «доступные работники» каждому контексту должна соответствовать ровно одна пара. ' +
+      'Если значение — множество, оно входит в пару целиком, даже когда оно пусто'
   });
   const excluded = project(items, [1, 3]);
   expect(excluded.proposals.filter(p => p.origin === 3).map(p => p.role)).toEqual(['preserved']);
@@ -763,7 +764,7 @@ it.each([
   const axiom = result.get(result.proposals.find(p => p.role === 'domain')!.id);
   expect(axiom.definition_formal).toContain(`c${operator}`);
   expect(axiom.definition_raw).toBe(
-    `Для каждого контекста «смена» выполняется «${term}» ${relation} «допущенные к работе»`
+    `В каждом контексте «смена» значение «${term}» ${relation} «допущенные к работе»`
   );
 });
 
@@ -781,21 +782,21 @@ it('explains why an excluded structure still needs a constraint when its domain 
     term_raw: '',
     definition_formal: '∀c∈S1 S2⊆c',
     definition_raw:
-      'Для каждого контекста «смена» выполняется «доступные работники» (общее значение) включено в «состав смены»',
+      'В каждом контексте «смена» общее значение «доступные работники» включено в «состав смены»',
     convention:
-      'Родовая структура «доступные работники» включена в список исключений релятивизации, поэтому её значение общее для всех контекстов. ' +
-      'Её область определения зависит от контекста. Аксиома требует, чтобы общее значение было определено в каждом контексте'
+      'Аксиома допустимости общего значения. Родовая структура «доступные работники» исключена из релятивизации. ' +
+      'Одно и то же значение должно удовлетворять исходному ограничению в каждом контексте'
   });
   const local = project(items, [1]);
   const constraint = local.get(local.proposals.find(p => p.role === 'domain')!.id);
   expect(constraint.term_raw).toBe('');
-  expect(constraint.convention).toContain('Аксиома восстанавливает');
+  expect(constraint.convention).toContain('Аксиома допустимости значения');
   expect(constraint.convention).not.toContain('исключений');
 });
 
 it.each([
-  ['en', 'shift', 'supervisor', 'For every context “shift”, the entity “supervisor” is unique'],
-  ['fr', 'équipe', 'responsable', 'Pour chaque contexte « équipe », l’entité « responsable » est unique']
+  ['en', 'shift', 'supervisor', 'Each context “shift” has exactly one value for “supervisor”'],
+  ['fr', 'équipe', 'responsable', 'À chaque contexte « équipe » correspond une seule valeur pour « responsable »']
 ] as const)('uses the same uniqueness rule for individual values in %s', (locale, context, term, definition) => {
   const items = [row(1, 'X1', CstType.BASE, '', 'X'), row(2, 'S1', CstType.STRUCTURED, 'X1', term)];
   const result = project(items, [], 1, context, locale);

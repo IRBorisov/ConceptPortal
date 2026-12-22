@@ -9,66 +9,95 @@ export function HelpConceptRelativizationEn() {
     <>
       <h1>{tx('tx.oss.relativization')}</h1>
       <p>
-        Relativization changes the perspective on an individual entity, the <b>relativization focus</b>. It treats the
-        entity as a collection of entities of the same kind. Each member of the collection provides a context for
-        dependent concepts and statements.
+        <b>Relativization</b> lets one <LinkTopic text='conceptual schema' topic={HelpTopic.CC_SYSTEM} /> describe
+        several situations of the same kind. A schema for one shift lists its staff and the workers available for duty.
+        After relativization, you can specify a different set of available workers for each shift.
       </p>
+      <h2>Where to start</h2>
+      <ul>
+        <li>
+          <b>Standalone schema.</b> Open “{tx('tx.general.editing')}” in the source schema and choose “
+          {tx('tx.schema.relativization.hint')}”. Later changes to the source will not affect this schema.
+        </li>
+        <li>
+          <b>OSS operation.</b> On the <LinkTopic text='OSS graph' topic={HelpTopic.UI_OSS_GRAPH} />, choose “Add” → “
+          {tx('tx.oss.relativization')}” and select a source schema. The result stays linked to it.
+        </li>
+      </ul>
+      <h2>How to define contexts</h2>
+      <ol>
+        <li>
+          <b>{tx('tx.oss.relativization.target.focus')}.</b> Select “shift roster”. One <b>context</b> is one roster.
+          For a <LinkTopic text='generic structure' topic={HelpTopic.CC_CONSTITUENTA} />, the context is one complete
+          value. For a base set, it is a subset of its elements.
+        </li>
+        <li>
+          <b>{tx('tx.oss.relativization.context.name')}.</b> Enter “shift”. The Portal adds this name to terms, such as{' '}
+          <i>available workers (context “shift”)</i>.
+        </li>
+        <li>
+          <b>{tx('tx.oss.relativization.excluded')}.</b> Select “workers” to share one list of workers across shifts.
+          Leave “available workers” unchecked to specify a set for each shift. Excluded concepts stay in the schema.
+          Clear a checkbox to assign values by context again.
+        </li>
+      </ol>
       <p>
-        Save the result as an independent <LinkTopic text='conceptual schema' topic={HelpTopic.CC_SYSTEM} /> or link it
-        to the source in the OSS.
+        Check the title and alias under “{tx('tx.schema.new.short')}” or “{tx('tx.operation.passport')}”. If the OSS
+        contains blocks, you can select a parent block. Choose “{tx('tx.lib.description.add')}” to enter a description.
+        Choose “{tx('tx.general.create')}” to open the result.
       </p>
+      <h2>What appears in the schema</h2>
       <p>
-        In an OSS, name a single context, such as a shift. A context is a subset for a base set and one whole value for
-        a generic structure.
+        The <b>set of contexts</b> holds the shift rosters. A <b>relation by context</b> pairs each shift with its set
+        of available workers. Only workers on the roster can be available. Suppose Anna and Boris work the first shift
+        and Boris and Vera work the second.
       </p>
+      <ul>
+        <li>Only Anna is available on the first shift. The value is a set containing one worker.</li>
+        <li>Nobody is available on the second shift. The value is the empty set. The pair is still required.</li>
+      </ul>
       <p>
-        The Portal applies an outer <LinkTopic text='power-set operator' topic={HelpTopic.RSL_TYPIFICATION} /> to the
-        type of the focus to form the <b>set of contexts</b>. Other{' '}
-        <LinkTopic text='undefined concepts' topic={HelpTopic.CC_CONSTITUENTA} /> in the source schema can be related to
-        this set or excluded from relativization.
+        The <b>derelativizer</b> is a helper function. It takes a context and a relation, finds the pair for that
+        context and returns its second component. It returns the set containing Anna for the first shift and the empty
+        set for the second. The Portal adds this function when a formula needs it.
       </p>
+      <h2>Which axioms the Portal adds</h2>
       <p>
-        An excluded concept has one shared value and stops propagation along that path. If the domain of an excluded
-        generic structure depends on the context, the Portal adds an axiom that checks the original constraint in each
-        context. For example, suppose available workers must be on the shift roster. If you exclude “available workers”
-        from relativization, every worker in that shared set must be on every shift roster.
-      </p>
-      <p>
-        The Portal adds a uniqueness axiom for each new relation. Each context must occur in exactly one pair of the
-        form (context, value). If the value is a set, uniqueness applies to the whole set. For example, several workers
-        may be available for a shift. If none are available, the pair must still be present, with the empty set as its
-        value.
-      </p>
-      <p>
-        A dependent term becomes a function of the context. A function or predicate takes a new first argument when its
-        body or a parameter domain depends on the context. Choose arguments in declaration order. For example, first
-        select a shift, then a worker on that shift. Dependent conditions apply in every context.
-      </p>
-      <p>
-        In <LinkTopic text='formal definitions' topic={HelpTopic.CC_CONSTITUENTA} />, the Portal uses a helper function
-        called a <b>derelativizer</b>. It extracts the unique value for a given context from a relativized constituent.
-      </p>
-      <h2>Editing an operation in an OSS</h2>
-      <p>
-        On the <LinkTopic text='OSS graph' topic={HelpTopic.UI_OSS_GRAPH} />, right-click the relativization node and
-        choose “{tx('tx.general.edit')}”. The dialog shows the source schema and the saved operation parameters.
+        Open an axiom in the list of constituents. The text definition gives the condition and the comment explains its
+        purpose.
       </p>
       <ul>
         <li>
-          In “{tx('tx.oss.relativization.target.focus')}”, you can choose a{' '}
-          <LinkTopic text='base set or generic structure' topic={HelpTopic.CC_CONSTITUENTA} />. Fill in the required “
-          {tx('tx.oss.relativization.context.name')}” field.
+          <b>Existence and uniqueness axiom.</b> Each new relation must contain exactly one pair per context. If two
+          workers are available, put both in the same set. Two different pairs for one shift are invalid.
         </li>
-        <li>Under “{tx('tx.oss.relativization.excluded')}”, select concepts shared by all contexts.</li>
         <li>
-          The title and an available alias are filled in automatically. You can edit them and expand the section below
-          to add a description or select a parent block.
+          <b>Value constraint axiom.</b> If the type no longer expresses the original constraint, this axiom checks it
+          for each context. Vera cannot be available on the first shift because she is absent from its roster. A
+          constraint may also apply to the focus itself.
+        </li>
+        <li>
+          <b>Shared value constraint axiom.</b> If you exclude “available workers”, the same set must be valid for both
+          shifts. Only Boris can belong to it. The empty set is also valid.
         </li>
       </ul>
-      <h3>Working with the result</h3>
+      <h2>How formulas change</h2>
       <p>
-        Choose “Create” to open the resulting schema. When editing the operation, choose “Save” to recalculate the same
-        schema. Edit terms, definitions and conventions directly in the result.
+        To form the set of contexts, the Portal applies an outer{' '}
+        <LinkTopic text='power-set operator' topic={HelpTopic.RSL_TYPIFICATION} /> to the type of the focus. A dependent
+        term becomes a function. When the body of a function or predicate or the domain of a parameter depends on
+        context, the context becomes its first argument. Choose the shift first, then a worker on that shift.
+      </p>
+      <p>
+        Dependent axioms and statements are checked in all contexts. If another dependent formula references one, the
+        Portal creates an <b>auxiliary predicate</b> to check it in a single context. Value dependencies stop at
+        excluded concepts.
+      </p>
+      <h2>How to edit a linked schema</h2>
+      <p>
+        Right-click the relativization node on the OSS graph and choose “{tx('tx.general.edit')}”. Change the parameters
+        and choose “{tx('tx.general.save')}” to recalculate the same schema. Edit terms, text definitions and comments
+        in the result.
       </p>
       <p>
         In a linked schema, a dashed border marks all constituents generated by the operation, including mandatory
@@ -87,6 +116,9 @@ export function HelpConceptRelativizationEn() {
         schema or the relativization parameters. When the focus is a base set, the context structure inherits from it
         and the copy of the base set is a generated artifact.
       </p>
+      <h2>
+        When <code>DEL</code> appears in a formula
+      </h2>
       <p>
         If the Portal cannot determine the type of the focus, it saves the result with <code>DEL</code> as the domain of
         the set of contexts. Dependent expressions may show errors. Correct the domain of the focus in the source

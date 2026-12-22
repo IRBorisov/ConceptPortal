@@ -30,7 +30,8 @@ const text: Record<TextLocale, TextTemplates> = {
     contextLabel: 'контекст',
     accessorName: 'Дерелятивизатор',
     accessorConvention:
-      'Извлечение определено, если выбранному элементу сопоставлено ровно одно значение. Это может быть пустое множество',
+      'Дерелятивизатор получает контекст и отношение. Если контексту сопоставлено ровно одно значение, функция возвращает его. ' +
+      'Значением может быть пустое множество. Если пары нет или значений несколько, извлечение не определено',
     descriptions: {
       carrier: ({ context }) => `Общее множество, из которого выбираются подмножества для контекстов вида ${context}`,
       axis: ({ context, subject, isSet }) =>
@@ -53,7 +54,8 @@ const text: Record<TextLocale, TextTemplates> = {
     contextLabel: 'context',
     accessorName: 'Derelativizer',
     accessorConvention:
-      'Extraction is defined when exactly one value is associated with the selected member. The value may be an empty set',
+      'The derelativizer takes a context and a relation and returns the unique value for that context. ' +
+      'The value can be the empty set. If the pair is missing or there are multiple values, extraction is undefined',
     descriptions: {
       carrier: ({ context }) => `Common set from which subsets are selected for contexts of type ${context}`,
       axis: ({ context, subject, isSet }) =>
@@ -72,7 +74,8 @@ const text: Record<TextLocale, TextTemplates> = {
     contextLabel: 'contexte',
     accessorName: 'Fonction de dérélativisation',
     accessorConvention:
-      'L’extraction est définie si une seule valeur est associée au membre choisi. Cette valeur peut être un ensemble vide',
+      'La fonction de dérélativisation prend un contexte et une relation et renvoie l’unique valeur pour ce contexte. ' +
+      'La valeur peut être l’ensemble vide. Si le couple manque ou si plusieurs valeurs existent, l’extraction est indéfinie',
     descriptions: {
       carrier: ({ context }) =>
         `Ensemble commun dans lequel sont choisis les sous-ensembles pour les contextes de type ${context}`,

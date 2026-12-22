@@ -256,20 +256,47 @@ export function HelpThesaurusEn() {
       <p>
         <IconRelativization className='inline-icon' />
         {'\u2009'}
-        <LinkTopic text='Relativization' topic={HelpTopic.CC_RELATIVIZATION} /> – transformation of a conceptual schema
-        that treats an individual entity as a collection of entities of the same kind.
+        <LinkTopic text='Relativization' topic={HelpTopic.CC_RELATIVIZATION} /> – a transformation of a conceptual
+        schema that lets you assign values and check conditions separately for each context.
       </p>
       <ul>
-        <li>Relativization focus – individual entity chosen for relativization.</li>
         <li>
-          Name for a single context – user-defined name added to the terms of the source schema to capture the new
-          perspective.
+          <b>Relativization focus</b> – the selected base set or generic structure in the source schema.
         </li>
         <li>
-          Set of contexts – admissible values of the focus, each corresponding to an individual entity in the family. In
-          each context, the values of dependent concepts are determined and statements are checked.
+          <b>Context</b> – a subset of the selected base set or one complete value of the selected generic structure.
         </li>
-        <li>Derelativizer – helper function that extracts the unique value for a given context.</li>
+        <li>
+          <b>Name for a single context</b> – a name added to terms, such as “shift”.
+        </li>
+        <li>
+          <b>Set of contexts (context axis)</b> – the generic structure in the result that holds the contexts under
+          consideration.
+        </li>
+        <li>
+          <b>Excluded constituent</b> – an undefined concept with one value shared by all contexts.
+        </li>
+        <li>
+          <b>Relation by context</b> – a set of (context, value) pairs.
+        </li>
+        <li>
+          <b>Existence and uniqueness axiom</b> – requires exactly one pair per context in the relation.
+        </li>
+        <li>
+          <b>Value constraint axiom</b> – checks the original constraint on a generic structure’s value in each context.
+        </li>
+        <li>
+          <b>Shared value constraint axiom</b> – checks that the same value of an excluded generic structure is valid in
+          every context.
+        </li>
+        <li>
+          <b>Derelativizer</b> – a helper function that takes a context and a relation and returns the unique value for
+          that context.
+        </li>
+        <li>
+          <b>Auxiliary predicate</b> – checks a dependent axiom or statement in a single context for use in other
+          formulas.
+        </li>
       </ul>
 
       <h2>{tx('tx.oss')}</h2>

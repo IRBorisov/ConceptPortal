@@ -205,13 +205,21 @@ export const topicSearchOverridesEn: Record<HelpTopicValue, HelpSearchOverride> 
   [HelpTopic.CC_RELATIVIZATION]: {
     keywords: [
       'relativization',
-      'relativization focus',
       'set of contexts',
+      'context axis',
+      'excluded constituents',
+      'relativization focus',
+      'context',
       'name for a single context',
-      'derelativizer'
+      'excluded constituent',
+      'relation by context',
+      'existence and uniqueness axiom',
+      'value constraint axiom',
+      'shared value constraint axiom',
+      'derelativizer',
+      'auxiliary predicate'
     ],
-    searchText:
-      'Conceptual schema relativization. The focus, name for a single context, set of contexts, and transformation of dependent formulas.'
+    searchText: 'Define contexts, read generated axioms and check values using two shifts.'
   },
   [HelpTopic.CC_STRUCTURING]: {
     keywords: ['structuring', 'domain', 'decomposition', 'concept organization'],

@@ -29,6 +29,7 @@ function PopoverContent({
   return (
     <PopoverPrimitive.Portal container={container ?? undefined}>
       <PopoverPrimitive.Positioner
+        collisionBoundary={container ?? undefined}
         align={align}
         alignOffset={alignOffset}
         side={side}
