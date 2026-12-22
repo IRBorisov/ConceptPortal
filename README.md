@@ -134,15 +134,31 @@ docker compose -f docker-compose-prod.yml up --build -d
 
 **Upgrading OSS relativization**
 
-Back up the database and stop old application workers before applying OSS
-migration 0018. It converts every existing relativization node to an input
+Pause writes and save a full PostgreSQL dump, including `django_migrations`,
+outside the rotating backup directories. Record the deployed revision and
+stop old application workers before applying OSS migration 0018.
+It converts every existing relativization node to an input
 in place. Each result keeps its constituents, formulas, layout and downstream
 uses. Its source will no longer update it. Restoring the previous links
 requires the backup. New relativizations use context functions.
+Reading a detached result or a downstream schema still requires access to
+its sources. Deleting a source restricts affected snapshots to staff.
+If a development database already ran an earlier draft of 0018 that dropped
+the source links, restore its pre-migration dump before testing this revision.
 
 If detaching a result would give additional readers access to source data,
-the migration stops before changing any nodes. Restrict access to the
-indicated result to readers of all its sources and retry the migration.
+the migration stops before changing any nodes. The update keeps nginx and
+the backend stopped. Restrict access to the indicated result to readers of
+all its sources, then retry the migration with the same Compose configuration
+(`docker compose -f docker-compose-prod.yml run --rm --no-deps backend true`).
+Only after success, start the services with `docker compose -f docker-compose-prod.yml up -d`.
+Include the OAuth override in both commands if configured.
+
+For rollback, stop writes and preserve a separate dump of the upgraded database
+for reconciliation. Restore the pre-upgrade dump with its matching revision
+before starting old workers. Running old code against upgraded data can delete
+generated constraints and downstream links. Restoring a dump loses later writes
+unless they are replayed separately.
 
 **Update:**
 

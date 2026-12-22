@@ -18,7 +18,7 @@ import {
 } from '@/features/relativization/components/parameter-fields';
 import { RelativizationDialog } from '@/features/relativization/components/relativization-dialog';
 import { describeRelativizationRequestError } from '@/features/relativization/models/request-error';
-import { resultAlias } from '@/features/relativization/models/result-alias';
+import { resultAlias, truncateMetadata } from '@/features/relativization/models/result-alias';
 import { getRelativizationLocale } from '@/features/relativization/models/source-locale';
 import { rsformsApi } from '@/features/rsform/backend/api';
 import { cctextApi } from '@/features/rsform/backend/cctext/api';
@@ -107,7 +107,7 @@ export function DlgCreateRelativization() {
           term: (canInflect ? formQuery.data?.result.trim() : undefined) || term || target.alias
         })
       : '';
-  const title = manualTitle ?? defaultTitle.slice(0, limits.len_title);
+  const title = manualTitle ?? truncateMetadata(defaultTitle, limits.len_title);
   const alias =
     manualAlias ??
     (source && target

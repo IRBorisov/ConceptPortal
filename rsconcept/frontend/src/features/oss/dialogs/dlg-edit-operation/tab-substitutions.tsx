@@ -1,14 +1,12 @@
 'use client';
 
-import { useTx } from '@/i18n';
 import { type OperationSchema, type Substitution } from '@rsconcept/domain/library';
-import { SubstitutionValidator } from '@rsconcept/domain/library/oss-api';
 
-import { describeSubstitutionError } from '@/features/oss/labels';
-import { useRSForms } from '@/features/rsform/backend/use-rsforms';
 import { PickSubstitutions } from '@/features/rsform/components/pick-substitutions';
 
 import { TextArea } from '@/components/input';
+
+import { useSynthesisValidation } from '../use-synthesis-validation';
 
 interface TabSubstitutionsProps {
   oss: OperationSchema;
@@ -18,18 +16,7 @@ interface TabSubstitutionsProps {
 }
 
 export function TabSubstitutions({ oss, inputs, substitutions, onChangeSubstitutions }: TabSubstitutionsProps) {
-  const tx = useTx();
-  const schemasIDs = inputs
-    .map(id => oss.operationByID.get(id)!)
-    .map(operation => operation.result)
-    .filter(id => id !== null);
-  const schemas = useRSForms(schemasIDs);
-
-  const validator = new SubstitutionValidator(schemas, substitutions);
-  const isCorrect = validator.validate();
-  const validationMessages = isCorrect
-    ? [tx('tx.substitution.table.validate.success')]
-    : validator.errors.map(error => describeSubstitutionError(error));
+  const { schemas, suggestions, message, isCorrect } = useSynthesisValidation(oss, inputs, substitutions);
 
   return (
     <div className='cc-fade-in cc-column mt-3'>
@@ -38,12 +25,12 @@ export function TabSubstitutions({ oss, inputs, substitutions, onChangeSubstitut
         rows={8}
         value={substitutions}
         onChange={onChangeSubstitutions}
-        suggestions={validator.suggestions}
+        suggestions={suggestions}
       />
 
       <TextArea
         disabled
-        value={validationMessages.join('\n')}
+        value={message}
         rows={4}
         areaClassName={isCorrect ? '' : 'border-accent-red-foreground border-2'}
       />

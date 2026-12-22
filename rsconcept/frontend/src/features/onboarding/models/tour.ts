@@ -82,7 +82,8 @@ export interface Tour {
   id: string;
 
   /**
-   * Bump to re-offer the tour to users who completed an older version.
+   * A version bump re-offers an auto-start tour to users who completed an older version.
+   * Dialog tours remain available only through BadgeHelp, regardless of version.
    * Explicitly skipped tours stay opted out of automatic offers across bumps.
    */
   version: number;

@@ -19,6 +19,7 @@ from apps.oss.models import (
 from apps.rsform.models import Attribution, Constituenta, RSForm
 from apps.rsform.mutations import update_constituenta
 from apps.users.models import User
+from shared import permissions
 from shared.EndpointTester import EndpointTester
 
 
@@ -109,7 +110,7 @@ class TestRelativizationPropagation(EndpointTester):
 
     @staticmethod
     def _detach_old_results():
-        state = MigrationExecutor(connection).loader.project_state([('oss', '0017_relativization')])
+        state = MigrationExecutor(connection).loader.project_state([('oss', '0018_detach_relativization_results')])
         migration = import_module('apps.oss.migrations.0018_detach_relativization_results')
         migration.detach_results(state.apps, connection.schema_editor())
 
@@ -184,6 +185,31 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertTrue(operation.getQ_arguments().exists())
         self.assertTrue(operation.inheritances.exists())
         self.assertTrue(Relativization.objects.filter(operation=operation).exists())
+
+    def test_detached_result_and_downstream_keep_source_read_requirements(self):
+        operation = self._relativize()
+        downstream = self._synthesize('Next', operation, self.other_operation)
+        source = self.source.model
+        LibraryItem.objects.filter(pk__in=[source.pk, operation.result_id]).update(access_policy='protected')
+        Editor.add(source.pk, self.user2.pk)
+        Editor.add(operation.result_id, self.user2.pk)
+        self._detach_old_results()
+        ids = {operation.result_id, downstream.result_id}
+        LibraryItem.objects.filter(pk__in=ids | {self.other.model.pk}).update(access_policy='public')
+
+        def check_access(allowed):
+            hidden = permissions.unreadable_derived_schema_ids(self.user2)
+            for item in LibraryItem.objects.filter(pk__in=ids):
+                self.assertEqual(permissions.can_read_library_item(self.user2, item), allowed)
+                self.assertEqual(item.pk not in hidden, allowed)
+
+        check_access(True)
+        Editor.remove(source.pk, self.user2.pk)
+        check_access(False)
+        Editor.add(source.pk, self.user2.pk)
+        check_access(True)
+        LibraryItem.objects.filter(pk=source.pk).delete()
+        check_access(False)
 
     def test_reconfiguration_preserves_reference_to_own_result_term(self):
         operation = self._relativize()
@@ -682,6 +708,26 @@ class TestRelativizationPropagation(EndpointTester):
         positions = list(rows.values_list('order', 'pk'))
         self.assertEqual([order for order, _ in positions], list(range(len(positions))))
         return [pk for _, pk in positions]
+
+    def test_changing_a_term_to_a_function_cannot_break_an_editors_formula(self):
+        term = self.source.insert_last('D1', definition_formal='1')
+        operation = self._relativize()
+        projected = self._row(operation, term, 'preserved')
+        own = self._create_term(operation.result_id, 'D99', f'{projected.alias}+1', projected)
+        self._assert_rejected(
+            lambda: self._update(term, definition_formal='card(X1)'), 'projection',
+            [self.source_operation, operation],
+        )
+        self.assertEqual(self._update(own, definition_formal='1').status_code, 200)
+        self.assertEqual(self._update(term, definition_formal='card(X1)').status_code, 200)
+        function = self._row(operation, term, 'family')
+        self.assertEqual(function.pk, projected.pk)
+        axis = self._row(operation, self.base, 'axis')
+        call = f'{function.alias}[debool({axis.alias})]+1'
+        self.assertEqual(self._update(own, definition_formal=call).status_code, 200)
+        self._assert_rejected(
+            lambda: self._update(term, definition_formal='1'), 'projection', [self.source_operation, operation],
+        )
 
     def test_append_blank_then_edit_and_delete_preserves_result_order(self):
         self.source.insert_last('X2')

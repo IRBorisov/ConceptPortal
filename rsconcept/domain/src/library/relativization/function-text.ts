@@ -116,6 +116,18 @@ export function describeFunction(
   const body = parameters.length ? root.children[1] : root;
   const target = [...originals.values()].find(item => item.id === options.target)!;
   const term = (item?: Constituenta) => (item?.term_resolved || item?.term_raw || '').toLowerCase();
+  // A local set can contain workers outside the shift, even when its name suggests otherwise.
+  const isQualifiedIntersection = (family?: TransformedConstituent) => {
+    if (family?.role !== 'family') return false;
+    const original = [...originals.values()].find(item => item.id === family.origin);
+    if (!original || !/квалифицирован/iu.test(term(original))) return false;
+    const expression = parseRSLangExpression(original.definition_formal);
+    if (expression?.typeID !== TokenID.SET_INTERSECTION || expression.hasError) return false;
+    const inputs = expression.children.map(child =>
+      child.typeID === TokenID.ID_GLOBAL ? originals.get(getNodeText(child)) : undefined
+    );
+    return inputs.includes(target) && inputs.some(input => input !== target && /квалифицирован/iu.test(term(input)));
+  };
   const write = (name: string, definition = '', convention = '') => {
     proposal.term_raw = name;
     proposal.definition_raw = source.definition_raw || definition;
@@ -133,10 +145,7 @@ export function describeFunction(
     ) {
       const left = comparison.children[0];
       const callee = left.typeID === TokenID.NT_FUNC_CALL ? projected.get(text(left.children[0])) : undefined;
-      if (
-        callee?.role !== 'family' ||
-        !/квалифицирован/iu.test(term([...originals.values()].find(item => item.id === callee.origin)))
-      ) {
+      if (!isQualifiedIntersection(callee)) {
         evidence.reason = 'meaning';
         return evidence;
       }
@@ -212,7 +221,7 @@ export function describeFunction(
         (text(value) === parameters[0].name && /квалифицирован/iu.test(term(target)))
       );
     });
-    if (!qualification) {
+    if (!qualification || (context === 'смена' && !isQualifiedIntersection(row))) {
       evidence.reason = 'meaning';
       return write(subject);
     }
