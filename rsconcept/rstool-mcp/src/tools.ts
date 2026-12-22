@@ -2,7 +2,10 @@
  * MCP tool definitions for the @rsconcept/rstool contract.
  */
 
-import { CstType, EvalStatus, type RSToolAgent } from "@rsconcept/rstool";
+import { readFile } from 'node:fs/promises';
+
+import { type AgentConstituentaPatch, CstType, EvalStatus, type RSToolAgent } from "@rsconcept/rstool";
+import rstoolPackage from '@rsconcept/rstool/package.json' with { type: 'json' };
 import type { PortalItemKind, PortalOssAction } from '@rsconcept/rstool/portal';
 import packageInfo from '../package.json' with { type: 'json' };
 import type { PortalPublisher } from './portal-publisher';
@@ -332,18 +335,35 @@ const evaluationStatuses = Object.entries(EvalStatus).map(([name, value]) => `${
 const agentPatchSchema = {
   type: "object",
   description:
-    "Agent-friendly constituent patch. id and cstType are optional; cstType is inferred from alias prefixes X/C/S/D/A/F/P.",
+    "Supply alias and only the fields to change. New ids are allocated automatically and types inferred from X/C/S/D/A/F/P/T/N.",
   properties: {
     id: { type: "number" },
     alias: { type: "string" },
     cstType,
     definitionFormal: { type: "string" },
-    term: { type: "string" },
+    term: { type: "string", description: "Natural-language term. Supply non-empty text to resolve schemaMissingTerm." },
+    crucial: { type: "boolean" },
+    termForms: { type: "array", items: { type: "object", properties: {
+      text: { type: "string" }, tags: { type: "string" },
+    }, required: ["text", "tags"] } },
+    typificationManual: { type: "string" },
+    valueIsProperty: { type: "boolean" },
     definitionText: { type: "string" },
     convention: { type: "string", description: "Intended meaning of an undefined X/C/S concept. Supply non-empty text to resolve schemaMissingConvention; do not invent a formal definition for X/C." },
-  },
+  } satisfies Record<keyof AgentConstituentaPatch, unknown>,
   required: ["alias"],
 };
+
+// Only public reference material from the installed dependency. Never accept arbitrary file paths.
+const guidePaths = [
+  ...['rstool', 'rs-scope', 'rs-core', 'rs-explicate', 'rs-interpret', 'rs-review', 'rs-explain',
+    'rs-synthesis', 'rs-portal', 'rstool-runtime'].map(name => `skills/${name}/SKILL.md`),
+  'skills/rstool-runtime/REFERENCE.md', 'skills/rstool-runtime/EXAMPLES.md',
+  ...['README', 'BASE-SELECTION', 'BRIEF', 'CONCEPTUAL-SCHEMA', 'CONSTITUENTA', 'CONSTRUCTIONS',
+    'DIAGNOSTICS', 'DOMAIN', 'METHOD', 'MODEL-TESTING', 'PORTAL-API', 'PORTAL-MODELS', 'PORTAL-OSS',
+    'PORTAL-PUBLISH', 'PORTAL-READ', 'REQUIREMENTS', 'SYNTAX', 'TYPIFICATION'].map(name => `docs/${name}.md`),
+  'examples/README.md', 'examples/subordination/NOTES.md', 'examples/kinship-subordination/NOTES.md',
+];
 
 function optionalSessionId(args: Record<string, unknown>): string | undefined {
   const value = args.sessionId;
@@ -376,6 +396,25 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       additionalProperties: false,
     },
     invoke: () => TOOL_DEFINITIONS.map((definition) => definition.name),
+  },
+  {
+    name: "get_rstool_guide", sessionActivity: "none",
+    description: "Read the installed RSTool methodology in Russian. Omit path for the workflow router. Follow a stage or reference by its exact package-relative path from the enum, without a fragment. No session required.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: {
+      type: "object",
+      properties: { path: { type: "string", enum: guidePaths, default: "skills/rstool/SKILL.md" } },
+      additionalProperties: false,
+    },
+    invoke: async (_tool, { path = "skills/rstool/SKILL.md", ...extra }) => {
+      if (Object.keys(extra).length || typeof path !== "string" || !guidePaths.includes(path))
+        throw new Error("Choose a guide path listed in get_rstool_guide.");
+      const url = new URL(path, import.meta.resolve('@rsconcept/rstool/package.json'));
+      const markdown = await readFile(url, 'utf8').catch(() => {
+        throw new Error("Guide unavailable in this installation of @rsconcept/rstool.");
+      });
+      return { path, rstoolVersion: rstoolPackage.version, markdown };
+    },
   },
   {
     name: "ensure_session",
@@ -444,7 +483,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: "apply_schema_patch",
     description:
-      "Preferred schema edit path. Batch patch with inferred ids and cstType, dependency ordering, and compact summary.",
+      "Edit the session schema in dependency order. Default atomic mode rolls back a failed batch. In best_effort inspect failed for rejected drafts. Check summary.diagnostics even on success.",
     inputSchema: {
       type: "object",
       properties: {
@@ -490,7 +529,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: "analyze_expression",
     description:
-      "Parse and type-check a scratch expression without saving it. Does not record diagnostics unless recordDiagnostics=true.",
+      "Parse and type-check a scratch expression without saving it. Check diagnostics even on success. Records diagnostics only with recordDiagnostics=true.",
     inputSchema: {
       type: "object",
       properties: {
@@ -606,7 +645,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: "import_data",
     description:
-      "Import a session from export_session JSON, Portal schema JSON, or GET /api/rsforms/:id/details. kind=auto (default) detects the shape.",
+      "Import and select a session. Use kind=session for export_session, portal-schema for a Portal schema file, portal-details for the schema object from portal_get_details. Empty schemas require explicit kind. Load model values separately.",
     inputSchema: {
       type: "object",
       properties: {
@@ -700,7 +739,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: "synthesize",
     description:
-      "Synthesis by embedding: merge constituents from sourceSessionId into the receiver session, then apply an identification table (aliases).",
+      "Merge sourceSessionId into the receiver session by alias. Each original is replaced by substitution. Check aliasMapping and failed after embedding. Use portal_oss_create_synthesis for Portal graph operations when available.",
     inputSchema: {
       type: "object",
       properties: {

@@ -80,6 +80,7 @@ Edit `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on ma
 | --------------------- | ------------------- | --------------------------------------------- |
 | `ping`                | —                   | Liveness + `contractVersion`.                 |
 | `list_methods`        | —                   | Enumerate available tools.                    |
+| `get_rstool_guide`    | —                   | Read one bundled RSTool guide by optional `path`. |
 | `ensure_session`      | `ensureSession`     | Return active session or create one.          |
 | `create_session`      | `createSession`     | Optional `initial` seed.                      |
 | `set_current_session` | `setCurrentSession` | Switch active session.                        |
@@ -100,7 +101,7 @@ Edit `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on ma
 | `restore_order`       | `restoreOrder`      | Restore declaration order (topo + semantic).  |
 | `synthesize`          | `synthesize`        | Embed another session + identification table. |
 
-Session tools accept optional `sessionId` (flat params, no `input` wrapper). Prefer `apply_schema_patch` for schema edits.
+Session tools accept optional `sessionId` (flat params, no `input` wrapper). With `apply_schema_patch`, send the alias and only changed fields. Session patches use `crucial`, `termForms`, `typificationManual` and `valueIsProperty`. Portal exports use snake_case. Check `failed` after a best-effort patch and `aliasMapping` after synthesis.
 
 Configured HTTP hosts also expose the [Portal tool catalog](PORTAL.md#portal-tools), including tools to add input operations and build or update synthesis operations.
 
@@ -153,7 +154,9 @@ const server = buildRSToolMcpServer({
 
 ## Companion docs
 
-For RS language, the rstool contract, error codes, and common workflows, agents should read [`@rsconcept/rstool/docs`](https://www.npmjs.com/package/@rsconcept/rstool#agent-skill) and the bundled `rstool` skill (router to stage skills) that ships with `@rsconcept/rstool` (install: `node_modules/@rsconcept/rstool/skills/INSTALL.md`).
+Call `get_rstool_guide({})` over stdio or HTTP to read the [workflow router](../rstool/skills/rstool/SKILL.md) from the installed `@rsconcept/rstool` package. The result contains `rstoolVersion`, `path` and `markdown`. Resolve relative links against that path, drop the fragment and use an exact path from the tool schema, e.g. `{"path":"skills/rs-synthesis/SKILL.md"}` or `{"path":"skills/rstool-runtime/REFERENCE.md"}`. The guide uses no model session or Portal credentials. Check the live tool catalog before attempting an operation described for another interface.
+
+Keep the package's `skills`, `docs` and `examples` directories when packaging a host. See [local skill installation](../rstool/skills/INSTALL.md) for offline use.
 
 ## Publishing
 

@@ -178,12 +178,13 @@ describe("buildRSToolMcpServer", () => {
       await server.close();
     }
   });
-  it("exposes the rstool v2 contract as MCP tools", () => {
+  it("exposes the rstool contract and guide as MCP tools", () => {
     const server = buildRSToolMcpServer();
     expect(server).toBeDefined();
     expect(TOOL_DEFINITIONS.map((t) => t.name)).toEqual([
       "ping",
       "list_methods",
+      "get_rstool_guide",
       "ensure_session",
       "create_session",
       "set_current_session",
@@ -204,6 +205,37 @@ describe("buildRSToolMcpServer", () => {
       "restore_order",
       "synthesize",
     ]);
+  });
+
+  it('advertises the full patch and keeps Portal fields across a partial edit', async () => {
+    const server = buildRSToolMcpServer();
+    const client = new Client({ name: 'patch-test', version: '1' });
+    const [local, remote] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(remote);
+      await client.connect(local);
+      const catalog = await client.listTools();
+      expect(catalog.tools.find(item => item.name === 'apply_schema_patch')?.inputSchema.properties?.items)
+        .toMatchObject({ items: { properties: {
+          crucial: { type: 'boolean' }, typificationManual: { type: 'string' }, valueIsProperty: { type: 'boolean' },
+          termForms: { items: { required: ['text', 'tags'] } }
+        } } });
+      const termForms = [{ text: 'sets', tags: 'plur' }];
+      for (const patch of [
+        { alias: 'X1', term: 'set', convention: 'nodes', crucial: true, typificationManual: 'B(X1)', valueIsProperty: true, termForms },
+        { alias: 'X1', term: 'collection' }
+      ]) {
+        const result = await client.callTool({ name: 'apply_schema_patch', arguments: { items: [patch] } });
+        expect(result.structuredContent).toMatchObject({ success: true });
+      }
+      const result = await client.callTool({ name: 'export_portal', arguments: { kind: 'schema', format: 'object' } });
+      expect(result.structuredContent).toMatchObject({ items: [{
+        alias: 'X1', term_raw: 'collection', crucial: true, typification_manual: 'B(X1)', value_is_property: true, term_forms: termForms
+      }] });
+    } finally {
+      await client.close();
+      await server.close();
+    }
   });
 
   it('serves read-only structure previews with structured results and diagnostics', async () => {

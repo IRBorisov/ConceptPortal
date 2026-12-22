@@ -87,6 +87,27 @@ function post(url: string, token = ALICE, extraHeaders: Record<string, string> =
 }
 
 describe('rstool Streamable HTTP', () => {
+  it('serves only the published RSTool guides without allocating a stored session', async () => {
+    const app = await start();
+    const { client } = await app.connect();
+    const guide = (await client.listTools()).tools.find(tool => tool.name === 'get_rstool_guide')!;
+    expect(guide.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
+    const router = await call(client, guide.name);
+    expect(router).toMatchObject({ path: 'skills/rstool/SKILL.md', markdown: expect.stringContaining('rs-synthesis/SKILL.md') });
+    const paths = (guide.inputSchema.properties!.path as { enum: string[] }).enum;
+    expect(paths).toEqual(expect.arrayContaining([router.path, 'skills/rs-synthesis/SKILL.md', 'skills/rstool-runtime/REFERENCE.md', 'docs/PORTAL-OSS.md']));
+    for (const path of paths) {
+      const result = await call(client, guide.name, { path });
+      const source = new URL(path, import.meta.resolve('@rsconcept/rstool/package.json'));
+      expect(result.markdown).toBe(await fs.promises.readFile(source, 'utf8'));
+    }
+    for (const path of ['../package.json', 'docs/../package.json', 'src/portal.ts', 'file:///etc/passwd', null]) {
+      expect((await client.callTool({ name: guide.name, arguments: { path } })).isError).toBe(true);
+    }
+    expect(await call(client, 'get_current_session')).toBeNull();
+    expect((await call(client, 'get_session_storage_config')).usage.storedSessions).toBe(0);
+  });
+
   it('isolates stored-session management by project while sharing the account quota', { timeout: 15_000 }, async () => {
     const tokenA = 'project-a-token-'.repeat(3), tokenB = 'project-b-token-'.repeat(3);
     const verifyToken = createBearerIdentityVerifier([...credentials,
