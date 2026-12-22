@@ -63,7 +63,7 @@ await client.close();
 
 ### Start the rstool RPC service
 
-The `rstool-http` bin ships with rstool 3.3.0. From a project with the package installed, set `RSTOOL_RPC_TOKEN_FILE` to a private file containing a random bearer token of 32–4096 non-whitespace characters and `RSTOOL_RPC_PROJECT` to a project ID. The ID starts with an ASCII letter or digit and can contain up to 64 letters, digits, dots, underscores or hyphens. Then run `npx --no-install rstool-http`. It listens on `127.0.0.1:8788`, with the port configurable via `RSTOOL_RPC_PORT`.
+The package includes the `rstool-http` command. From a project with the package installed, set `RSTOOL_RPC_TOKEN_FILE` to a private file containing a random bearer token of 32–4096 non-whitespace characters and `RSTOOL_RPC_PROJECT` to a project ID. The ID starts with an ASCII letter or digit and can contain up to 64 letters, digits, dots, underscores or hyphens. Then run `npx --no-install rstool-http`. It listens on `127.0.0.1:8788`, with the port configurable via `RSTOOL_RPC_PORT`.
 
 `GET /v1/contract` lists the operations and JSON envelope schemas. Send a session export with each CLI request that needs prior state. A shared deployment can use `createRSToolRpcServer` from `@rsconcept/rstool/http` with its own credential verifier and a private agent per authenticated subject and project. Computations run in-process. Use this service with trusted callers, and terminate TLS at the gateway for remote access. [HTTP RPC contract](skills/rstool-runtime/REFERENCE.md#http-api-rstool)
 
