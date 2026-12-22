@@ -15,15 +15,16 @@ export function HelpAccessRu() {
       </p>
       <ul>
         <li>
-          <IconPublic className='inline-icon icon-green' /> {tx('tx.lib.access.public')} — читать объект могут все
+          <IconPublic className='inline-icon icon-green' /> {tx('tx.lib.access.public')} —{' '}
+          {tx('tx.lib.access.public.desc')}
         </li>
         <li>
-          <IconProtected className='inline-icon icon-blue' /> {tx('tx.lib.access.protected')} — доступ есть только у
-          владельца и редакторов
+          <IconProtected className='inline-icon icon-blue' /> {tx('tx.lib.access.protected')} —{' '}
+          {tx('tx.lib.access.protected.desc')}
         </li>
         <li>
-          <IconPrivate className='inline-icon icon-red' /> {tx('tx.lib.access.private')} — доступ есть только у
-          владельца
+          <IconPrivate className='inline-icon icon-red' /> {tx('tx.lib.access.private')} —{' '}
+          {tx('tx.lib.access.private.hint')}
         </li>
         <li>
           <IconHide className='inline-icon' /> режим скрытия объекта из списка в библиотеке не ограничивает доступ к
@@ -33,6 +34,10 @@ export function HelpAccessRu() {
           <IconImmutable className='inline-icon' /> режим защиты от редактирования предохраняет от случайных изменений
         </li>
       </ul>
+      <p>
+        Для чтения производной схемы нужен доступ ко всем исходным схемам, даже если у результата открытый доступ. Это
+        ограничение не распространяется на администраторов.
+      </p>
     </>
   );
 }
