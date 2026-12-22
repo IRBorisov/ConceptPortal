@@ -1,33 +1,19 @@
 # ЯРЭ и rstool — примеры
 
-Короткие фрагменты для агентов. Запуск и правила — [SKILL.md](SKILL.md); этапы работы — [../rstool/SKILL.md](../rstool/SKILL.md). Контракт — [REFERENCE.md](REFERENCE.md).
+Примеры независимы, если не указано иное. `tool` — экземпляр `RSToolAgent`. [Запуск](SKILL.md) · [Контракт](REFERENCE.md) · [Выбор задачи](../rstool/SKILL.md)
 
-## Индекс runnable `examples/`
-
-Полные сценарии пакета:
-
-| Тема                                                              | Паттерн                              | Смотри                                            |
-| ----------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------- |
-| [`sample/`](../../examples/sample/)                               | Минимальная КС + КМ                  | `X1`, `C1`, `S1`, `D1`, `A1`                      |
-| [`kinship/`](../../examples/kinship/)                             | Предметная схема, модель, CLI        | отношения на `X1`, правки интерпретации           |
-| [`chocolate-nim/`](../../examples/chocolate-nim/)                 | Математика на `Z` без `X#`           | [BASE-SELECTION.md](../../docs/BASE-SELECTION.md) |
-| [`movd/`](../../examples/movd/)                                   | Сложные `S#`, мультипроекции, `Fi`   | фильтры и проекции                                |
-| [`expression-bank/`](../../examples/expression-bank/)             | Шаблоны на радикалах `R#`            | [SYNTAX.md](../../docs/SYNTAX.md) «Радикалы»      |
-| [`template-apply/`](../../examples/template-apply/)               | Подстановка `R#` → предметные домены | применение шаблонов                               |
-| [`subordination/`](../../examples/subordination/)                 | Метод по этапам, бриф, антипримеры   | [METHOD.md](../../docs/METHOD.md)                 |
-| [`kinship-subordination/`](../../examples/kinship-subordination/) | Синтез микротеорий                   | [rs-synthesis](../rs-synthesis/SKILL.md)          |
-
-Запуск и структура папок — [examples/README.md](../../examples/README.md).
+[Полные сценарии и запуск](../../examples/README.md) · [Подчинение](../../examples/subordination/NOTES.md) · [Синтез](../../examples/kinship-subordination/NOTES.md)
 
 ## Последовательные правки модели
 
 ```ts
-const session = tool.ensureSession();
-await tool.setModelValues({ set: [{ target: 1, value: { 0: 'объект' } }] }, session.sessionId);
-tool.applySchemaPatch({ items: [{ alias: 'X2', convention: 'Новый вид объектов' }] }, session.sessionId);
+const session = tool.createSession();
+tool.applySchemaPatch({ items: [{ alias: 'X1', term: 'узлы', convention: 'вершины графа' }] }, session.sessionId);
+await tool.setModelValues({ set: [{ target: 1, value: { 0: 'a' } }] }, session.sessionId);
+tool.applySchemaPatch({ items: [{ alias: 'D1', term: 'число узлов', definitionFormal: 'card(X1)' }] }, session.sessionId);
 ```
 
-Не объединяй записи в одну сессию через `Promise.all` при прямом вызове библиотеки. Незавершённая правка модели изолирована; если сессия изменилась, она завершится конфликтом вместо перезаписи новой правки. При конфликте сначала перечитай сессию. Stdio и MCP ставят вызовы в очередь по умолчанию.
+Дожидайся записи перед следующей правкой той же сессии. [Обработка конфликта](REFERENCE.md#целостность-сессий).
 
 ## Схема: batch patch
 
@@ -39,7 +25,11 @@ const tool = new RSToolAgent();
 const result = tool.applySchemaPatch({
   initial: { title: 'Example' },
   commitMessage: 'initial',
-  items: [{ alias: 'X1' }, { alias: 'S1', definitionFormal: 'ℬ(X1×X1)' }, { alias: 'D1', definitionFormal: 'Pr1(S1)' }]
+  items: [
+    { alias: 'X1', term: 'узлы', convention: 'вершины графа' },
+    { alias: 'S1', term: 'рёбра', convention: 'пары из начала и конца ребра', definitionFormal: 'ℬ(X1×X1)' },
+    { alias: 'D1', term: 'начала рёбер', definitionFormal: 'Pr1(S1)' }
+  ]
 });
 
 console.log(result.summary.itemCount, result.success);
@@ -54,8 +44,8 @@ console.log(result.summary.itemCount, result.success);
 ```ts
 tool.applySchemaPatch({
   items: [
-    { alias: 'X1', convention: 'узлы' },
-    { alias: 'S1', definitionFormal: 'ℬ(X1×X1)', convention: 'ориентированные рёбра' },
+    { alias: 'X1', term: 'узлы', convention: 'вершины графа' },
+    { alias: 'S1', term: 'рёбра', definitionFormal: 'ℬ(X1×X1)', convention: 'пары из начала и конца ребра' },
     {
       alias: 'D1',
       term: 'узел и его исходящие рёбра',
@@ -75,15 +65,15 @@ tool.applySchemaPatch({
 });
 ```
 
-Потребитель «степени» вынужден тащить пары и аксиому однозначности.
+Чтобы узнать степень узла, нужно извлечь вторую компоненту пары. [Как сохранить тип при замене графика](../../docs/CONCEPTUAL-SCHEMA.md#как-переписывать).
 
 ### Стало: терм-функции и вызовы
 
 ```ts
 tool.applySchemaPatch({
   items: [
-    { alias: 'X1', convention: 'узлы' },
-    { alias: 'S1', definitionFormal: 'ℬ(X1×X1)', convention: 'ориентированные рёбра' },
+    { alias: 'X1', term: 'узлы', convention: 'вершины графа' },
+    { alias: 'S1', term: 'рёбра', definitionFormal: 'ℬ(X1×X1)', convention: 'пары из начала и конца ребра' },
     {
       alias: 'F1',
       term: 'исходящие соседи',
@@ -112,9 +102,9 @@ tool.applySchemaPatch({
 ```ts
 tool.applySchemaPatch({
   items: [
-    { alias: 'X1', convention: 'документы' },
-    { alias: 'X2', convention: 'лица' },
-    { alias: 'S1', definitionFormal: 'ℬ(X1×X2)', convention: 'авторство' },
+    { alias: 'X1', term: 'документы', convention: 'публикации в каталоге' },
+    { alias: 'X2', term: 'лица', convention: 'участники проекта' },
+    { alias: 'S1', term: 'авторство', definitionFormal: 'ℬ(X1×X2)', convention: 'пары из документа и его автора' },
     {
       alias: 'F1',
       term: 'авторы документа',
@@ -151,7 +141,7 @@ tool.applySchemaPatch({
 | `convention: 'отношение'`                     | `convention: 'ориентированные рёбра: пара (начало, конец)'`       |
 | пустая / копия термина без предметного смысла | кто элементы, как читать компоненты кортежа, какой порядок в паре |
 
-Конвенция — предметный язык; она не заменяет формулу и не проверяется ЯРЭ.
+ЯРЭ не проверяет текст конвенции. Ограничения вырази формулами.
 
 ## Неразмерное семейство и его потребители
 
@@ -203,8 +193,8 @@ const analysis = tool.analyzeExpression({
 const tool = new RSToolAgent();
 tool.applySchemaPatch({
   items: [
-    { alias: 'X1', convention: 'элементы' },
-    { alias: 'S1', definitionFormal: 'ℬ(X1×X1)', convention: 'рёбра' }
+    { alias: 'X1', term: 'узлы', convention: 'вершины графа' },
+    { alias: 'S1', term: 'рёбра', definitionFormal: 'ℬ(X1×X1)', convention: 'пары из начала и конца ребра' }
   ]
 });
 const draft = tool.analyzeExpression({
@@ -213,35 +203,7 @@ const draft = tool.analyzeExpression({
 });
 ```
 
-Семантику значения — отдельная маленькая КМ ([MODEL-TESTING.md](../../docs/MODEL-TESTING.md)).
-
-## `X#`, `C#` и `Z`
-
-Выбор основания — [BASE-SELECTION.md](../../docs/BASE-SELECTION.md).
-
-```ts
-// X# + отношение
-tool.applySchemaPatch({
-  items: [
-    { alias: 'X1', convention: 'люди' },
-    { alias: 'S1', definitionFormal: 'ℬ(X1×X1)' }
-  ]
-});
-
-// Z×Z (шоколадный Ним) — без X# и C#
-tool.applySchemaPatch({
-  items: [{ alias: 'S1', definitionFormal: 'Z×Z', convention: 'ширина × длина' }]
-});
-```
-
-## Анализ без сохранения
-
-```ts
-const analysis = tool.analyzeExpression({
-  expression: 'Pr1(S1)',
-  cstType: CstType.TERM
-});
-```
+Далее используй эту схему для раскрытия структуры. [Проверка смысла на модели](../../docs/MODEL-TESTING.md).
 
 ## Раскрытие структуры
 
@@ -260,6 +222,8 @@ if (source) {
 
 ## Состояние сессии
 
+В открытой сессии проверь состояние и диагностики.
+
 ```ts
 const summary = tool.getSessionState(); // compact
 const full = tool.getSessionState('full'); // SessionState clone
@@ -270,40 +234,26 @@ const modelIssues = tool.listDiagnostics({ kind: 'model' });
 
 ## Модель и вычисление
 
-```ts
-await tool.setModelValues({
-  set: [{ target: 1, value: { '0': 'alice', '1': 'bob' } }]
-});
+Продолжи [пример пакетной правки](#схема-batch-patch). Для `S1` задай пары индексов из `X1`. ID возьми из `result.applied`.
 
-const evalResult = tool.evaluate({ constituentId: 2 });
-const scratch = tool.evaluate({ expression: '1+2', cstType: CstType.TERM });
+```ts
+import { TUPLE_ID } from '@rsconcept/domain';
+
+const ids = Object.fromEntries(result.applied.map(item => [item.alias, item.id]));
+await tool.setModelValues({
+  set: [
+    { target: ids.X1, value: { 0: 'a', 1: 'b', 2: 'c' } },
+    { target: ids.S1, value: [[TUPLE_ID, 1, 2], [TUPLE_ID, 0, 1]] }
+  ]
+});
+const starts = tool.evaluate({ constituentId: ids.D1 }); // [0, 1], HAS_DATA
+const check = tool.evaluate({ expression: 'D1⊆X1', cstType: CstType.AXIOM }); // 1
 const recalc = tool.recalculateModel();
 ```
 
-Множества `S#` — кортежи `[TUPLE_ID, i, j]` по индексам `X#`; порядок во входе не важен (нормализуется). Scratch может ссылаться на производные конституенты; логические выражения — с `cstType: CstType.AXIOM`:
-
-```ts
-import { EvalStatus, TUPLE_ID } from '@rsconcept/domain';
-
-await tool.setModelValues({
-  set: [
-    { target: 1, value: { 0: 'a', 1: 'b', 2: 'c' } },
-    {
-      target: 2,
-      value: [
-        [TUPLE_ID, 1, 2],
-        [TUPLE_ID, 0, 1]
-      ]
-    } // S1: ℬ(X1×X1)
-  ]
-});
-const closure = tool.evaluate({ constituentId: 9 }); // D9 — транзитивное замыкание
-closure.status === EvalStatus.HAS_DATA; // status — число: 7
-const check = tool.evaluate({ expression: 'S1⊆D9', cstType: CstType.AXIOM });
-check.value === 1;
-```
-
 ## Экспорт / импорт и Portal round-trip
+
+Продолжи пример с моделью. Для импорта КС с Portal подставь полный ответ `/details`.
 
 ```ts
 const payload = tool.exportSession();
@@ -312,8 +262,7 @@ const restored = tool.importData(payload, 'session');
 const schemaJson = tool.exportPortal({ kind: 'schema' });
 const modelObj = tool.exportPortal({ kind: 'model', format: 'object' });
 
-// Portal JSON: GET /api/agents/rsforms/:id/details (Bearer key), same shape as public /details
-const session = tool.importData(portalDetailsJsonString); // kind auto
+const session = tool.importData(portalDetailsJsonString, 'portal-details');
 tool.listDiagnostics();
 // правки…
 const forPortal = tool.exportPortal({ kind: 'schema' });
@@ -325,97 +274,63 @@ const forPortal = tool.exportPortal({ kind: 'schema' });
 
 ```ts
 const receiver = tool.createSession({ title: 'Base' });
-tool.applySchemaPatch({ items: [{ alias: 'X1', term: 'человек' }] }, receiver.sessionId);
+tool.applySchemaPatch({ items: [{ alias: 'X1', term: 'люди', convention: 'участники проекта' }] });
 
 const source = tool.createSession({ title: 'Donor' });
-tool.applySchemaPatch(
-  {
-    items: [
-      { alias: 'X1', term: 'персона' },
-      { alias: 'S1', definitionFormal: 'ℬ(X1)' }
-    ]
-  },
-  source.sessionId
-);
+tool.applySchemaPatch({
+  items: [
+    { alias: 'X1', term: 'сотрудники', convention: 'участники проекта' },
+    { alias: 'S1', term: 'руководители', convention: 'участники, руководящие проектом', definitionFormal: 'ℬ(X1)' }
+  ]
+});
 
 tool.setCurrentSession(receiver.sessionId);
-tool.synthesize({
+const result = tool.synthesize({
   sourceSessionId: source.sessionId,
-  substitutions: [{ original: 'X1', substitution: 'X1' }] // source X1 → receiver X1
+  substitutions: [{ original: 'X1', substitution: 'X1' }] // источник → приёмник
 });
-// receiver: X1 (человек), S1 = ℬ(X1)  — импортированный X1 отождествлён и удалён
+console.log(result.aliasMapping, result.summary.items); // в приёмнике остались X1 и S1
 ```
 
-## Образец текста ревью (не код)
+## Пример ревью
 
-После [ревью](../rs-review/SKILL.md) ответ может выглядеть так:
-
-> **Вердикт:** схема покрывает роли и отношение подчинения; главный риск — вычисляемая «степень» задана графиком пар вместо терм-функции.
+> Схема выражает подчинение, но не гарантирует единственность руководителя. В сценарии с двумя руководителями все аксиомы истинны. Если по заданию руководитель один, добавь аксиому и проверь её на этом сценарии.
 >
-> **Диагностики:** 0 ошибок expression; 1 предупреждение schema (омоним термина).
->
-> **Важно:** `D4` — множество пар «сотрудник — число подчинённых»; лучше `F#` с `card`.
-> **Замечание:** у `S2` конвенция слишком общая («связь»).
->
-> **Покрытие:** сущности и иерархия есть; нет высказывания о единственности руководителя.
->
-> **Рекомендации:** (1) заменить `D4` на `F#`; (2) уточнить конвенцию `S2`; (3) при необходимости добавить `T#`. Правки не применял — жду подтверждения.
+> В `D4` число подчинённых записано парами «сотрудник — число». Если нужен только расчёт по сотруднику, задай терм-функцию с `card`.
 
 ## Stdio (плоские params)
 
-```json
-{ "id": "1", "method": "applySchemaPatch", "params": { "items": [{ "alias": "X1" }] } }
-{ "id": "2", "method": "setModelValues", "params": { "set": [{ "target": 1, "value": { "0": "a" } }] } }
-{ "id": "3", "method": "evaluate", "params": { "constituentId": 2 } }
+Запусти `npx rstool-wrapper` без сохранённой сессии. После `ready` отправляй по одной строке, проверяя `ok` в каждом ответе. Возьми ID из `result.applied` первого ответа. Здесь `X1` получила ID 1, `D1` — 2.
+
+```jsonl
+{"id":"1","method":"applySchemaPatch","params":{"items":[{"alias":"X1","term":"узлы","convention":"вершины графа"},{"alias":"D1","term":"число узлов","definitionFormal":"card(X1)"}]}}
+{"id":"2","method":"setModelValues","params":{"set":[{"target":1,"value":{"0":"a"}}]}}
+{"id":"3","method":"evaluate","params":{"constituentId":2}}
 ```
 
-## Node-клиент
+Ожидаемый результат — `value: 1`, `statusName: "HAS_DATA"`.
 
-```ts
-import { RSToolWrapperClient } from '@rsconcept/rstool/wrapper';
-
-const client = new RSToolWrapperClient({ command: 'npx', args: ['rstool-wrapper'] });
-await client.waitUntilReady();
-
-await client.call('applySchemaPatch', {
-  items: [{ alias: 'X1' }, { alias: 'D1', definitionFormal: '1+2' }]
-});
-
-await client.call('setModelValues', {
-  set: [{ target: 1, value: { 0: 'zero', 1: 'one' } }]
-});
-
-const evalResult = await client.call('evaluate', { constituentId: 2 });
-await client.close();
-```
+[Пример для Node.js](../../examples/agent-client.ts)
 
 ## Публикация КС через MCP
 
 Для существующей КС с ID `123` проверь `portal_preflight` с `{ "operation": "publish", "audience": "protected", "kind": "schema", "targetId": 123 }`. Затем вызови `portal_prepare_publication` с `{ "targetId": 123 }` и покажи его сводку. После согласия передай возвращённые `publicationId` и `digest` в `portal_apply_publication` из того же рабочего пространства. Если ответ потерян, передай `publicationId` в `portal_get_publication_status` и сверь объект. [Порядок подготовки и проверки](../rs-portal/SKILL.md#замена-существующей-кс)
 
-For hosted MCP storage errors, inspect `structuredContent.error.code` or the JSON text error. Never retry `create_session` under another workspace to bypass `SESSION_LIMIT_REACHED`: capacity belongs to the account. After `SESSION_EXPIRED`, require an explicit new session or saved import; do not silently substitute an empty model. See the runtime reference and the MCP HTTP storage policy.
-
 ## MCP: от схемы к значению
 
-Сначала запомни прежний sessionId через get_current_session, затем создай отдельную тестовую сессию create_session. Если создание не удалось, остановись; не выполняй пример в прежней сессии. После примера агент сам сохраняет результат и очищает временную работу. В HTTP создание расходует квоту: верни прежнюю текущую сессию, если она доступна, и освободи созданную тестовую через delete_stored_session по [порядку проверки экспорта и ревизии](REFERENCE.md#управление-сохранёнными-сессиями-http). Если прежней нет, удалить свою текущую тестовую можно с allowCurrent=true. Проверь освобождение места. В библиотеке/stdio этих инструментов квоты и удаления нет: после сохранения результата заверши временный процесс; файлы пользовательского persistenceDir сохраняй.
+Запомни прежний ID через `get_current_session`. Если `create_session` не удался, остановись. Выполняй пример только в новой сессии. Подставь ID из `apply_schema_patch`.
 
-Вызовы ниже используют плоские аргументы. После apply_schema_patch возьми реальные числовые ID из ответа; в этом примере они равны 1, 2, 3.
-
-```json
+```jsonl
 {"name":"get_current_session","arguments":{}}
 {"name":"create_session","arguments":{"initial":{"title":"Isolated MCP tutorial"}}}
-{"name":"apply_schema_patch","arguments":{"items":[{"alias":"X1","convention":"First test set"},{"alias":"X2","convention":"Second test set"},{"alias":"D1","definitionFormal":"X1×X2"}]}}
+{"name":"apply_schema_patch","arguments":{"items":[{"alias":"X1","term":"rows","convention":"row labels"},{"alias":"X2","term":"columns","convention":"column labels"},{"alias":"D1","term":"cells","definitionFormal":"X1×X2"}]}}
 {"name":"set_model_values","arguments":{"set":[{"target":1,"value":{"0":"one","1":"two"}},{"target":2,"value":{"0":"alpha"}}]}}
 {"name":"evaluate","arguments":{"constituentId":3}}
 ```
 
-Результат содержит `status: 7`, `statusName: "HAS_DATA"` и `value: [[-111,0,0],[-111,1,0]]`. Это множество двух кортежей `(0,0)` и `(1,0)`; `-111` — маркер кортежа. Не передавай одновременно constituentId и expression/cstType. get_current_session возвращает null в пустом workspace; get_session_storage_config и list_stored_sessions работают без текущей модели. Для чтения состояния передай существующий sessionId; ensure_session вызывай только если нужна новая сессия, иначе получишь NO_CURRENT_SESSION без создания модели.
+Ожидай `status: 7`, `statusName: "HAS_DATA"` и `value: [[-111,0,0],[-111,1,0]]`. Это множество пар `(0,0)` и `(1,0)`. Маркер кортежа — `-111`.
 
-При HTTP-квоте используй get_session_storage_config → list_stored_sessions; агент сам освобождает свои завершенные временные сессии с проверенным экспортом и соответствующими sessionRef/expectedRevision. Подтверждение пользователя для очистки не требуется. Список не продлевает TTL. После неоднозначного ответа на удаление сначала перечитай конфиг/список. Полный [сценарий освобождения квоты](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/HTTP.md#agent-self-service-for-account-storage).
-
-## Превышен лимит хоста
-
-Если HTTP MCP вернул `COMPUTE_TIMEOUT`, не повторяй то же вычисление. Получи `get_session_storage_config`, проверь текущее состояние и сократи вход или раздели задачу на более короткие операции. При `SESSION_TOO_LARGE` уменьши импорт или модель; старую превышающую лимит сессию экспортирует администратор. Без проверенного полного экспорта очистку отложи; невозможность прочитать модель не доказывает ее ненужность. После сохранения результата агент сам проверяет соответствие экспорта удаляемой редакции и выполняет очистку.
+После проверки сохрани результат. В HTTP MCP верни прежнюю сессию, если она доступна, и освободи тестовую по [протоколу очистки](REFERENCE.md#управление-сохранёнными-сессиями-http-mcp). При превышении лимитов [проверь код ошибки](REFERENCE.md#ограничения-http-mcp).
 
 ## HTTP RPC с локальной сессией
 

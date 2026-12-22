@@ -4,13 +4,9 @@
 
 ## Контракт rstool
 
-- Пакет: `@rsconcept/rstool`
-- Версия контракта: `4.1.0` (`CONTRACT_VERSION`). В 4.1 добавлен предпросмотр раскрытия структуры.
-- Основной класс: `RSToolAgent`
-- Публичные импорты: `@rsconcept/rstool` и `@rsconcept/rstool/wrapper`
-- Опции: `new RSToolAgent({ persistenceDir? })` — каталог для сохранения сессий между перезапусками (stdio/MCP: `RSTOOL_PERSISTENCE_DIR`)
+Контракт `4.1.0` (`CONTRACT_VERSION`) добавляет `previewStructure`. Для библиотеки импортируй `RSToolAgent` из `@rsconcept/rstool`. Точки входа для клиентов и хостов — `/wrapper`, `/http`, `/portal`, `/hosting`. [Настройка хоста](../../README.md#trusted-storage-lifecycle-hooks).
 
-Почти все методы принимают optional `sessionId` вторым аргументом (в stdio/MCP — поле `sessionId` в плоских `params`). Без него используется текущая сессия. Только createSession, ensureSession, importData и applySchemaPatch могут создавать сессии. Остальные вызовы без текущей сессии возвращают NO_CURRENT_SESSION и не расходуют квоту; сначала вызови ensureSession или createSession.
+Методы сессии используют текущую сессию или явный `sessionId`. Создать сессию могут `createSession`, `ensureSession`, `importData` и `applySchemaPatch`. Без текущей сессии `getCurrentSession()` возвращает `null`, а операции, требующие её, выдают `NO_CURRENT_SESSION`. Неизвестный явный ID даёт `SESSION_NOT_FOUND`. Stdio и MCP сохраняют коды `RSToolError`.
 
 ### Методы library API
 
@@ -40,16 +36,13 @@
 
 ### Целостность сессий
 
-- `setModelValues` выполняет всю правку на отдельной копии. До завершения чтение возвращает последнее сохранённое состояние. Ошибка вычисления не требует отката рабочей сессии.
-- При конкурентной правке той же сессии сохранение копии отклоняется с `Session changed during model update; read the current state and retry`. Успешная конкурентная правка сохраняется. Библиотечный вызывающий код должен делать `await` перед следующей записью; разные сессии независимы.
-- Синхронные правки КС, синтез, упорядочение, пересчёт, ревизии и диагностики фиксируются одним сохранением сессии. При сбое записи прежнее состояние остаётся в памяти и на диске.
-- Stdio и MCP по умолчанию последовательно выполняют обращения к одному агенту. MCP-опция `serializeToolCalls: false` явно отключает очередь; проверка конфликта в библиотеке при этом остаётся.
-- Файл сессии и `_current.json` каждый записываются через временный файл, `fsync` и замену `rename`. Это атомарность отдельного файла, а не транзакция двух файлов или гарантия сохранности при потере питания. Если новая сессия сохранена, а обновление указателя завершилось ошибкой, её полный файл может остаться; прежняя текущая сессия не меняется.
-- Один активный `RSToolAgent` на каталог хранения. Координации между независимыми агентами и процессами нет. Служебное имя `_current`, Windows device names, разделители пути, `..`, управляющие символы и метасимволы Windows запрещены для сохраняемых идентификаторов.
+Дожидайся каждой записи. `setModelValues` работает с копией. Чтения видят последнее сохранённое состояние. Если за это время сессия изменилась, запись отклоняется с `Session changed during model update; read the current state and retry`. Перечитай сессию. Разные сессии независимы. Stdio и MCP по умолчанию выполняют вызовы последовательно.
+
+Для `new RSToolAgent({ persistenceDir })` используй одного агента на каталог. Файл сессии и `_current.json` заменяются атомарно по отдельности. [Гарантии записи и ограничения ID](../../README.md#session-integrity).
 
 ### Library ↔ stdio ↔ MCP
 
-Stdio использует **camelCase** имён методов (как library). MCP (`@rsconcept/rstool-mcp`) — **snake_case**. Params везде **плоские** (без обёртки `input`).
+В stdio используй `camelCase`, в MCP — `snake_case`. Передавай поля метода и `sessionId` на одном уровне без обёртки `input`. MCP возвращает объект в `structuredContent` и JSON-тексте. В `structuredContent.error` проверяй `code` и `message`. Обычная ошибка исполнения — `TOOL_EXECUTION_FAILED`.
 
 | Library / stdio     | MCP tool              |
 | ------------------- | --------------------- |
@@ -77,15 +70,7 @@ Stdio использует **camelCase** имён методов (как library
 
 ## `applySchemaPatch`
 
-```ts
-tool.applySchemaPatch({
-  initial: { title: 'Kinship' },
-  commitMessage: 'initial schema',
-  items: [{ alias: 'X1' }, { alias: 'S1', definitionFormal: 'ℬ(X1×X1)' }, { alias: 'D1', definitionFormal: 'Pr1(S1)' }]
-});
-```
-
-**Вход**
+[Пример пакетной правки](EXAMPLES.md#схема-batch-patch)
 
 | Поле             | Смысл                                                                                                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -94,9 +79,7 @@ tool.applySchemaPatch({
 | `mode?`          | `'atomic'` (default) — откат всей пачки при первой ошибке; `'best_effort'` — применяются корректные элементы |
 | `commitMessage?` | После успешного patch фиксирует ревизию                                                                      |
 
-**Патч элемента:** `alias` обязателен; `id`, `cstType`, `definitionFormal`, `term`, `definitionText`, `convention` опциональны. `id` и `cstType` выводятся из префикса `alias` (`X/C/S/D/F/P/A/T/N`). Поля мержатся с существующей конституентой.
-
-**Поведение:** `items` упорядочиваются автоматически (поставщики раньше потребителей).
+У каждого элемента обязателен `alias`. Тип `cstType` определяется по префиксу. Если `id` не задан, агент сохраняет ID существующей конституенты или выделяет новый. Указывай только изменяемые [поля](../../docs/CONSTITUENTA.md#поля). Поставщики обрабатываются раньше потребителей.
 
 **Результат:** `{ success, applied, failed, diagnostics, session, summary, revision? }`.
 
@@ -125,9 +108,9 @@ tool.listDiagnostics({ kind: 'expression' });
 tool.listDiagnostics({ kind: 'schema', constituentId: 3, severity: 'error' });
 ```
 
-Фильтры: `kind?: 'expression' | 'schema' | 'model'`, `constituentId?`, `severity?: 'error' | 'warning'`. В stdio / MCP те же поля передаются **плоско** в `params` (`{ "kind": "schema", "severity": "warning" }`); stdio дополнительно принимает устаревший вложенный `filters`.
+Фильтры: `kind?: 'expression' | 'schema' | 'model'`, `constituentId?`, `severity?: 'error' | 'warning'`. Фильтры передавай напрямую в `params` (stdio) или `arguments` (MCP). Stdio также принимает устаревший вложенный `filters`.
 
-`severity` отражает правило инструмента, а не вес для ревью: `schemaMissingConvention` / `schemaMissingTerm` приходят как `error`. Как ранжировать в отчёте — [rs-review](../rs-review/SKILL.md), «Ранжирование находок».
+`schemaMissingConvention` и `schemaMissingTerm` имеют `severity: error`. В [отчёте](../rs-review/SKILL.md#отчёт) оцени влияние каждой диагностики на задачу.
 
 Элемент диагностики (агентский вид): `kind`, `code`, `name`, `severity`, `alias?`, `expression`, `from`, `to`, `params?`, `stack?` (цепочка вызовов при ошибке внутри `F#`/`P#`). Ключ для поиска исправления — `name` ([DIAGNOSTICS.md](../../docs/DIAGNOSTICS.md)).
 
@@ -165,12 +148,9 @@ const preview = tool.previewStructure({ constituentId: 2 });
 
 ## `evaluate`
 
-Ровно один вариант входа:
+Укажи числовой `constituentId` из состояния сессии либо оба поля `expression` и `cstType`. Смешанный или неполный ввод даёт `INVALID_EVALUATE_ARGUMENTS`.
 
-- конституента: `{ constituentId }`
-- scratch: `{ expression, cstType }`
-
-**Результат:** `{ success, value, status, iterations, cacheHits, diagnostics }`.
+Результат — `{ success, value, status, statusName, iterations, cacheHits, diagnostics }`. `statusName` содержит имя статуса из таблицы. Даже при `success: true` проверь статус, значение и исходные данные. Ложная аксиома может быть успешно вычислена.
 
 `status` — статус вычисления КМ, **числовой** код `EvalStatus` (`@rsconcept/domain`); смысл — [DOMAIN.md](../../docs/DOMAIN.md):
 
@@ -200,7 +180,7 @@ await tool.setModelValues({
 - Метод **async**. После изменения данных пересчитываются диагностики модели.
 - Значения `S#` приводятся к канонической форме (сортировка, без дубликатов) — порядок элементов во входе не важен; в `getModelState` хранится уже нормализованное значение.
 - `getModelState()` → `{ items: [{ id, type, value }] }`.
-- `recalculateModel()` → `{ items: [{ id, alias, value, status }] }` (`status` — числовой `EvalStatus`, таблица выше).
+- `recalculateModel()` → `{ items: [{ id, alias, value, status, statusName }] }`. Коды и имена приведены в [таблице статусов](#evaluate).
 
 Формы `value` для `X#` / `S#` — [MODEL-TESTING.md](../../docs/MODEL-TESTING.md).
 
@@ -219,23 +199,7 @@ const { orderedAliases } = tool.restoreOrder();
 
 ## `synthesize`
 
-**Синтез** в rstool сейчас — это **встраивание** схемы: вставка конституент из другой сессии в текущую с опциональной таблицей отождествлений (как «Встраивание схемы» в Portal UI).
-
-```ts
-const receiver = tool.createSession();
-const source = tool.createSession();
-tool.applySchemaPatch({ items: [{ alias: 'X1' }] }, source.sessionId);
-
-tool.setCurrentSession(receiver.sessionId);
-tool.synthesize({
-  sourceSessionId: source.sessionId,
-  // items?: ['X1'], // optional subset of source aliases
-  substitutions: [{ original: 'X1', substitution: 'X1' }], // source → receiver
-  commitMessage: 'merge'
-});
-```
-
-**Вход**
+`synthesize` встраивает конституенты источника в приёмник. До вызова убедись, что обе стороны каждого отождествления уже существуют в своих схемах. [Пример с двумя сессиями](EXAMPLES.md#встраивание-схемы-синтез).
 
 | Поле              | Смысл                                                                                         |
 | ----------------- | --------------------------------------------------------------------------------------------- |
@@ -250,9 +214,7 @@ tool.synthesize({
 
 ### `importData(payload, kind?)`
 
-`kind`: `'auto'` (default), `'session'`, `'portal-details'` (JSON of `GET /api/agents/rsforms/:id/details` or public `GET /api/rsforms/:id/details`), `'portal-schema'` (Portal Load from JSON). После импорта новая сессия становится текущей. Возвращает `SessionHandle`.
-
-Portal JSON из `/details` **не** является `exportSession` — не передавай его с `kind: 'session'`.
+Импорт возвращает `SessionHandle` и делает сессию текущей. Укажи `'session'` для экспорта rstool, `'portal-details'` для ответа `GET /api/rsforms/:id/details` или `GET /api/agents/rsforms/:id/details`, `'portal-schema'` для файла КС Load from JSON. По умолчанию используется `'auto'`. Для пустой КС формат нужно указать явно. [Загрузка значений модели](../../docs/PORTAL-MODELS.md).
 
 ### `exportSession()`
 
@@ -273,17 +235,7 @@ JSON-строка сессии для последующего `importData(..., 
 
 ## Протокол stdio
 
-Плоские `params`. Переменная окружения `RSTOOL_PERSISTENCE_DIR` — каталог персистентности.
-
-```json
-{"id":"2","method":"applySchemaPatch","params":{"items":[{"alias":"X1"}]}}
-{"id":"7","method":"setModelValues","params":{"set":[{"target":1,"value":{"0":"a"}}]}}
-{"id":"8","method":"evaluate","params":{"constituentId":3}}
-{"id":"9","method":"exportPortal","params":{"kind":"schema"}}
-{"id":"10","method":"importData","params":{"payload":"..."}}
-{"id":"11","method":"getSessionState","params":{"detail":"summary"}}
-{"id":"12","method":"listDiagnostics","params":{"kind":"expression","severity":"error"}}
-```
+По одному JSON-запросу и ответу на строку. Каталог хранения задаёт `RSTOOL_PERSISTENCE_DIR`. [Пример от создания КС до вычисления](EXAMPLES.md#stdio-плоские-params) · [Запуск и протокол](../../README.md#stdio-protocol)
 
 ## Help map: ошибка → документ
 
@@ -325,34 +277,34 @@ JSON-строка сессии для последующего `importData(..., 
 
 Инструменты Portal появляются в каталоге Streamable HTTP MCP при включённой интеграции. Проверь `list_methods` и применяй маршрут из [rs-portal](../rs-portal/SKILL.md). Настройку проекта, OAuth и совместимость версий описывает [документация MCP-хоста](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/PORTAL.md).
 
-### Trusted storage lifecycle hooks
+<a name="управление-сохранёнными-сессиями-http"></a>
 
-`RSToolAgentOptions.sessionLifecycle` optionally supplies synchronous `beforeCreate`, `created`, and `access` hooks plus an optional `onEviction` cache callback binding for a trusted host. Hooks cover persisted creation/import and cached reads; a rejected access cannot revive expired data. `beforeCreate` runs before saving, `created` after saving the envelope, and `access` before cached/disk lookup. Hosts must preserve single-process storage ownership, enforce concurrency and avoid exposing secrets in errors. Ordinary library and stdio construction without these hooks keeps its existing behavior. Hosted MCP account quota, retention, migration and structured error codes are documented in [HTTP service](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/HTTP.md).
+## Управление сохранёнными сессиями HTTP MCP
 
-## Изменения контракта 4.0
+`get_session_storage_config` показывает лимиты и занятые места аккаунта. Квота общая для личных и проектных рабочих пространств. `list_stored_sessions` и удаление доступны в пределах текущего проекта или личной области. Просмотр списка не продлевает TTL.
 
-- Сессию создают только `createSession`, `ensureSession`, `importData` и путь создания `applySchemaPatch`. Остальные методы без текущей сессии выбрасывают экспортируемый `RSToolError` с `code: 'NO_CURRENT_SESSION'`; неизвестный явный ID — `SESSION_NOT_FOUND`. Stdio и MCP сохраняют эти коды. Сначала вызови ensure/create или передай существующий ID.
-- `evaluate` принимает ровно один вариант: `constituentId` либо `expression` + `cstType`. Смешивание или неполный вариант — `INVALID_EVALUATE_ARGUMENTS`. ID — число из состояния сессии, не имя вроде X1.
-- Результаты evaluate и recalculateModel содержат `statusName: keyof typeof EvalStatus` рядом с числовым `status`. `success` не доказывает истинность аксиомы или полноту интерпретаций: проверь значение, статус и входные данные.
-- X/C принимают объект меток `{"0":"one","1":"two"}`. Native value encoding: множество `[0,1]`, кортеж `[-111,0,1]`, множество кортежей `[[-111,0,1]]`, логические значения `0/1`. Маркер кортежа не является элементом предметной области.
-- В MCP объектный результат доступен как `structuredContent` и как прежний JSON-текст. Ошибка содержит `structuredContent.error` с `code` и `message`; обычная ошибка исполнения — `TOOL_EXECUTION_FAILED`. Указания инструмента и диагностики остаются источником дальнейшего действия.
+- При `SESSION_LIMIT_REACHED` переиспользуй подходящую сессию или освободи место по правилам ниже. Смена рабочего пространства не увеличивает квоту. Если безопасно удалить нечего, сообщи о занятой квоте.
+- При `SESSION_EXPIRED` явно создай новую сессию или импортируй сохранённую. Не подменяй истёкшую модель пустой.
 
-## Управление сохранёнными сессиями HTTP
+### Очистка временных сессий
 
-`get_session_storage_config` возвращает действующие лимиты и использование аккаунта. `list_stored_sessions` показывает метаданные по рабочим пространствам текущего проекта или личной области без продления TTL. Удаление действует в той же области. Квота общая для аккаунта, включая личные и проектные рабочие пространства.
+Агент сам ведёт учёт и освобождает временные сессии без запроса подтверждения. При создании или импорте запиши рабочее пространство, ID и назначение. Удаляй только сессии своей завершённой задачи. Возраст, размер и пустое имя не доказывают, что сессия больше не нужна.
 
-Учет сессий и своевременная очистка временных результатов — задача агента; подтверждение пользователя на удаление не запрашивай. При создании или импорте временной сессии сохрани workspace, ID и назначение в материалах задачи. Освобождай созданные для этой задачи сессии после проверенного полного экспорта, когда они больше не нужны для продолжения, синтеза или незавершенной публикации. Бриф и нужные внешние материалы сохрани отдельно. Если результат еще не сохранен или запись на Portal не завершена, сохрани рабочую сессию. Возраст, пустое имя и размер сами по себе не доказывают ненужность. Сессии других продолжающихся задач или неизвестного происхождения не удаляй.
+1. Сохрани бриф и внешние материалы. Отложи очистку, если сессия нужна для продолжения или синтеза либо в рабочем пространстве есть нужная незавершённая публикация любой задачи. Удаление делает недействительными все подготовленные в этом пространстве сводки публикаций.
+2. До экспорта при необходимости верни прежнюю текущую сессию, если она доступна и смена не мешает другому клиенту. По свежему списку сверь рабочее пространство, `sessionId`, `sessionRef` и `callerWorkspace=true`. Один ID может встречаться в разных пространствах.
+3. От экспорта до удаления удерживай одно эксклюзивное подключение с тем же `Mcp-Session-Id` к пространству цели. Исключи параллельные и ожидающие вызовы модели. Если клиент разрывает соединение между вызовами, отложи очистку. После разрыва, перезапуска или `404` начни проверку заново.
+4. Вызови `export_session` с явным `sessionId`. После экспорта получи `revision` из списка и сохрани рядом с полным экспортом. Проверь экспорт локально чтением или пробным импортом. До удаления не обращайся к модели и не меняй текущую сессию. Даже чтение меняет ревизию активности.
+5. Непосредственно перед удалением перечитай список. При совпадении ревизий передай в `delete_stored_session` точный `sessionRef`, сохранённую `revision` как `expectedRevision` и `confirm=true`. Для своей текущей сессии добавь `allowCurrent=true`. Создавать пустую замену не нужно.
+6. При расхождении ревизий, `SESSION_CHANGED` или `SESSION_BUSY` заново проверь, что работа завершена, и повтори экспорт и сверку. При предупреждении, таймауте или потере ответа сначала проверь список и квоту. Не удаляй другую сессию взамен.
+7. После удаления сверь список, квоту, `workspacePublicationsInvalidated` и предупреждения. Ревизия защищает только выбранную сессию. Другая публикация могла появиться после проверки. Заново подготовь и согласуй затронутые сводки. Объекты Portal сохраняются, результат публикации проверяй отдельно.
 
-Если нужно вернуть прежнюю текущую сессию, сделай это до заключительного экспорта: она должна быть доступна, а выбор не должен затрагивать продолжающуюся работу другого клиента. Экспортируй удаляемую сессию по явному `sessionId`. Если прежней нет, удалить свою текущую сессию можно с `allowCurrent=true`; новая пустая сессия для замены не нужна.
+В библиотеке и stdio этих инструментов нет. После сохранения заверши временный процесс. Файлы пользовательского `persistenceDir` автоматически не удаляй. [Контракт хранения](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/HTTP.md#agent-self-service-for-account-storage).
 
-Свяжи экспорт с удаляемой редакцией. По свежему списку сопоставь точный workspace, `sessionId` и `sessionRef`; у цели должно быть `callerWorkspace=true`. Один ID может повторяться в разных workspace после импорта. От экспорта до удаления удерживай одно непрерывное эксклюзивное HTTP-подключение с тем же `Mcp-Session-Id` именно к workspace цели: один управляющий клиент, без параллельных или ожидающих модельных вызовов. После завершения `export_session` получи `revision` из списка, сохрани ее рядом с экспортом и проверь экспорт локальным чтением или реимпортом. Непосредственно перед удалением перечитай список: `revision` должна совпасть с сохраненной. Между этими чтениями не вызывай инструменты доступа к модели и не меняй текущую сессию: даже чтение меняет ревизию активности. При расхождении заново установи, что работа закончена, и повтори экспорт/проверку. После разрыва подключения, reconnect, перезапуска или `404` начни привязку заново. Клиент, разрывающий подключение между вызовами, не обеспечивает эту привязку; для очистки нужен поддержанный непрерывный канал, а не предположение, что свежий список подтверждает старый экспорт.
+## Ограничения HTTP MCP
 
-Удаление любой сессии инвалидирует подготовку публикаций всего ее workspace. Перед очисткой проверь, что в нем нет нужной незавершенной публикации, включая публикации других продолжающихся задач. Проверка неатомарна для всего workspace: защита по ревизии относится к выбранной сессии, поэтому другая подготовка может завершиться позже этой проверки. После удаления прочитай `workspacePublicationsInvalidated` и предупреждения, заново подготовь еще нужные публикации; прежнее согласие на затронутую сводку не переиспользуй.
+Лимиты дочерних процессов MCP смотри в `get_session_storage_config` (`limits.maxSessionBytes`, `computation`). Для [HTTP RPC](#http-api-rstool) действуют отдельные ограничения.
 
-В `delete_stored_session` передай точный `sessionRef` и сохраненную проверенную `revision` в поле `expectedRevision`. Обязательный `confirm=true` — техническое намерение вызова: его выставляет агент без обращения к пользователю. Для выбранной текущей сессии также нужен `allowCurrent=true`. После удаления проверь список и квоту. При `SESSION_BUSY`/`SESSION_CHANGED` обнови список и заново установи, что сессия больше не нужна и экспорт соответствует ее состоянию. После предупреждения, timeout или потерянного ответа сначала проверь конфиг/список и не выбирай второе удаление для компенсации. Если безопасных кандидатов нет, сообщи о занятой квоте, сохраняя чужую работу. Эти инструменты отсутствуют в библиотеке/stdio; там заверши временный процесс после сохранения результата, а файлы пользовательского `persistenceDir` автоматически не удаляй. Удаление rstool-сессии не удаляет объекты Portal и не заменяет проверку публикации. Поля, ошибки и ограничения — в [контракте HTTP](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/HTTP.md#agent-self-service-for-account-storage).
-
-## Ограничения HTTP-хоста
-
-Обычные library/stdio не ограничивают размер модели и время вычисления. HTTP-хост сообщает действующие значения через `get_session_storage_config`: `limits.maxSessionBytes` и `computation`. Тяжёлые операции выполняются в отдельных процессах. При `COMPUTE_TIMEOUT`, `COMPUTE_CANCELLED`, `COMPUTE_RESOURCE_LIMIT`, `SESSION_TOO_LARGE` или `COMPUTE_RESULT_TOO_LARGE` результат не фиксируется. Не повторяй тот же ввод автоматически. При потере ответа сначала прочитай состояние, поскольку успешная фиксация могла предшествовать разрыву связи.
-
-`COMPUTE_CAPACITY_REACHED` означает, что вычисление не стартовало. Перегруженный сервер не создаёт очередь вычислительных процессов. Старые модели сверх лимита видны в списке с `overSizeLimit=true`; читать их через инструменты нельзя. Для сохранения нужен административный экспорт; автоматически удалять такую модель без проверенной сохранности результата нельзя. Модель не обрезается автоматически. Подробности настройки описаны в `rstool-mcp/HTTP.md` исходного репозитория; локальное наличие этого файла не предполагается.
+- `COMPUTE_CAPACITY_REACHED` — вычисление не началось, очереди нет.
+- `COMPUTE_TIMEOUT`, `COMPUTE_CANCELLED`, `COMPUTE_RESOURCE_LIMIT`, `SESSION_TOO_LARGE`, `COMPUTE_RESULT_TOO_LARGE` — результат не сохранён. Сократи ввод или раздели задачу. Не повторяй тот же вызов автоматически.
+- При потере ответа перечитай состояние. Запись могла завершиться до обрыва.
+- Старая модель с `overSizeLimit=true` видна в списке, но недоступна для чтения инструментами. Для полного экспорта нужен администратор. До проверки экспорта сохрани сессию.

@@ -1,14 +1,14 @@
 # Portal: интерпретации модели
 
-Чтение и правка концептуальной модели (RSModel) на Portal через API-ключ. Карта маршрутов — [PORTAL-API.md](PORTAL-API.md).
+Для локальной проверки прочитай `GET /api/agents/models/:id/details` и [импортируй связанную КС](PORTAL-READ.md#как-перенести-кс-в-rstool) по `schema`. Сверь ID и действующие типы конституент. Передай значения через [setModelValues](MODEL-TESTING.md#правила-интерпретации). Сам JSON модели `importData` не принимает. [Карта маршрутов](PORTAL-API.md)
 
-## Интерпретации модели
+## Создание и правка модели
 
 Для создания модели используй `POST /api/agents/models` с `title`, `alias`, `description`, `location`, `access_policy` и обязательным числовым `schema`, ID доступной для чтения КС. Владелец определяется авторизацией. Права на папку и чтение КС проверяет сервер; отсутствие схемы, недоступная схема и объект другого типа отклоняются. Ответ `201` содержит созданную модель, связанный `schema` и текущие `items`. После создания независимо прочитай `/api/agents/models/:id/details` и проверь связь, метаданные и путь.
 
-В настроенном HTTP MCP операция `portal_create_model` использует активную личную или проектную привязку, принимает `schemaId` и стабильный `requestId`. Состояние потерянного ответа проверяется через `portal_get_creation_status`. Для записи значений передай `targetId`, `expectedTimeUpdate` и `values` в `portal_set_model_values`. Инструмент сверяет результат отдельным чтением. Подробности [MCP-протокола](../../rstool-mcp/PORTAL.md).
+В настроенном HTTP MCP операция `portal_create_model` использует активную личную или проектную привязку, принимает `schemaId` и стабильный `requestId`. Состояние потерянного ответа проверяется через `portal_get_creation_status`. Для записи значений передай `targetId`, `expectedTimeUpdate` и `values` в `portal_set_model_values`. Инструмент сверяет результат отдельным чтением. Подробности [MCP-протокола](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/PORTAL.md).
 
-Тело совпадает с сессионными `/api/models/:id/set-value`, `clear-values` и `reset-all`.
+Для `set-value`, `clear-values` и `reset-all` тела запросов совпадают у маршрутов `/api/agents/models/:id/` и `/api/models/:id/`.
 Ответ содержит метаданные модели, `schema`
 (id связанной КС) и `items[]` с полями `id`, `type`, `value`. Ответ
 `GET /api/agents/models/:id/details` добавляет к каждой привязке:
@@ -50,5 +50,3 @@ curl.exe -s -H "Authorization: Bearer rcp_...." -H "Content-Type: application/js
 ```
 
 `clear-values` принимает `{ "items": [1201, 1202] }`. `reset-all` — `POST` без тела.
-
-Сначала прочитай `GET /api/agents/models/:id/details`, чтобы взять id связанной КС и id конституент. Проверку смысла схемы на данных удобнее делать локально в `rstool` (сценарии брифа); на Portal пиши уже проверенные интерпретации.

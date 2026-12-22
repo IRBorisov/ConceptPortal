@@ -1,6 +1,6 @@
 # Portal REST API
 
-ConceptPortal предоставляет REST API для КС, ОСС и моделей. В Node.js его можно вызвать через `PortalClient` из `@rsconcept/rstool/portal`. Данные КС или КМ загружаются в сессию отдельным вызовом `RSToolAgent.importData`. [Пример клиента](../README.md#read-portal-through-rest)
+В Node.js используй [PortalClient](../README.md#read-portal-through-rest). В сессию rstool импортируй [КС](PORTAL-READ.md#как-перенести-кс-в-rstool). Для модели отдельно задай [значения](PORTAL-MODELS.md). С графом ОСС работай через [маршруты ОСС](PORTAL-OSS.md).
 
 | Задача                                                         | Файл                                   |
 | :------------------------------------------------------------- | :------------------------------------- |

@@ -74,18 +74,6 @@
 `projected` перечисляет ID конституент результирующей КС, которыми управляет операция.
 Результат участвует в пронесении изменений и может быть аргументом синтеза.
 
-Для локальной проверки собери `pnpm --filter @rsconcept/domain run build:model-types` и запусти
-frontend и Django с отдельной тестовой БД. В `PORTAL_TEST_SITE` и `PORTAL_TEST_API` укажи адреса
-на `localhost` или `127.0.0.1`. В `PORTAL_TEST_USER` и `PORTAL_TEST_PASSWORD` передай данные тестовой
-учётной записи. Выполни
-`pnpm --filter frontend exec playwright test live-relativization.spec.ts --project "Desktop Chrome"`.
-Тест создаёт собственные КС и ОСС. Он отправляет заведомо устаревшую метку времени исходной КС на реальный сервер,
-повторяет запись и перечитывает КС и граф.
-
-Для замеров на отдельной локальной БД после миграций запусти в backend
-`uv run python manage.py shell -c "from apps.oss.tests.benchmark_relativization import run; run()"`.
-Скрипт откатывает свои записи после каждого размера КС.
-
 ## Правка ОСС
 
 Эти маршруты используют API-ключ. Тела и HTTP-методы совпадают с сессионными

@@ -1,8 +1,6 @@
 # Portal: чтение схем
 
-Как по ссылке Portal получить метаданные или полную КС. Для чтения используй настроенный MCP, авторизованный REST-клиент или `PortalClient` из `@rsconcept/rstool/portal`. Когда нужно работать с содержимым КС, передай ответ `/details` в `importData`.
-
-Карта всех маршрутов — [PORTAL-API.md](PORTAL-API.md). Публикация — [PORTAL-PUBLISH.md](PORTAL-PUBLISH.md), модели — [PORTAL-MODELS.md](PORTAL-MODELS.md), ОСС — [PORTAL-OSS.md](PORTAL-OSS.md).
+Для чтения используй MCP, REST или `PortalClient` из `@rsconcept/rstool/portal`. [Карта маршрутов](PORTAL-API.md) · [Публикация](PORTAL-PUBLISH.md) · [Модели](PORTAL-MODELS.md) · [ОСС](PORTAL-OSS.md)
 
 ## Хосты
 
@@ -17,18 +15,11 @@
 - Список доступных объектов → `GET /api/library/active`.
 - Поиск по тексту в схемах/ОСС/моделях → `GET /api/library/context-search?q=...`.
 - Метаданные объектов по id → `GET /api/library/by-ids?ids=856,1203`.
-- ОСС → `GET /api/oss/:id` и соседние routes viewset.
+- ОСС → `GET /api/oss/:id` и [операции с графом](PORTAL-OSS.md).
 - Модель → `GET /api/models/:id`.
 - OpenAPI JSON → `GET https://api.portal.acconcept.ru/schema`.
 
-Для UI-ссылки `https://portal.acconcept.ru/rsforms/856` агент должен ходить на:
-
-```text
-GET https://api.portal.acconcept.ru/api/rsforms/856
-GET https://api.portal.acconcept.ru/api/rsforms/856/details
-```
-
-Не переноси UI query/hash вроде `?tab=editor`.
+Для `https://portal.acconcept.ru/rsforms/856` запрашивай `https://api.portal.acconcept.ru/api/rsforms/856`. Не разбирай HTML и не переноси параметры и фрагменты UI. Для большой КС увеличь таймаут.
 
 ## Доступ
 
@@ -45,9 +36,7 @@ GET https://api.portal.acconcept.ru/api/rsforms/856/details
   пользователь дал UI-ссылку.
 - Если нужны только `title`, `alias`, `description`, `owner`, `access_policy`, не запрашивай `/details`.
 
-В браузере Portal использует Django session (`SessionAuthentication`). **Не предлагай
-пользователю передавать session cookie агенту** — для curl/скриптов это нерабочий путь
-(cookie привязан к браузеру, истекает, не предназначен для машинного доступа).
+Не запрашивай и не передавай браузерные cookie. Если нет доступа, попроси экспорт КС.
 
 ### API-ключи для прямого REST
 
@@ -128,7 +117,7 @@ GET /api/library/context-search?q=<текст>&search_fields=<поля>&location
 
 ### Префиксы `location`
 
-Путь хранится в поле `location` каждого объекта. Папка в интерфейсе является группировкой по этому пути, а не отдельным объектом с ID. Для размещения новой КС достаточно передать нужный `location` при её создании, см. [PORTAL-PUBLISH.md](PORTAL-PUBLISH.md) §«Новая КС». Корневые префиксы:
+Папка объединяет объекты по `location`. Задай путь при [создании КС](PORTAL-PUBLISH.md#новая-кс).
 
 | Префикс | Значение                                     |
 | ------- | -------------------------------------------- |
@@ -143,7 +132,6 @@ GET /api/library/context-search?q=<текст>&search_fields=<поля>&location
 - с `subfolders=1` — объекты в папке и во всех вложенных (`/U/Проект`, `/U/Проект/Подпапка`, …).
 
 Параметр `item_type` сужает поиск до КС (`rsform`), ОСС (`oss`) или моделей (`rsmodel`).
-Для поиска только концептуальных схем удобно: `item_type=rsform`.
 
 ### Метаданные по списку id
 
@@ -169,11 +157,7 @@ GET /api/library/by-ids?ids=<id1>,<id2>,...
 
 ### Примеры curl
 
-Публичный поиск по термину (без авторизации):
-
-```bash
-curl.exe -s "https://api.portal.acconcept.ru/api/library/context-search?q=множество"
-```
+В PowerShell вызывай `curl.exe`. Для JSON и вывода формул используй UTF-8. В Python при ошибке кодировки консоли задай `PYTHONIOENCODING=utf-8`.
 
 Только в названиях и шифрах:
 
@@ -187,7 +171,7 @@ curl.exe -s "https://api.portal.acconcept.ru/api/library/context-search?q=лог
 curl.exe -s "https://api.portal.acconcept.ru/api/library/context-search?q=множество&location=/S&subfolders=1&item_type=rsform"
 ```
 
-Типичный пайплайн агента — найти id, затем метаданные и при необходимости полную КС:
+Поиск, получение метаданных и загрузка выбранной КС
 
 ```bash
 # 1. Поиск
@@ -225,89 +209,6 @@ curl.exe -s "https://api.portal.acconcept.ru/api/rsforms/856/details"
 
 ## Как перенести КС в rstool
 
-1. Получи `GET /api/rsforms/:id/details`.
-2. Вызови `importData(JSON.stringify(payload))` — auto определит `portal-details`; для Load from JSON — `importData(payload, 'portal-schema')`.
-3. Проверь `listDiagnostics()` (после `importData` сессия уже текущая).
-4. Работай локально: анализ, правки, вычисления, маленькая КМ.
-5. Для сохранения рабочей сессии используй `exportSession`.
-6. Для загрузки схемы обратно в Portal используй `exportPortal({ kind: 'schema' })`.
-
-Альтернатива: `createSession` + `applySchemaPatch` с массивом `items`.
-
-Portal JSON из `/details` **не является** форматом `exportSession`; используй `importData`, не передавай его как session export.
-
-Минимальный импорт:
-
-```ts
-const session = tool.importData(JSON.stringify(portal));
-tool.listDiagnostics();
-```
-
-Пакетный маппинг через `applySchemaPatch`:
-
-```ts
-const session = tool.createSession({
-  title: portal.title,
-  alias: portal.alias,
-  comment: portal.description
-});
-
-tool.applySchemaPatch(
-  {
-    items: portal.items.map(item => ({
-      id: item.id,
-      alias: item.alias,
-      cstType: item.cst_type,
-      definitionFormal: item.definition_formal ?? '',
-      term: item.term_raw ?? '',
-      definitionText: item.definition_raw ?? '',
-      convention: item.convention ?? '',
-      crucial: item.crucial ?? false,
-      termForms: item.term_forms ?? [],
-      typificationManual: item.typification_manual ?? '',
-      valueIsProperty: item.value_is_property ?? false
-    }))
-  },
-  session.sessionId
-);
-```
-
-`applySchemaPatch` не принимает `attribution`. Чтобы атрибуции дошли до `exportPortal`, загружай схему через `importData`.
-
-## Практика для агентов
-
-- Запрашивай API host, а не UI host: `https://api.portal.acconcept.ru/api/...`.
-- Для чтения от имени пользователя используй `/api/agents/...` и Bearer API-ключ.
-- Без ключа REST анонима = только **публичные** схемы в `/S` и `/L`.
-- Для непубличной КС без ключа проси JSON (`/details`) или публикацию схемы — не cookie.
-- Сначала бери метаданные, если нужно только название или доступность схемы.
-- Для больших схем используй увеличенный таймаут. В PowerShell вызывай `curl.exe`,
-  а не alias `curl` (`Invoke-WebRequest`), если нужен CLI-синтаксис curl.
-
-### Windows: кодировка в скриптах пайплайна
-
-На Windows консоль по умолчанию часто **cp1251**; Python `print` падает с `UnicodeEncodeError`
-на символах вне этой таблицы (стрелки `→`, математика в логах и т.п.). Если `print` стоит
-**до** следующего шага пайплайна (например вызова `npx tsx`), скрипт оборвётся и артефакт
-не обновится.
-
-- **Запись JSON** — всегда UTF-8; для символов ЯРЭ в формулах не экранируй Unicode в JSON:
-
-```python
-path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
-```
-
-- **Чтение** — `encoding='utf-8'`; для fetch API предпочитай `urllib` / `requests`, не
-  `Out-File` без явной UTF-8 в PowerShell.
-- **Логи в `print`** — ASCII (`->`, `...`) или только id/alias без математики; не полагайся
-  на то, что консоль UTF-8.
-- При необходимости Unicode в stdout: `PYTHONIOENCODING=utf-8` или `sys.stdout.reconfigure(encoding='utf-8')`
-  (Python 3.7+), но для агентских скриптов проще держать вывод в ASCII.
-
-## Не делай
-
-- Не парси HTML SPA.
-- Не запрашивай UI напрямую, используй преобразованные API запросы.
-- Не предлагай авторизацию через session cookie или `sessionid` в curl.
-- Не передавай `/details` JSON в `importData` с `kind: 'session'`.
-- Не запрашивай `/details`, если нужны только метаданные.
+1. Передай полный ответ `GET /api/rsforms/:id/details` в `tool.importData(payload, 'portal-details')`. Для файла Load from JSON укажи `'portal-schema'`. У пустой КС `items: []`, поэтому автоопределение формата не сработает.
+2. Импорт делает сессию текущей. Проверь `tool.listDiagnostics()` и сохрани исходную сессию через `tool.exportSession()`. Только для экспорта сессии используй `kind: 'session'`.
+3. Для [публикации](PORTAL-PUBLISH.md) подготовь `tool.exportPortal({ kind: 'schema' })`. При ручной сборке через `applySchemaPatch` потеряется `attribution`. Импорт через `importData` сохраняет атрибуции.

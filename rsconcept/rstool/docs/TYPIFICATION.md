@@ -33,7 +33,7 @@
    labelType(analysis.type); // 'ℬ(X1×X1)', '[X1] → ℬ(X1)', '[ℬ(X1×X1)] → Logic', 'Logic'
    ```
 
-   Для скрипта вне пакета — `file:///<workspace>/rsconcept/domain/src/rslang/labels.ts` (см. GUIDE, «Как запускать rstool»). `normalizeType` из того же модуля даёт каноническую строку для сравнения типизаций.
+   Для скрипта вне пакета — `file:///<workspace>/rsconcept/domain/src/rslang/labels.ts` ([запуск](../skills/rstool-runtime/SKILL.md#выбор-интерфейса)). `normalizeType` из того же модуля даёт каноническую строку для сравнения типизаций.
 
 3. `valueClass` уточняет вычислимость: `'value'` (вычислимо), `'property'` (только проверка принадлежности), `null` (ошибка). `success: true` не исключает диагностику `error`: квантор по `ℬ(…)` разбирается, но даёт `invalidPropertyUsage` и `valueClass: null`.
 
@@ -60,4 +60,4 @@
 - `debool(S)` без гарантии синглетона.
 - `pr3((a, b))`: индекс вне арности.
 - `Fi1,2[a](S)`: параметр `a` не совпал с двумя проекциями.
-- `A#` и `T#` не имеют `Logic`: будет `expectedLogic`.
+- Если формула `A#` или `T#` имеет тип, отличный от `Logic`, анализатор выдаёт `expectedLogic`.

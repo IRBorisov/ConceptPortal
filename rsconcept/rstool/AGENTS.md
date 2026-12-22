@@ -21,7 +21,7 @@ When the goal is a conceptual schema, Portal export, or analysis — **do not cr
 
 - Use in-memory API / stdio; write outputs (`portal-schema.json`, session JSON, ad-hoc `build-*.ts`) **outside** the package (user folder, workspace `.tmp/`, path the user named).
 - Do not add task-specific folders under `examples/` (that directory is for maintained package demos only).
-- See «Границы правок» in `skills/rstool/SKILL.md`.
+- See [Общие правила](skills/rstool/SKILL.md#общие-правила).
 
 ## Structure
 

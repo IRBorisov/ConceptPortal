@@ -72,7 +72,15 @@ Run `./scripts/dev/RunTests.ps1 -Packages e2e` for Chromium. Set `PLAYWRIGHT_ALL
 
 Frontend CI runs all Chromium scenarios on pull requests and repeats `@cross-browser` cases in Firefox and WebKit. Tag scenarios that exercise layout, focus, input or critical navigation. The full matrix runs on matching pushes to main, weekly and via workflow dispatch. With `CI` set, Playwright uses the production preview built by the workflow or PowerShell runner.
 
-[Portal integration](../.github/workflows/integration.yml) runs weekly, on relevant pull requests and on demand. It provisions disposable PostgreSQL, checks row locks and exercises Django with Chromium. To run the browser step against your own **isolated local** stack, set `PORTAL_TEST_SITE`, `PORTAL_TEST_API`, `PORTAL_TEST_USER` and `PORTAL_TEST_PASSWORD`, then run `pnpm --filter frontend run test:e2e live-relativization.spec.ts --project "Desktop Chrome"`. Setting `PORTAL_TEST_SITE` selects only the live test. It creates records, so discard the test database afterwards.
+[Portal integration](../.github/workflows/integration.yml) runs weekly, on relevant pull requests and on demand. It provisions disposable PostgreSQL, checks row locks and exercises Django with Chromium.
+
+### Relativization checks
+
+1. Run `pnpm --filter @rsconcept/domain run build:model-types`. Start Django and the frontend with a disposable local test database.
+2. Set `PORTAL_TEST_SITE` and `PORTAL_TEST_API` to the respective `localhost` or `127.0.0.1` URLs. Set `PORTAL_TEST_USER` and `PORTAL_TEST_PASSWORD` for a test account. Setting `PORTAL_TEST_SITE` selects only the live test.
+3. Run `pnpm --filter frontend run test:e2e live-relativization.spec.ts --project "Desktop Chrome"`. It creates schemas and an OSS, checks a stale source timestamp, retries and reads back the schema and graph. Discard the database afterwards.
+
+For benchmarks, use a separate migrated local test database. From `rsconcept/backend` run `uv run python manage.py shell -c "from apps.oss.tests.benchmark_relativization import run; run()"`. Each measured schema size runs in a transaction that rolls back.
 
 ## `prod/` — production server
 

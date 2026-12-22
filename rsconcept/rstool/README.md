@@ -6,7 +6,7 @@ Agent-facing library for **incremental RSForm construction**, **RSLang expressio
 
 ## Agent skill
 
-Agents build conceptual schemas that answer the user's request, not just pass the analyzer. The router skill `skills/rstool/` picks the scenario and names the stage skills (`skills/rs-scope`, `rs-core`, `rs-explicate`, `rs-interpret`, `rs-review`, `rs-synthesis`, `rs-explain`, `rs-portal`, `rstool-runtime`). The method is in `docs/METHOD.md`; a schema brief (`docs/BRIEF.md`) holds the expressiveness requirements, decisions and labelled scenarios, checked by `skills/scripts/check-brief.ts`. Only a **stub** of the router is installed into the project; see [Installing the agent skill](#installing-the-agent-skill) below.
+Start with the [router](skills/rstool/SKILL.md). It selects the stage instructions for each task. The [method](docs/METHOD.md) explains how to design and review schemas. Use [check-brief](docs/BRIEF.md#проверка) to check requirements and scenarios.
 
 ## Install
 
@@ -26,9 +26,7 @@ The agent should read and follow:
 
 `node_modules/@rsconcept/rstool/skills/INSTALL.md`
 
-The procedure is agent-neutral: the agent adds a routing line to the project `AGENTS.md` (or the instructions file its host loads) and, if its host loads a project skills folder, a stub `rstool/SKILL.md` there (name, description and a path into `node_modules`; `npx rstool-skills install --dir <skills-dir>`). The skills and `docs/*.md` stay in the package and are read from `node_modules` when needed, so nothing is re-copied after an update.
-
-Details: `skills/README.md`.
+The agent adds a routing line to the project instructions and, if supported, a [stub](skills/README.md). The skills and reference files stay in the installed package.
 
 ## Quick use (library)
 
@@ -37,7 +35,10 @@ import { RSToolAgent } from '@rsconcept/rstool';
 
 const tool = new RSToolAgent();
 const result = tool.applySchemaPatch({
-  items: [{ alias: 'X1' }, { alias: 'D1', definitionFormal: '1+2' }]
+  items: [
+    { alias: 'X1', term: 'nodes', convention: 'vertices of the graph' },
+    { alias: 'D1', term: 'node count', definitionFormal: 'card(X1)' }
+  ]
 });
 ```
 
@@ -94,14 +95,7 @@ const portal = new PortalClient('https://api.portal.acconcept.ru');
 const metadata = await portal.getAccess(856, { anonymous: true });
 ```
 
-Supply a trusted `credential` callback for protected operations. `getDetails` loads full schema, model or OSS data for import. The REST API is provided by ConceptPortal, and the instance serves its OpenAPI document at `/schema`. [Portal REST map](docs/PORTAL-API.md)
-
-## Scope
-
-- Session-based incremental editing of constituents.
-- Parse / syntax / semantic / type analysis for expressions.
-- In-memory modeling: set base bindings and structured values; evaluate expressions and constituents.
-- Deterministic diagnostics and export/import for reproducible agent workflows.
+Supply a trusted `credential` callback for protected operations. For schema details use `tool.importData(payload, 'portal-details')`. For a [model](docs/PORTAL-MODELS.md), import its schema first and apply the bindings with `setModelValues`. Use the [Portal REST API](docs/PORTAL-API.md) for OSS operations. The OpenAPI document is at `/schema`.
 
 ## Session integrity
 
@@ -127,77 +121,7 @@ The npm release checklist lives in the repository. [PUBLISHING.md](https://githu
 - Session-dependent reads, analysis, exports and evaluation require an existing current session or explicit sessionId. Call ensureSession/createSession only when a session is needed; otherwise NO_CURRENT_SESSION is returned. getCurrentSession itself returns null when none exists.
 - On startup, a ready handshake is printed.
 
-Supported methods (contract `4.1.0`):
-
-- `ping`
-- `methods`
-- `ensureSession`
-- `createSession`
-- `getCurrentSession`
-- `setCurrentSession`
-- `applySchemaPatch`
-- `getSessionState`
-- `analyzeExpression`
-- `previewStructure` — preview Portal's structure tree by `constituentId`, with links and formal definition matches
-- `listDiagnostics`
-- `commitStep`
-- `exportSession`
-- `exportPortal`
-- `importData`
-- `setModelValues`
-- `getModelState`
-- `evaluate`
-- `recalculateModel`
-- `restoreOrder`
-- `synthesize`
-
-Params are **flat** at the top level (no `params.input` wrapper). Optional `sessionId` sits alongside method fields. `listDiagnostics` takes flat `constituentId` / `kind` / `severity` filters (a legacy nested `filters` object is still accepted).
-
-Example `createSession`:
-
-Request:
-
-```json
-{ "id": "1", "method": "createSession", "params": {} }
-```
-
-Response:
-
-```json
-{ "id": "1", "ok": true, "result": { "sessionId": "...", "contractVersion": "4.1.0" } }
-```
-
-Example `applySchemaPatch`:
-
-Request:
-
-```json
-{
-  "id": "2",
-  "method": "applySchemaPatch",
-  "params": {
-    "items": [
-      { "alias": "X1" },
-      { "alias": "S1", "definitionFormal": "ℬ(X1×X1)" },
-      { "alias": "D1", "definitionFormal": "Pr1(S1)" }
-    ]
-  }
-}
-```
-
-Response:
-
-```json
-{
-  "id": "2",
-  "ok": true,
-  "result": {
-    "success": true,
-    "session": { "sessionId": "...", "contractVersion": "4.1.0" },
-    "summary": { "itemCount": 3 }
-  }
-}
-```
+[Method names](skills/rstool-runtime/REFERENCE.md#library--stdio--mcp) use `camelCase`. Send `{ id, method, params }` with flat parameters and optional `sessionId` alongside method fields. `listDiagnostics` also accepts legacy nested `filters`. Check `ok` and read `result` or `error.code`. [Complete stdio example](skills/rstool-runtime/EXAMPLES.md#stdio-плоские-params).
 
 ## Typed client example
 
@@ -209,17 +133,6 @@ npx tsx node_modules/@rsconcept/rstool/examples/agent-client.ts
 
 File: [`examples/agent-client.ts`](examples/agent-client.ts)
 
-## License
-
-MIT
-
-### Trusted storage lifecycle hooks
-
-`RSToolAgentOptions.sessionLifecycle` optionally supplies synchronous `beforeCreate`, `created`, and `access` hooks plus an optional `onEviction` cache callback binding for a trusted host. Hooks cover persisted creation/import and cached reads; a rejected access cannot revive expired data. `beforeCreate` runs before saving, `created` after saving the envelope, and `access` before cached/disk lookup. Hosts must preserve single-process storage ownership, enforce concurrency and avoid exposing secrets in errors. Ordinary library and stdio construction without these hooks keeps its existing behavior. Hosted MCP account quota, retention, migration and structured error codes are documented in [HTTP service](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/HTTP.md).
-
-A trusted retention host that invokes the external `onEviction` binding also clears that removed session's in-memory current selection. Hosted HTTP clears the persisted pointer before removal; explicit references to removed sessions still fail. Account-wide config/list/delete operations belong to the host and are documented in the MCP HTTP guide, not additional rstool language methods.
-
-
 ## Contract 4 migration
 
 rstool 3.0.0 requires an existing current session for reads, analysis, exports and evaluation. Previously these calls could create an empty session implicitly. Call `ensureSession()` or `createSession()` first, or pass an existing session ID. `applySchemaPatch` retains its documented creation path. `NO_CURRENT_SESSION` and `SESSION_NOT_FOUND` are exported `RSToolError` codes and are preserved by stdio/MCP. Ordinary library/stdio hosts do not gain HTTP account storage tools.
@@ -230,4 +143,14 @@ Evaluation and recalculation now return `statusName` alongside numeric `status`.
 
 `@rsconcept/rstool/hosting` exports `HostedRSToolAgent` and `ExecutionSnapshot` for transport hosts. Capture only invocation source sessions, seed a transient in-memory agent, then commit its completed snapshot through the original authoritative agent. The commit compares all sources and the original selection before changing one session, preserving lifecycle, quota and atomic persistence rules. This is a trusted integration API, not an additional language method or a remote snapshot/filename input.
 
-The optional storage lifecycle hook `beforeWrite(sessionId, serializedBytes)` can reject a serialized envelope before persistence or cache publication. A rejected write preserves the previous model. The MCP Streamable HTTP host supplies storage and computation limits and owns child-process cancellation. The standalone rstool RPC service bounds its HTTP payloads and runs computations in-process. [MCP HTTP service](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/HTTP.md)
+### Trusted storage lifecycle hooks
+
+A trusted host can set synchronous `RSToolAgentOptions.sessionLifecycle` hooks for persisted sessions. Use `beforeCreate` before saving, `created` after saving and `access` before cache or disk lookup. Reject access to expired sessions. Optional `beforeWrite(sessionId, serializedBytes)` can reject an oversized envelope before persistence or cache publication, preserving the previous model.
+
+The optional `onEviction` binding clears the cached session and its in-memory selection. The HTTP MCP host clears the persisted pointer before removal. Keep one process in charge of storage, enforce concurrency limits and keep secrets out of errors.
+
+The [MCP HTTP host](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/HTTP.md) manages account quotas, retention, storage tools and child-process cancellation. Standalone HTTP RPC limits payload sizes and computes in-process.
+
+## License
+
+MIT
