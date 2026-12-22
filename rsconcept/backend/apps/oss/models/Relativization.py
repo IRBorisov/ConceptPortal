@@ -8,6 +8,7 @@ class DetachedSource(Model):
     source = ForeignKey('library.LibraryItem', on_delete=SET_NULL, null=True, related_name='+')
 
     class Meta:
+        ''' Each source restricts a given result only once. '''
         unique_together = [['result', 'source']]
 
 

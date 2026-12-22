@@ -115,6 +115,30 @@ def match_projection(
     return matches
 
 
+def _prepare_updates(
+    rows: list[Match], aliases: dict[str, str], renamed: dict[str, str],
+) -> tuple[list[tuple[dict, Constituenta | None, dict]], list[RelativizationRow]]:
+    updates = []
+    changed_rows = []
+    for proposal, old, item, current in rows:
+        mapped = _mapped_row(item, aliases)
+        if old and current:
+            # Manually inflected forms belong to the term that the editor saw.
+            renamed_term = 'term_raw' not in old.text_overrides and mapped['term_raw'] != current.term_raw
+            clear_forms = renamed_term and 'term_forms' in old.text_overrides
+            if clear_forms:
+                old.text_overrides.remove('term_forms')
+            if clear_forms or old.role != proposal['role']:
+                old.role = proposal['role']
+                changed_rows.append(old)
+            for name in old.text_overrides:
+                mapped[name] = getattr(current, name)
+            if 'convention' in old.text_overrides:
+                mapped['convention'] = replace_entities(mapped['convention'], renamed)
+        updates.append((proposal, current, mapped))
+    return updates, changed_rows
+
+
 def _formal_rows(schema: RSFormCached) -> list[dict]:
     fields = ('id', 'alias', 'cst_type', 'definition_formal', 'typification_manual', 'value_is_property')
     return [{field: getattr(row, field) for field in fields} for row in schema.cache.constituents]
@@ -163,24 +187,7 @@ def _apply_projection(
     if renamed:
         schema.apply_mapping(renamed, change_aliases=True)
 
-    updates = []
-    changed_rows = []
-    for proposal, old, item, current in rows:
-        mapped = _mapped_row(item, aliases)
-        if old and current:
-            # Manually inflected forms belong to the term that the editor saw.
-            renamed_term = 'term_raw' not in old.text_overrides and mapped['term_raw'] != current.term_raw
-            clear_forms = renamed_term and 'term_forms' in old.text_overrides
-            if clear_forms:
-                old.text_overrides.remove('term_forms')
-            if clear_forms or old.role != proposal['role']:
-                old.role = proposal['role']
-                changed_rows.append(old)
-            for name in old.text_overrides:
-                mapped[name] = getattr(current, name)
-            if 'convention' in old.text_overrides:
-                mapped['convention'] = replace_entities(mapped['convention'], renamed)
-        updates.append((proposal, current, mapped))
+    updates, changed_rows = _prepare_updates(rows, aliases, renamed)
 
     # Remove stale inputs before checking the order of the refreshed definitions.
     placeholder_changed = False
