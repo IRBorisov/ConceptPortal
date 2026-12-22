@@ -86,12 +86,21 @@ export function HelpConceptRelativizationEn() {
         To form the set of contexts, the Portal applies an outer{' '}
         <LinkTopic text='power-set operator' topic={HelpTopic.RSL_TYPIFICATION} /> to the type of the focus. A dependent
         term becomes a function. When the body of a function or predicate or the domain of a parameter depends on
-        context, the context becomes its first argument. Choose the shift first, then a worker on that shift.
+        context, the context becomes its first argument. Choose the shift first, then a worker on that shift. Value
+        dependencies stop at excluded concepts.
       </p>
       <p>
-        Dependent axioms and statements are checked in all contexts. If another dependent formula references one, the
-        Portal creates an <b>auxiliary predicate</b> to check it in a single context. Value dependencies stop at
-        excluded concepts.
+        The Portal checks dependent axioms and statements in all contexts. If another formula being relativized refers
+        to such a condition, the Portal creates a <b>context-specific condition predicate</b> to check it in a single
+        context.
+      </p>
+      <p>
+        Suppose <code>S1</code> is the set of workers on a shift and <code>T1</code> means “the shift has at least two
+        workers” (<code>card(S1)≥2</code>). Statement <code>T2</code> also allows an empty shift (<code>T1 ∨ S1=∅</code>
+        ). With <code>S1</code> as the focus, the Portal defines <code>P1</code> as <code>[c∈S1] card(c)≥2</code>. Now{' '}
+        <code>T1</code> applies to all shifts (<code>∀c∈S1 P1[c]</code>). In <code>T2</code>, the Portal replaces the
+        reference to <code>T1</code> with <code>P1[c]</code> so both conditions refer to the same shift (
+        <code>∀c∈S1 (P1[c] ∨ c=∅)</code>).
       </p>
       <h2>How to edit a linked schema</h2>
       <p>

@@ -217,7 +217,7 @@ export const topicSearchOverridesEn: Record<HelpTopicValue, HelpSearchOverride> 
       'value constraint axiom',
       'shared value constraint axiom',
       'derelativizer',
-      'auxiliary predicate'
+      'context-specific condition predicate'
     ],
     searchText: 'Define contexts, read generated axioms and check values using two shifts.'
   },

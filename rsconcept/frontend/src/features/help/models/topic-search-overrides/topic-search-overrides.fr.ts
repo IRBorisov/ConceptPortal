@@ -247,7 +247,7 @@ export const topicSearchOverridesFr: Record<HelpTopicValue, HelpSearchOverride> 
       'axiome d’admissibilité de la valeur',
       'axiome d’admissibilité de la valeur commune',
       'fonction de dérélativisation',
-      'prédicat auxiliaire'
+      'prédicat de condition dans un contexte'
     ],
     searchText: 'Définir les contextes, lire les axiomes générés et vérifier les valeurs sur deux équipes.'
   },

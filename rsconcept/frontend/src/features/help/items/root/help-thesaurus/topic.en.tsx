@@ -294,8 +294,8 @@ export function HelpThesaurusEn() {
           that context.
         </li>
         <li>
-          <b>Auxiliary predicate</b> – checks a dependent axiom or statement in a single context for use in other
-          formulas.
+          <b>Context-specific condition predicate</b> – checks whether the original axiom or statement holds in one
+          context. The Portal creates it when another formula being relativized refers to that condition.
         </li>
       </ul>
 
