@@ -15,15 +15,16 @@ export function HelpAccessEn() {
       </p>
       <ul>
         <li>
-          <IconPublic className='inline-icon icon-green' /> a public policy does not restrict read access to the object
+          <IconPublic className='inline-icon icon-green' /> {tx('tx.lib.access.public')} —{' '}
+          {tx('tx.lib.access.public.desc')}
         </li>
         <li>
-          <IconProtected className='inline-icon icon-blue' /> a protected policy denies access to everyone except the
-          object&apos;s editors and owner
+          <IconProtected className='inline-icon icon-blue' /> {tx('tx.lib.access.protected')} —{' '}
+          {tx('tx.lib.access.protected.desc')}
         </li>
         <li>
-          <IconPrivate className='inline-icon icon-red' /> a private policy leaves access to the object only for the
-          owner
+          <IconPrivate className='inline-icon icon-red' /> {tx('tx.lib.access.private')} —{' '}
+          {tx('tx.lib.access.private.hint')}
         </li>
         <li>
           <IconHide className='inline-icon' /> hiding an object from the library list does not restrict access via a
@@ -33,6 +34,10 @@ export function HelpAccessEn() {
           <IconImmutable className='inline-icon' /> immutability mode guards against accidental edits
         </li>
       </ul>
+      <p>
+        Reading a derived schema requires access to every source schema, even if the result is public. This restriction
+        does not apply to administrators.
+      </p>
     </>
   );
 }
