@@ -96,7 +96,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.lib.access': 'Доступ',
   'tx.lib.access.plural': 'Доступы',
   'tx.lib.access.hint': 'Организация доступов к библиотеке',
-  'tx.lib.access.private': 'Личный',
+  'tx.lib.access.private': 'Закрытый',
   'tx.lib.access.private.hint': 'Доступ только для владельца',
   'tx.lib.access.protected': 'Защищенный',
   'tx.lib.access.protected.desc': 'Доступ для владельца и редакторов',

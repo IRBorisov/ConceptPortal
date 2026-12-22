@@ -11,7 +11,7 @@ description: Прочитать, создать или обновить КС, м
 
 По умолчанию клиент запрашивает только чтение. Для записи проверь, что [политика регистрации](https://github.com/IRBorisov/ConceptPortal/blob/main/rsconcept/rstool-mcp/PORTAL.md#enable-write-access-for-an-existing-profile) разрешает `read` и `write`. При авторизации явно запроси `scope=portal.read portal.write`. Для расширения прав нужна новая авторизация.
 
-Для закрытого объекта проверь `portal_preflight` с нужной операцией, `audience: protected`, типом и ID. Для записи проверь выданную область `portal.write` и права на объект. Если инструмента нет, проверь возможность отдельно авторизованного [REST-доступа](../../docs/PORTAL-READ.md).
+Если чтение объекта требует авторизации, проверь `portal_preflight` с нужной операцией, `audience: protected`, типом и ID. Для записи проверь выданную область `portal.write` и права на объект. Если инструмента нет, проверь возможность отдельно авторизованного [REST-доступа](../../docs/PORTAL-READ.md).
 
 ## Чтение
 

@@ -15,15 +15,16 @@ export function HelpAccessFr() {
       </p>
       <ul>
         <li>
-          <IconPublic className='inline-icon icon-green' /> une politique publique ne limite pas la lecture de l&apos;objet
+          <IconPublic className='inline-icon icon-green' /> une politique publique ne limite pas la lecture de
+          l&apos;objet
         </li>
         <li>
           <IconProtected className='inline-icon icon-blue' /> une politique protégée interdit l&apos;accès à tous sauf
           aux éditeurs et au propriétaire de l&apos;objet
         </li>
         <li>
-          <IconPrivate className='inline-icon icon-red' /> une politique personnelle réserve l&apos;accès à l&apos;objet
-          au seul propriétaire
+          <IconPrivate className='inline-icon icon-red' /> une politique privée réserve l&apos;accès à l&apos;objet au
+          seul propriétaire
         </li>
         <li>
           <IconHide className='inline-icon' /> masquer l&apos;objet dans la liste de la bibliothèque ne limite pas

@@ -81,7 +81,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.lib.location.open': 'Ouvrir dans la bibliothèque',
   'tx.lib.location.user': '/U : personnel',
   'tx.lib.location.user.short': 'Personnel',
-  'tx.lib.location.user.hint': 'Schémas privés de l’utilisateur',
+  'tx.lib.location.user.hint': 'Schémas personnels de l’utilisateur',
   'tx.lib.location.common': '/S : partagé',
   'tx.lib.location.common.short': 'Partagé',
   'tx.lib.location.common.hint': 'Répertoire de travail des schémas publics',
