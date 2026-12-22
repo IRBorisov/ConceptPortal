@@ -37,7 +37,7 @@ export const schemaPassportContentRu: Record<string, TourStepContent> = {
     title: 'Доступ',
     body: (
       <p>
-        Блок <TourHelpLink text='доступа' topic={HelpTopic.ACCESS} /> включает три элемента: политику (Личный /
+        Блок <TourHelpLink text='доступа' topic={HelpTopic.ACCESS} /> включает три элемента: политику (Закрытый /
         Защищенный / Открытый), видимость в списке библиотеки и разрешение или запрет изменения.
       </p>
     )

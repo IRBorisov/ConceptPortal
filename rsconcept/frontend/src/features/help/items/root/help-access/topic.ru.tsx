@@ -15,14 +15,15 @@ export function HelpAccessRu() {
       </p>
       <ul>
         <li>
-          <IconPublic className='inline-icon icon-green' /> публичная политика не ограничивает чтение объекта
+          <IconPublic className='inline-icon icon-green' /> {tx('tx.lib.access.public')} — читать объект могут все
         </li>
         <li>
-          <IconProtected className='inline-icon icon-blue' /> защитная политика запрещает доступ для всех кроме
-          редакторов и владельца объекта
+          <IconProtected className='inline-icon icon-blue' /> {tx('tx.lib.access.protected')} — доступ есть только у
+          владельца и редакторов
         </li>
         <li>
-          <IconPrivate className='inline-icon icon-red' /> личная политика оставляет доступ к объекту только владельцу
+          <IconPrivate className='inline-icon icon-red' /> {tx('tx.lib.access.private')} — доступ есть только у
+          владельца
         </li>
         <li>
           <IconHide className='inline-icon' /> режим скрытия объекта из списка в библиотеке не ограничивает доступ к

@@ -79,7 +79,7 @@ export const txLibraryEn: Record<string, string> = {
   'tx.lib.location.open': 'Open in library',
   'tx.lib.location.user': '/U : personal',
   'tx.lib.location.user.short': 'Personal',
-  'tx.lib.location.user.hint': 'User’s private schemas',
+  'tx.lib.location.user.hint': 'User’s personal schemas',
   'tx.lib.location.common': '/S : shared',
   'tx.lib.location.common.short': 'Shared',
   'tx.lib.location.common.hint': 'Working directory of public schemas',
