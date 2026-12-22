@@ -21,8 +21,9 @@ import { useUpdateConstituenta } from '@/features/rsform/backend/use-update-cons
 import { MiniRSFormStats } from '@/features/rsform/components/mini-rsform-stats';
 import { ViewConstituents } from '@/features/rsform/components/view-constituents';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
-import { hasActiveCstFilter,useCstSearchStore } from '@/features/rsform/stores/cst-search';
+import { hasActiveCstFilter, useCstSearchStore } from '@/features/rsform/stores/cst-search';
 import { buildCloneConstituentsBatch } from '@/features/rsform/utils/build-clone-batch';
+import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { type DataTableRowDrop } from '@/components/data-table';
@@ -57,6 +58,8 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
   const query = useCstSearchStore(state => state.query);
   const filter = useCstSearchStore(state => state.filter);
   const hasActiveFilter = hasActiveCstFilter(query, filter);
+  const canReorderConstituents = isMutable && !isProcessing && schema.items.length > 1 && !hasActiveFilter;
+  const canMoveActive = canReorderConstituents && !!activeCst && !isManagedConstituenta(activeCst);
   const stats = calculateSchemaStats(schema);
 
   const listHeight = useFitHeight('14.5rem', '10rem');
@@ -98,7 +101,7 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
   }
 
   function handleMoveUp() {
-    if (!activeCst) {
+    if (!canMoveActive) {
       return;
     }
     const currentIndex = schema.items.reduce((prev, cst, index) => {
@@ -120,7 +123,7 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
   }
 
   function handleMoveDown() {
-    if (!activeCst) {
+    if (!canMoveActive) {
       return;
     }
     let count = 0;
@@ -179,6 +182,7 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
       void cloneConstituentsFromList(event.draggedRows, event.afterRow?.id ?? null);
       return;
     }
+    if (!canReorderConstituents || event.draggedRows.some(isManagedConstituenta)) return;
     const selected = event.draggedRows.map(cst => cst.id);
     const remaining = schema.items.filter(cst => !selected.includes(cst.id));
     const afterCst = event.afterRow;
@@ -194,8 +198,6 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
       }
     });
   }
-
-  const canReorderConstituents = isMutable && !isProcessing && schema.items.length > 1 && !hasActiveFilter;
 
   return (
     <div className='grid h-full relative cc-fade-in mt-5' style={{ gridTemplateRows: '1fr auto' }}>
@@ -229,14 +231,14 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
                 className='px-0'
                 icon={<IconMoveUp size='1.1rem' className='hover:icon-primary text-muted-foreground' />}
                 onClick={handleMoveUp}
-                disabled={!activeCst || !canReorderConstituents}
+                disabled={!canMoveActive}
               />
               <MiniButton
                 title={tx('tx.general.moveDown')}
                 className='px-0'
                 icon={<IconMoveDown size='1.1rem' className='hover:icon-primary text-muted-foreground' />}
                 onClick={handleMoveDown}
-                disabled={!activeCst || !canReorderConstituents}
+                disabled={!canMoveActive}
               />
             </div>
           ) : null

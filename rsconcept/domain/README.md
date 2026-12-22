@@ -57,6 +57,8 @@ MIT
 ## Relativization in 4.x
 
 A dependent term with role `family` becomes a function of the context.
+An excluded constituent stops propagation. A term that depends on the
+focus only through excluded constituents keeps the role `preserved`.
 Use the alias from the projection and call the function, for example `F1[c]`.
 The role `relation` describes context-dependent input values. Pass the name
 of one context in `contextName`.

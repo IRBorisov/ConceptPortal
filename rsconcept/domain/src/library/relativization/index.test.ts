@@ -816,6 +816,24 @@ it('requires a focus name only if used by the uniqueness text', () => {
   expect(missing('контекст')).toContain('term_raw');
 });
 
+it.each(['S2', 'S2∩S3'])('does not infer shift membership from a local pool %s', expression => {
+  const items = shifts();
+  items.splice(3, 0, row(7, 'S3', CstType.STRUCTURED, 'ℬ(X1)', 'резерв'));
+  items[4].definition_formal = expression;
+  const result = project(items, [1]);
+  expect(result.get(4).definition_raw).not.toContain('участников заданной смены');
+  expect(result.get(6).definition_raw).not.toContain('хотя бы один квалифицированный участник');
+  for (const id of [4, 6]) expect(result.proposal(id).evidence?.reason).toBe('meaning');
+});
+
+it('recognizes a shift intersected with a local qualified pool in either order', () => {
+  const items = shifts();
+  items[3].definition_formal = 'S2∩S1';
+  const result = project(items, [1]);
+  expect(result.get(4).term_raw).toBe('Квалифицированные работники заданной смены');
+  expect(result.get(6).definition_raw).toBe('В каждой смене есть хотя бы один квалифицированный участник.');
+});
+
 it('does not infer qualified membership from an unrelated nested call', () => {
   const items = shifts();
   items[5].definition_formal = '{card(D1)}≠∅';

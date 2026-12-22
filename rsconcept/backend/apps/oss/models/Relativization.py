@@ -2,6 +2,15 @@
 from django.db.models import CASCADE, SET_NULL, CharField, ForeignKey, JSONField, Model, OneToOneField
 
 
+class DetachedSource(Model):
+    ''' Read dependency retained after an old result stops receiving updates. '''
+    result = ForeignKey('library.LibraryItem', on_delete=CASCADE, related_name='+')
+    source = ForeignKey('library.LibraryItem', on_delete=SET_NULL, null=True, related_name='+')
+
+    class Meta:
+        unique_together = [['result', 'source']]
+
+
 class Relativization(Model):
     ''' A unary transformation attached to an OSS operation. '''
     operation = OneToOneField('oss.Operation', on_delete=CASCADE, related_name='relativization')

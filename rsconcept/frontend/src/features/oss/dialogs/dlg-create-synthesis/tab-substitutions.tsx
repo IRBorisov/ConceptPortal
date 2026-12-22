@@ -2,17 +2,15 @@
 
 import { type ReactNode } from 'react';
 
-import { useTx } from '@/i18n';
 import { type OperationSchema } from '@rsconcept/domain/library';
-import { SubstitutionValidator } from '@rsconcept/domain/library/oss-api';
 import { type Substitution } from '@rsconcept/domain/library/rsform';
 
-import { describeSubstitutionError } from '@/features/oss/labels';
-import { useRSForms } from '@/features/rsform/backend/use-rsforms';
 import { PickSubstitutions } from '@/features/rsform/components/pick-substitutions';
 
 import { TextArea } from '@/components/input';
 import { type CreateFieldProps } from '@/utils/forms';
+
+import { useSynthesisValidation } from '../use-synthesis-validation';
 
 interface DlgCreateSynthesisSubstitutionFields {
   SubstitutionsField: (props: CreateFieldProps<Substitution[]>) => ReactNode;
@@ -26,20 +24,7 @@ interface TabSubstitutionsProps {
 }
 
 export function TabSubstitutions({ oss, inputs, substitutions, fields }: TabSubstitutionsProps) {
-  const tx = useTx();
-  const schemasIDs = inputs
-    .map(id => oss.operationByID.get(id)!)
-    .map(operation => operation.result)
-    .filter(id => id !== null);
-  const schemas = useRSForms(schemasIDs);
-
-  const validator = new SubstitutionValidator(schemas, substitutions);
-  const isCorrect = validator.validate({ allowFunctionStructure: true });
-  const validationMessages = isCorrect ? [] : validator.errors.map(error => describeSubstitutionError(error));
-  if (validator.functionStructureWarnings.size > 0) {
-    validationMessages.push(tx('tx.substitution.warning.functionStructure'));
-  }
-  const hasMessages = validationMessages.length > 0;
+  const { schemas, suggestions, message, isCorrect } = useSynthesisValidation(oss, inputs, substitutions);
   const { SubstitutionsField } = fields;
 
   return (
@@ -51,16 +36,16 @@ export function TabSubstitutions({ oss, inputs, substitutions, fields }: TabSubs
             rows={8}
             value={field.state.value ?? []}
             onChange={field.handleChange}
-            suggestions={validator.suggestions}
+            suggestions={suggestions}
           />
         )}
       </SubstitutionsField>
 
       <TextArea
         disabled
-        value={hasMessages ? validationMessages.join('\n') : tx('tx.substitution.table.validate.success')}
+        value={message}
         rows={4}
-        areaClassName={hasMessages ? 'border-accent-red-foreground border-2' : ''}
+        areaClassName={isCorrect ? '' : 'border-accent-red-foreground border-2'}
       />
     </div>
   );

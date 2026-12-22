@@ -42,21 +42,26 @@ def calculate_projection(source_id: int, parameters: dict, *, unavailable_field:
         'locale': parameters['locale'],
         'contextName': parameters['context_name'],
     }}
+    draft = run_relativization(source_id, payload, unavailable_field)
+    if draft is None:
+        raise ValidationError({
+            'target': 'Choose a valid base set or structure and distinct eligible exclusions.',
+        })
+    return cast(dict, draft)
+
+
+def run_relativization(source_id: int, payload: dict, unavailable_field: str) -> dict | list | None:
+    ''' Run the domain projector or check a refreshed result with the same analyzer. '''
     script = settings.BASE_DIR / 'build' / 'model-types' / 'relativization.mjs'
     try:
         result = subprocess.run(
             ['node', str(script)], input=json.dumps(payload).encode('utf-8'),
             capture_output=True, check=True, timeout=15,
         )
-        draft = json.loads(result.stdout)
+        return cast(dict | list | None, json.loads(result.stdout))
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         logger.error('Relativization calculation failed for schema %s (%s)', source_id, type(exc).__name__)
         raise ValidationError({unavailable_field: 'Relativization calculation is unavailable.'}) from exc
-    if draft is None:
-        raise ValidationError({
-            'target': 'Choose a valid base set or structure and distinct eligible exclusions.',
-        })
-    return cast(dict, draft)
 
 
 def parameters_from(data: dict) -> dict:

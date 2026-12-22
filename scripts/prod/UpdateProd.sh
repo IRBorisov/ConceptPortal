@@ -1,3 +1,5 @@
+set -e
+
 COMPOSE_ARGS=(--file docker-compose-prod.yml)
 OAUTH_COMPOSE_FILE="${PORTAL_OAUTH_COMPOSE_FILE:-$HOME/.config/concept-portal/oauth/compose.oauth.yml}"
 BACKUP_SCRIPT="./scripts/prod/CreateBackup.sh"
@@ -9,9 +11,16 @@ fi
 git fetch --all
 git reset --hard origin/main
 
+docker compose "${COMPOSE_ARGS[@]}" build
+docker compose "${COMPOSE_ARGS[@]}" stop nginx
 /bin/bash "${BACKUP_SCRIPT}"
+docker compose "${COMPOSE_ARGS[@]}" stop backend
 
-docker compose "${COMPOSE_ARGS[@]}" up --build --detach --force-recreate
+# Run the image entrypoint synchronously. A detached container can restart
+# after a failed migration even though compose up already returned success.
+docker compose "${COMPOSE_ARGS[@]}" run --rm --no-deps backend true
+
+docker compose "${COMPOSE_ARGS[@]}" up --detach --force-recreate
 docker compose "${COMPOSE_ARGS[@]}" restart nginx
 
 # Use this to prune caches

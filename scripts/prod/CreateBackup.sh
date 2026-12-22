@@ -1,3 +1,5 @@
+set -e
+
 # ====== Create database backup ==========
 BACKUP_LOCATION="/home/prod/backup"
 POSTGRE_USER="portal-admin"
@@ -26,10 +28,9 @@ dump_postgre() {
   DB_DUMP_FILE_WEEKDAY="${DESTINATION_WEEKDAY}/${CURRENT_WEEKDAY}-db.dump"
   docker exec $CONTAINER_DB pg_dump \
     --username=$POSTGRE_USER \
-    --exclude-table=django_migrations \
     --format=custom \
     --dbname=$POSTGRE_DB \
-	> $DB_DUMP_FILE_MONTH
+    > "$DB_DUMP_FILE_MONTH"
 
   # Copy also for weekday slot
   cp "$DB_DUMP_FILE_MONTH" "$DB_DUMP_FILE_WEEKDAY"

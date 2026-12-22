@@ -4,8 +4,10 @@ from rest_framework.exceptions import ValidationError
 from apps.library.models import LibraryItem
 from apps.rsform.models import DELETED_ALIAS, Attribution, Constituenta, CstType, RSFormCached
 from apps.rsform.models.api_RSLanguage import get_type_prefix
-from apps.rsform.relativization import EDITABLE_TEXT_FIELDS, TEXT_FIELDS, calculate_projection, require_valid_projection
-from apps.rsform.utils import replace_entities, replace_globals
+from apps.rsform.relativization import (
+    EDITABLE_TEXT_FIELDS, TEXT_FIELDS, calculate_projection, require_valid_projection, run_relativization,
+)
+from apps.rsform.utils import extract_globals, replace_entities, replace_globals
 
 from .models.PropagationFacade import PropagationFacade
 from .models.Relativization import Relativization, RelativizationRow
@@ -113,6 +115,11 @@ def match_projection(
     return matches
 
 
+def _formal_rows(schema: RSFormCached) -> list[dict]:
+    fields = ('id', 'alias', 'cst_type', 'definition_formal', 'typification_manual', 'value_is_property')
+    return [{field: getattr(row, field) for field in fields} for row in schema.cache.constituents]
+
+
 def _apply_projection(
     result: LibraryItem, projection: dict, relativization: Relativization, *, same_scope: bool,
 ) -> tuple[list[list[int]], bool]:
@@ -122,6 +129,18 @@ def _apply_projection(
     known = schema.cache.by_id
     previous = list(relativization.rows.all())
     rows = match_projection(projection, previous, known, same_scope=same_scope)
+    # A renamed term may now need a context argument. Only the editor can choose it.
+    changed_signatures = {
+        current.alias for _, _, item, current in rows
+        if current and {current.cst_type, item['cst_type']} == {CstType.TERM, CstType.FUNCTION}
+    }
+    managed = {row.result_id for row in previous}
+    local = [
+        row.pk for row in known.values()
+        if changed_signatures and row.pk not in managed
+        and changed_signatures.intersection(extract_globals(row.definition_formal))
+    ]
+    before = _formal_rows(schema) if local else []
     retained = {current.pk for _, _, _, current in rows if current}
     # An unreadable domain can temporarily hide its constraint and the only use
     # of the accessor. Deleting either would also destroy downstream references.
@@ -173,6 +192,12 @@ def _apply_projection(
             placeholder_changed = True
     changed_shape = bool(removed or renamed)
     current_ids, changed = _write_updates(schema, updates, propagation, changed_shape, relativization.source_id)
+    if local:
+        check = {'before': before, 'after': _formal_rows(schema), 'local': local}
+        broken = run_relativization(relativization.source_id, check, 'projection')
+        if broken:
+            names = ', '.join(known[pk].alias for pk in broken)
+            raise ValidationError({'projection': f'Adjust local formulas before changing context dependence: {names}.'})
     new_rows = []
     for proposal, old, _, current in rows:
         if old is None or current is None:

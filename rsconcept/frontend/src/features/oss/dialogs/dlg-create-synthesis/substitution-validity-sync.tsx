@@ -3,10 +3,9 @@
 import { useEffect } from 'react';
 
 import { type OperationSchema } from '@rsconcept/domain/library';
-import { SubstitutionValidator } from '@rsconcept/domain/library/oss-api';
 import { type Substitution } from '@rsconcept/domain/library/rsform';
 
-import { useRSForms } from '@/features/rsform/backend/use-rsforms';
+import { useSynthesisValidation } from '../use-synthesis-validation';
 
 interface SubstitutionValiditySyncProps {
   oss: OperationSchema;
@@ -22,12 +21,7 @@ export function SubstitutionValiditySync({
   substitutions,
   onValidityChange
 }: SubstitutionValiditySyncProps) {
-  const schemasIDs = inputs
-    .map(id => oss.operationByID.get(id)!)
-    .map(operation => operation.result)
-    .filter(id => id !== null);
-  const schemas = useRSForms(schemasIDs);
-  const isCorrect = new SubstitutionValidator(schemas, substitutions).validate({ allowFunctionStructure: true });
+  const { isCorrect } = useSynthesisValidation(oss, inputs, substitutions);
 
   useEffect(
     function syncSubstitutionValidity() {

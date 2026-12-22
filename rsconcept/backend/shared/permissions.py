@@ -13,7 +13,7 @@ from rest_framework.request import Request
 from rest_framework.views import APIView
 
 from apps.library.models import AccessPolicy, Editor, LibraryItem, LibraryItemType, Version
-from apps.oss.models import Inheritance, Operation, Relativization
+from apps.oss.models import DetachedSource, Inheritance, Operation, Relativization
 from apps.rsform.models import Constituenta
 
 
@@ -49,13 +49,15 @@ def _relativization_links() -> QuerySet[Relativization]:
 
 
 def source_schema_ids(schema_ids: set[int]) -> set[int]:
-    ''' Find all live sources of derived data, including transitive sources. '''
+    ''' Find direct and transitive sources of live and detached results. '''
     links = _relativization_links()
     sources: set[int] = set()
     frontier = schema_ids
     while frontier:
         parents = set(Inheritance.objects.filter(child__schema_id__in=frontier)
                       .values_list('parent__schema_id', flat=True).distinct())
+        parents.update(DetachedSource.objects.filter(result_id__in=frontier, source__isnull=False)
+                       .values_list('source_id', flat=True))
         parents.update(
             source_id for source_id in links.filter(operation__result_id__in=frontier)
             .values_list('source_id', flat=True).distinct() if source_id is not None
@@ -73,6 +75,8 @@ def unreadable_derived_schema_ids(user: Any) -> set[int]:
     links = Inheritance.objects.all()
     blocked = set(links.exclude(parent__schema_id__in=readable)
                   .values_list('child__schema_id', flat=True).distinct())
+    detached = DetachedSource.objects.all()
+    blocked.update(detached.exclude(source_id__in=readable).values_list('result_id', flat=True))
     relativizations = _relativization_links()
     blocked.update(
         result_id for result_id in relativizations.exclude(source_id__in=readable)
@@ -82,6 +86,7 @@ def unreadable_derived_schema_ids(user: Any) -> set[int]:
     while frontier:
         children = set(links.filter(parent__schema_id__in=frontier)
                        .values_list('child__schema_id', flat=True).distinct())
+        children.update(detached.filter(source_id__in=frontier).values_list('result_id', flat=True))
         children.update(
             result_id for result_id in relativizations.filter(source_id__in=frontier)
             .values_list('operation__result_id', flat=True).distinct() if result_id is not None
@@ -92,7 +97,7 @@ def unreadable_derived_schema_ids(user: Any) -> set[int]:
 
 
 def can_read_library_item(user: Any, item: LibraryItem) -> bool:
-    ''' Read access includes all live sources of a derived schema. '''
+    ''' Derived schemas require read access to every source, including for snapshots. '''
     if user.is_staff:
         return True
     direct = (item.access_policy == AccessPolicy.PUBLIC
@@ -102,6 +107,9 @@ def can_read_library_item(user: Any, item: LibraryItem) -> bool:
     if not direct or item.item_type != LibraryItemType.RSFORM:
         return direct
     sources = source_schema_ids({item.pk})
+    # A deleted source no longer has an ACL that can authorize a reader.
+    if DetachedSource.objects.filter(result_id__in=sources | {item.pk}, source__isnull=True).exists():
+        return False
     return not sources or not LibraryItem.objects.filter(pk__in=sources).exclude(
         library_item_read_filter(user)
     ).exists()
