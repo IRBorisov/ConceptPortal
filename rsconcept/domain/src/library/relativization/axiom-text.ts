@@ -12,63 +12,63 @@ import { type ProposalFields } from './proposal-text';
 const words = {
   ru: {
     quote: (s: string) => '«' + s + '»',
-    shared: 'общее значение',
+    value: (name: string, shared: boolean) => (shared ? 'общее значение ' : 'значение ') + name,
     context: 'контекст',
     subsets: '«все подмножества»',
     product: '«декартово произведение»',
     sharedRestriction: (name: string) =>
-      `Родовая структура ${name} включена в список исключений релятивизации, поэтому её значение общее для всех контекстов. ` +
-      'Её область определения зависит от контекста. Аксиома требует, чтобы общее значение было определено в каждом контексте',
+      `Аксиома допустимости общего значения. Родовая структура ${name} исключена из релятивизации. ` +
+      'Одно и то же значение должно удовлетворять исходному ограничению в каждом контексте',
     localRestriction: (name: string) =>
-      `При релятивизации формальное определение родовой структуры ${name} больше не выражает все исходные ограничения. ` +
-      'Аксиома восстанавливает их для каждого контекста',
+      `Аксиома допустимости значения. Типизация родовой структуры ${name} после релятивизации не выражает все исходные ограничения. ` +
+      'Аксиома проверяет их в каждом контексте',
     unique: (name: string, context: string) => ({
-      definition_raw: `Для каждого контекста ${context} сущность ${name} единственна`,
+      definition_raw: `Каждому контексту ${context} соответствует ровно одно значение понятия ${name}`,
       convention:
-        `Сущность ${name} не входит в список исключений релятивизации, поэтому её значение задают отдельно для каждого контекста. ` +
-        'Аксиома гарантирует, что по контексту можно однозначно определить это значение'
+        `Аксиома существования и единственности. В отношении для понятия ${name} каждому контексту должна соответствовать ровно одна пара. ` +
+        'Если значение — множество, оно входит в пару целиком, даже когда оно пусто'
     }),
     domain: (name: string, context: string, bound: string, subset: boolean) =>
-      `Для каждого контекста ${context} выполняется ${name} ${subset ? 'включено в' : 'принадлежит'} ${bound}`
+      `В каждом контексте ${context} ${name} ${subset ? 'включено в' : 'принадлежит'} ${bound}`
   },
   en: {
     quote: (s: string) => '“' + s + '”',
-    shared: 'shared value',
+    value: (name: string, shared: boolean) => (shared ? 'the shared value of ' : 'the value of ') + name,
     context: 'context',
     subsets: 'subsets of',
     product: 'Cartesian product of',
     sharedRestriction: (name: string) =>
-      `The generic structure ${name} is excluded from relativization, so it has one shared value across all contexts. ` +
-      'Its domain depends on the context, so the axiom requires the shared value to be defined in every context',
+      `Shared value constraint axiom. The generic structure ${name} is excluded from relativization. ` +
+      'The same value must satisfy the original constraint in every context',
     localRestriction: (name: string) =>
-      `After relativization, the formal definition of the generic structure ${name} no longer captures all the original constraints. ` +
-      'The axiom restores them for each context',
+      `Value constraint axiom. The type of the generic structure ${name} no longer captures all the original constraints. ` +
+      'This axiom checks them in every context',
     unique: (name: string, context: string) => ({
-      definition_raw: `For every context ${context}, the entity ${name} is unique`,
+      definition_raw: `Each context ${context} has exactly one value for ${name}`,
       convention:
-        `The entity ${name} is not excluded from relativization, so its value is specified separately for each context. ` +
-        'The axiom ensures that each context uniquely determines this value'
+        `Existence and uniqueness axiom. The relation for ${name} must contain exactly one pair per context. ` +
+        'A set counts as one value, even when empty'
     }),
     domain: (name: string, context: string, bound: string, subset: boolean) =>
       `For every context ${context}, ${name} ${subset ? 'is a subset of' : 'belongs to'} ${bound}`
   },
   fr: {
     quote: (s: string) => '« ' + s + ' »',
-    shared: 'valeur commune',
+    value: (name: string, shared: boolean) => (shared ? 'la valeur commune de ' : 'la valeur de ') + name,
     context: 'contexte',
     subsets: 'sous-ensembles de',
     product: 'produit cartésien de',
     sharedRestriction: (name: string) =>
-      `La structure générique ${name} est exclue de la relativisation. Sa valeur est donc commune à tous les contextes. ` +
-      'Son domaine dépend du contexte, et l’axiome impose que la valeur commune soit définie dans chaque contexte',
+      `Axiome d’admissibilité de la valeur commune. La structure générique ${name} est exclue de la relativisation. ` +
+      'La même valeur doit respecter la contrainte initiale dans chaque contexte',
     localRestriction: (name: string) =>
-      `Après la relativisation, la définition formelle de la structure générique ${name} ne traduit plus toutes les contraintes initiales. ` +
-      'L’axiome les rétablit pour chaque contexte',
+      `Axiome d’admissibilité de la valeur. Le type de la structure générique ${name} ne traduit plus toutes les contraintes initiales. ` +
+      'Cet axiome les vérifie dans chaque contexte',
     unique: (name: string, context: string) => ({
-      definition_raw: `Pour chaque contexte ${context}, l’entité ${name} est unique`,
+      definition_raw: `À chaque contexte ${context} correspond une seule valeur pour ${name}`,
       convention:
-        `L’entité ${name} ne figure pas dans la liste des exclusions de la relativisation. Sa valeur est donc définie pour chaque contexte. ` +
-        'L’axiome garantit que chaque contexte détermine cette valeur de manière unique'
+        `Axiome d’existence et d’unicité. La relation pour ${name} doit contenir exactement un couple par contexte. ` +
+        'Un ensemble compte comme une seule valeur, même s’il est vide'
     }),
     domain: (name: string, context: string, bound: string, subset: boolean) =>
       `Pour chaque contexte ${context}, ${name} ${subset ? 'est un sous-ensemble de' : 'appartient à'} ${bound}`
@@ -108,7 +108,7 @@ export function proposeAxiom(
     return node.typeID === TokenID.NT_ENUMERATION ? '{' + parts + '}' : literal;
   };
   const shared = role === 'sharedDomain';
-  const value = subject + (shared ? ' (' + w.shared + ')' : '');
+  const value = w.value(subject, shared);
   const bound = describe(subset ? ast.children[0] : ast);
   return {
     text: {

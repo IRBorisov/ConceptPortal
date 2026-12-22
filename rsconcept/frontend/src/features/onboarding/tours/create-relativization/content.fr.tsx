@@ -20,13 +20,13 @@ export const createRelativizationContentFr: Record<string, TourStepContent> = {
     )
   },
   result: {
-    title: 'Titre et résultat',
+    title: 'Passeport de l’opération',
     body: (
       <p>
-        Le titre et une abréviation disponible sont proposés automatiquement. Vous pouvez les modifier et déplier la
-        section suivante pour ajouter une description ou choisir un bloc parent. Cliquez sur « Créer » pour ouvrir le
-        schéma obtenu. Lors de la modification, cliquez sur « Enregistrer » pour recalculer ce même schéma. Modifiez les
-        termes, les définitions et les conventions dans le résultat.
+        Vérifiez le titre et l’abréviation proposés. Si le SOS contient des blocs, vous pouvez choisir un bloc parent.
+        Cliquez sur « Ajouter une description » pour la saisir. Cliquez sur « Créer » pour ouvrir le schéma obtenu. Lors
+        de la modification, cliquez sur « Enregistrer » pour recalculer ce même schéma. Modifiez les termes, les
+        définitions et les conventions dans le résultat.
       </p>
     )
   }

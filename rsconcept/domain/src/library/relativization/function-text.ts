@@ -147,15 +147,7 @@ export function describeFunction(
     }
     return evidence;
   }
-  if (row.role === 'accessor') {
-    if (locale === 'ru' && context === 'смена')
-      return write(
-        'Извлечение значения для заданной смены',
-        'Для заданной смены и отношения выбирает значение, сопоставленное этой смене.',
-        'Для смены нужна ровно одна пара. Пустой набор во второй компоненте допустим. При отсутствии пары или нескольких значениях извлечение не определено.'
-      );
-    return evidence;
-  }
+  if (row.role === 'accessor') return evidence;
   const words = generic[locale];
   const selected = text(body.children[0] ?? body);
   const countContext = body.typeID === TokenID.CARD && selected === parameters.at(-1)?.name;

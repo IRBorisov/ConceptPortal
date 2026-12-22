@@ -147,6 +147,8 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   api.dataRSForms.set(schema.id, schema);
 
   const oss = createOssMock(403);
+  oss.blocks.push({ id: 1, oss: oss.id, title: 'Семья', parent: null, description: '' });
+  oss.layout.push({ nodeID: 'b1', x: 0, y: 120, width: 300, height: 150 });
   oss.operations.push({
     id: 1,
     oss: oss.id,
@@ -185,9 +187,12 @@ test('OSS Add offers an editable title and saves relativization from the paramet
     .getByRole('dialog', { name: 'Релятивизируемая конституента и исключения' })
     .getByRole('button', { name: 'Далее' })
     .click();
-  const resultStep = page.getByRole('dialog', { name: 'Название и результат' });
+  const resultStep = page.getByRole('dialog', { name: 'Паспорт операции' });
   await resultStep.getByRole('button', { name: 'Завершить' }).click();
   await expect(resultStep).toHaveCount(0);
+  const passport = dialog.getByRole('group', { name: 'Паспорт операции' });
+  await expect(passport.getByRole('combobox', { name: 'Родительский блок' })).toBeVisible();
+  await expect(passport.getByRole('button', { name: 'Добавить описание' })).toBeVisible();
 
   await page.getByRole('combobox', { name: 'Исходная схема' }).click();
   await page.getByRole('button', { name: /^KS_402.*Родственные отношения/ }).click();

@@ -20,13 +20,12 @@ export const createRelativizationContentEn: Record<string, TourStepContent> = {
     )
   },
   result: {
-    title: 'Title and result',
+    title: 'Operation passport',
     body: (
       <p>
-        The title and an available alias are filled in automatically. You can edit them and expand the section below to
-        add a description or select a parent block. Choose “Create” to open the resulting schema. When editing the
-        operation, choose “Save” to recalculate the same schema. Edit terms, definitions and conventions directly in the
-        result.
+        Check the suggested title and alias. If the OSS contains blocks, you can select a parent block. Choose “Add
+        description” to enter a description. Choose “Create” to open the resulting schema. When editing the operation,
+        choose “Save” to recalculate the same schema. Edit terms, definitions and conventions directly in the result.
       </p>
     )
   }

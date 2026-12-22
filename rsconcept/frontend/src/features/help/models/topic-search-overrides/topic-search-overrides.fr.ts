@@ -234,13 +234,22 @@ export const topicSearchOverridesFr: Record<HelpTopicValue, HelpSearchOverride> 
   [HelpTopic.CC_RELATIVIZATION]: {
     keywords: [
       'relativisation',
-      'cible de relativisation',
       'ensemble des contextes',
+      'axe des contextes',
+      'dérélativisation',
+      'constituants exclus',
+      'cible de relativisation',
+      'contexte',
       'nom d’un contexte',
-      'dérélativisation'
+      'constituant exclu',
+      'relation par contexte',
+      'axiome d’existence et d’unicité',
+      'axiome d’admissibilité de la valeur',
+      'axiome d’admissibilité de la valeur commune',
+      'fonction de dérélativisation',
+      'prédicat auxiliaire'
     ],
-    searchText:
-      'Relativisation d’un schéma conceptuel. Cible, nom d’un contexte, ensemble des contextes et transformation des formules dépendantes.'
+    searchText: 'Définir les contextes, lire les axiomes générés et vérifier les valeurs sur deux équipes.'
   },
   [HelpTopic.CC_STRUCTURING]: {
     keywords: ['structuration', 'domaine', 'décomposition', 'organisation concepts'],

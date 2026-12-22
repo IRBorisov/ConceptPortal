@@ -48,7 +48,7 @@ test(
     const term = 'соседство ячеек '.repeat(12).trim();
     source.items = [
       { ...createCstMock(11, 'S1', CstType.STRUCTURED), term_raw: term, term_resolved: term },
-      createCstMock(12, 'X1', CstType.BASE)
+      ...Array.from({ length: 12 }, (_, index) => createCstMock(12 + index, 'X' + (index + 1), CstType.BASE))
     ];
     api.dataRSForms.set(source.id, source);
 
@@ -80,11 +80,20 @@ test(
       })
       .toBe(true);
 
-    await dialog.getByText('Исключённые конституенты', { exact: true }).click();
-    const exclusion = dialog.getByRole('checkbox', { name: /^X1/ });
+    const exclusions = dialog.getByRole('button', { name: /Исключённые конституенты/ });
+    await exclusions.press('Enter');
+    const exclusion = dialog.getByRole('checkbox', { name: /^X1\b/ });
     await expect(exclusion).not.toBeChecked();
     await exclusion.press('Space');
     await expect(exclusion).toBeChecked();
+    await exclusion.press('Escape');
+    await expect(exclusions).toBeFocused();
+    await expect(exclusions).toContainText('(1)');
+    await exclusions.click();
+    await expect(exclusion).toBeChecked();
+    const last = dialog.getByRole('checkbox', { name: /^X12\b/ });
+    await last.click();
+    await expect(last).toBeChecked();
   }
 );
 
@@ -264,6 +273,13 @@ test('relativizes a schema from its editing menu and keeps operation parameters 
   await page.getByRole('button', { name: /^X1.*Вершины/ }).click();
   await dialog.getByRole('textbox', { name: 'Имя одного контекста' }).fill('группа');
   await dialog.getByLabel('Сокращение').fill('Relative');
+  const resultFields = dialog.getByRole('group', { name: 'Новая КС' });
+  const addDescription = resultFields.getByRole('button', { name: 'Добавить описание' });
+  await addDescription.press('Enter');
+  await expect(addDescription).toHaveCount(0);
+  const description = resultFields.getByRole('textbox', { name: 'Описание' });
+  await expect(description).toBeFocused();
+  await description.fill('Вершины по группам');
   const create = dialog.getByRole('button', { name: 'Создать', exact: true });
   const context = dialog.getByRole('textbox', { name: 'Имя одного контекста' });
   const rejected = waitForApiResponse(page, { url: endpoint, method: 'POST', ok: false });
@@ -271,6 +287,7 @@ test('relativizes a schema from its editing menu and keeps operation parameters 
   expect((await rejected).status()).toBe(409);
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('alert')).toHaveText('Повторите запись.');
+  await expect(description).toHaveValue('Вершины по группам');
   await expect(context).toHaveValue('группа');
 
   const saved = waitForApiResponse(page, { url: endpoint, method: 'POST' });
@@ -278,6 +295,7 @@ test('relativizes a schema from its editing menu and keeps operation parameters 
   await create.click();
   await Promise.all([saved, opened]);
   expect(submissions).toHaveLength(2);
+  expect(submissions[1].item_data.description).toBe('Вершины по группам');
   expect(submissions[1]).toEqual(submissions[0]);
   expect(submissions[1]).not.toHaveProperty('schema_data');
 });

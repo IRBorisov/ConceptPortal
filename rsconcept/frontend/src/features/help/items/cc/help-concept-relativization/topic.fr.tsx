@@ -9,71 +9,101 @@ export function HelpConceptRelativizationFr() {
     <>
       <h1>{tx('tx.oss.relativization')}</h1>
       <p>
-        La relativisation change le point de vue sur une entité individuelle, appelée <b>cible de relativisation</b>. On
-        considère cette entité comme une collection d’entités de même nature. Chacune de ces entités donne un contexte
-        aux concepts et aux énoncés dépendants.
+        La <b>relativisation</b> permet de décrire plusieurs situations du même type dans un{' '}
+        <LinkTopic text='schéma conceptuel' topic={HelpTopic.CC_SYSTEM} />. Un schéma décrit la composition d’une équipe
+        et les employés disponibles. Après relativisation, on peut définir un ensemble d’employés disponibles pour
+        chaque équipe.
       </p>
+      <h2>Par où commencer</h2>
+      <ul>
+        <li>
+          <b>Schéma autonome.</b> Dans le menu « {tx('tx.general.editing')} » du schéma source, choisissez «{' '}
+          {tx('tx.schema.relativization.hint')} ». Les modifications ultérieures de la source ne se répercutent pas sur
+          ce schéma.
+        </li>
+        <li>
+          <b>Opération du SOS.</b> Dans le <LinkTopic text='graphe du SOS' topic={HelpTopic.UI_OSS_GRAPH} />, choisissez
+          « Ajouter » → « {tx('tx.oss.relativization')} » et sélectionnez le schéma source. Le résultat reste lié à la
+          source.
+        </li>
+      </ul>
+      <h2>Comment définir les contextes</h2>
+      <ol>
+        <li>
+          <b>{tx('tx.oss.relativization.target.focus')}.</b> Choisissez « composition de l’équipe ». Un <b>contexte</b>
+          correspond à une composition précise. Pour une{' '}
+          <LinkTopic text='structure générique' topic={HelpTopic.CC_CONSTITUENTA} />, le contexte est une valeur
+          complète. Pour un ensemble de base, il s’agit d’un sous-ensemble de ses éléments.
+        </li>
+        <li>
+          <b>{tx('tx.oss.relativization.context.name')}.</b> Saisissez « équipe ». Le Portail ajoute ce nom aux termes,
+          par exemple <i>employés disponibles (contexte « équipe »)</i>.
+        </li>
+        <li>
+          <b>{tx('tx.oss.relativization.excluded')}.</b> Cochez « employés » pour partager une même liste entre les
+          équipes. Laissez « employés disponibles » décoché pour préciser un ensemble par équipe. Les concepts exclus
+          restent dans le schéma. Décochez un concept pour définir à nouveau ses valeurs par contexte.
+        </li>
+      </ol>
       <p>
-        Enregistrez le résultat comme <LinkTopic text='schéma conceptuel' topic={HelpTopic.CC_SYSTEM} /> indépendant ou
-        liez-le à la source dans le SOS.
+        Vérifiez le titre et l’abréviation dans « {tx('tx.schema.new.short')} » ou « {tx('tx.operation.passport')} ». Si
+        le SOS contient des blocs, vous pouvez choisir un bloc parent. Cliquez sur « {tx('tx.lib.description.add')} »
+        pour saisir une description, puis sur « {tx('tx.general.create')} » pour ouvrir le résultat.
       </p>
+      <h2>Que contient le schéma obtenu ?</h2>
       <p>
-        Dans le SOS, nommez un contexte, par exemple une équipe. Un contexte est un sous-ensemble pour un ensemble de
-        base et une valeur entière pour une structure générique.
+        L’<b>ensemble des contextes</b> contient les compositions des équipes. Une <b>relation par contexte</b> associe
+        à chaque équipe ses employés disponibles. Seuls les membres de l’équipe peuvent être disponibles. Anna et Boris
+        composent la première équipe, Boris et Véra la seconde.
       </p>
+      <ul>
+        <li>Seule Anna est disponible dans la première équipe. La valeur est un ensemble à un élément.</li>
+        <li>Personne n’est disponible dans la seconde. La valeur est l’ensemble vide. Le couple reste obligatoire.</li>
+      </ul>
       <p>
-        Pour obtenir l’<b>ensemble des contextes</b>, le Portail applique l’
-        <LinkTopic text='opérateur d’ensemble des parties' topic={HelpTopic.RSL_TYPIFICATION} /> au type de la cible.
-        Les autres <LinkTopic text='concepts non définis' topic={HelpTopic.CC_CONSTITUENTA} /> du schéma source peuvent
-        être associés à cet ensemble ou être exclus de la relativisation.
+        La <b>fonction de dérélativisation</b> reçoit un contexte et une relation, trouve le couple correspondant au
+        contexte et renvoie sa deuxième composante. Elle renvoie l’ensemble contenant Anna pour la première équipe et
+        l’ensemble vide pour la seconde. Le Portail crée cette fonction lorsqu’une formule en a besoin.
       </p>
+      <h2>Quels axiomes le Portail ajoute-t-il ?</h2>
       <p>
-        Un concept exclu conserve une valeur commune et arrête la propagation sur ce chemin. Si le domaine d’une
-        structure générique exclue dépend du contexte, le Portail ajoute un axiome qui vérifie la contrainte initiale
-        dans chaque contexte. Supposons que les personnes disponibles doivent faire partie de l’équipe. Si vous excluez
-        les « personnes disponibles » de la relativisation, chacune doit faire partie de toutes les équipes.
-      </p>
-      <p>
-        Le Portail ajoute un axiome d’unicité pour chaque nouvelle relation. À chaque contexte doit correspondre un seul
-        couple de la forme (contexte, valeur). Si la valeur est un ensemble, l’unicité porte sur l’ensemble tout entier.
-        Par exemple, plusieurs personnes peuvent être disponibles pour une équipe. Si personne n’est disponible, le
-        couple doit tout de même figurer dans la relation, avec l’ensemble vide comme valeur.
-      </p>
-      <p>
-        Un terme dépendant devient une fonction du contexte. Une fonction ou un prédicat reçoit le contexte en premier
-        argument si le corps ou un domaine de paramètre en dépend. Choisissez les arguments dans l’ordre de déclaration.
-        Par exemple, choisissez d’abord une équipe, puis un membre de cette équipe. Les conditions dépendantes valent
-        pour chaque contexte.
-      </p>
-      <p>
-        Dans les <LinkTopic text='définitions formelles' topic={HelpTopic.CC_CONSTITUENTA} />, le Portail utilise une{' '}
-        <b>fonction de dérélativisation</b>. Elle extrait d’un constituant relativisé l’unique valeur pour un contexte
-        donné.
-      </p>
-      <h2>Modifier une opération dans un SOS</h2>
-      <p>
-        Dans le <LinkTopic text='graphe du SOS' topic={HelpTopic.UI_OSS_GRAPH} />, faites un clic droit sur le nœud de
-        relativisation et choisissez « {tx('tx.general.edit')} ». La boîte de dialogue affiche le schéma source et les
-        paramètres enregistrés de l’opération.
+        Ouvrez un axiome dans la liste des constituants. La définition textuelle donne la condition et le commentaire
+        explique son rôle.
       </p>
       <ul>
         <li>
-          Dans « {tx('tx.oss.relativization.target.focus')} », vous pouvez choisir un{' '}
-          <LinkTopic text='ensemble de base ou une structure générique' topic={HelpTopic.CC_CONSTITUENTA} />. Renseignez
-          le champ obligatoire « {tx('tx.oss.relativization.context.name')} ».
+          <b>Axiome d’existence et d’unicité.</b> Chaque nouvelle relation doit contenir exactement un couple par
+          contexte. Si deux employés sont disponibles, ils figurent dans le même ensemble. Deux couples distincts pour
+          une équipe sont interdits.
         </li>
         <li>
-          Dans « {tx('tx.oss.relativization.excluded')} », sélectionnez les concepts communs à tous les contextes.
+          <b>Axiome d’admissibilité de la valeur.</b> Si le type ne traduit plus la contrainte initiale, cet axiome la
+          vérifie pour chaque contexte. Véra ne peut pas être disponible dans la première équipe, dont elle ne fait pas
+          partie. Une contrainte peut aussi porter sur la cible elle-même.
         </li>
         <li>
-          Le titre et une abréviation disponible sont proposés automatiquement. Vous pouvez les modifier et déplier la
-          section suivante pour ajouter une description ou choisir un bloc parent.
+          <b>Axiome d’admissibilité de la valeur commune.</b> Si vous excluez « employés disponibles », le même ensemble
+          doit convenir aux deux équipes. Seul Boris peut en faire partie. L’ensemble vide convient aussi.
         </li>
       </ul>
-      <h3>Travailler sur le résultat</h3>
+      <h2>Comment évoluent les formules</h2>
       <p>
-        Cliquez sur « Créer » pour ouvrir le schéma obtenu. Lors de la modification, cliquez sur « Enregistrer » pour
-        recalculer ce même schéma. Modifiez les termes, les définitions et les conventions dans le résultat.
+        Pour former l’ensemble des contextes, le Portail applique au type de la cible l’opérateur{' '}
+        <LinkTopic text='ensemble des parties' topic={HelpTopic.RSL_TYPIFICATION} />. Un terme dépendant devient une
+        fonction. Si le corps d’une fonction ou d’un prédicat ou le domaine d’un paramètre dépend du contexte, le
+        contexte devient le premier argument. Choisissez d’abord l’équipe, puis un de ses membres.
+      </p>
+      <p>
+        Les axiomes et énoncés dépendants sont vérifiés dans tous les contextes. Si une autre formule dépendante y fait
+        référence, le Portail crée un <b>prédicat auxiliaire</b> pour vérifier la condition dans un seul contexte. La
+        dépendance des valeurs s’arrête aux concepts exclus.
+      </p>
+      <h2>Comment modifier un schéma lié</h2>
+      <p>
+        Dans le graphe du SOS, faites un clic droit sur le nœud de relativisation et choisissez «{' '}
+        {tx('tx.general.edit')} ». Modifiez les paramètres, puis cliquez sur « {tx('tx.general.save')} » pour recalculer
+        le même schéma. Vous pouvez modifier les termes, les définitions textuelles et les commentaires dans le
+        résultat.
       </p>
       <p>
         Dans un schéma lié, une bordure en pointillés signale tous les constituants générés par l’opération, y compris
@@ -93,6 +123,9 @@ export function HelpConceptRelativizationFr() {
         relativisation. Si la cible est un ensemble de base, la structure des contextes en hérite et la copie de
         l’ensemble est un artefact généré par l’opération.
       </p>
+      <h2>
+        Si <code>DEL</code> apparaît dans une formule
+      </h2>
       <p>
         Si le Portail ne peut pas déterminer le type de la cible, il enregistre le résultat avec <code>DEL</code> comme
         domaine de définition de l’ensemble des contextes. Les expressions dépendantes peuvent afficher des erreurs.
