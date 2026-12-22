@@ -91,12 +91,22 @@ export function HelpConceptRelativizationFr() {
         Pour former l’ensemble des contextes, le Portail applique au type de la cible l’opérateur{' '}
         <LinkTopic text='ensemble des parties' topic={HelpTopic.RSL_TYPIFICATION} />. Un terme dépendant devient une
         fonction. Si le corps d’une fonction ou d’un prédicat ou le domaine d’un paramètre dépend du contexte, le
-        contexte devient le premier argument. Choisissez d’abord l’équipe, puis un de ses membres.
+        contexte devient le premier argument. Choisissez d’abord l’équipe, puis un de ses membres. La dépendance des
+        valeurs s’arrête aux concepts exclus.
       </p>
       <p>
-        Les axiomes et énoncés dépendants sont vérifiés dans tous les contextes. Si une autre formule dépendante y fait
-        référence, le Portail crée un <b>prédicat auxiliaire</b> pour vérifier la condition dans un seul contexte. La
-        dépendance des valeurs s’arrête aux concepts exclus.
+        Le Portail vérifie les axiomes et les énoncés dépendants dans tous les contextes. Si une autre formule à
+        relativiser fait référence à une telle condition, le Portail crée un{' '}
+        <b>prédicat de condition dans un contexte</b>
+        qui la vérifie dans un seul contexte.
+      </p>
+      <p>
+        Supposons que <code>S1</code> désigne la composition d’une équipe et que <code>T1</code> signifie « l’équipe
+        compte au moins deux membres » (<code>card(S1)≥2</code>). L’énoncé <code>T2</code> autorise aussi une équipe
+        vide (<code>T1 ∨ S1=∅</code>). Avec <code>S1</code> comme cible, le Portail définit <code>P1</code> par{' '}
+        <code>[c∈S1] card(c)≥2</code>. Désormais, <code>T1</code> porte sur toutes les équipes (<code>∀c∈S1 P1[c]</code>
+        ). Dans <code>T2</code>, le Portail remplace la référence à <code>T1</code> par <code>P1[c]</code> pour que les
+        deux conditions portent sur la même équipe (<code>∀c∈S1 (P1[c] ∨ c=∅)</code>).
       </p>
       <h2>Comment modifier un schéma lié</h2>
       <p>

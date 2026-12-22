@@ -298,8 +298,8 @@ export function HelpThesaurusFr() {
           l’unique valeur pour ce contexte.
         </li>
         <li>
-          <b>Prédicat auxiliaire</b> – vérifie un axiome ou un énoncé dépendant dans un seul contexte pour les autres
-          formules.
+          <b>Prédicat de condition dans un contexte</b> – vérifie si l’axiome ou l’énoncé initial est vrai dans un seul
+          contexte. Le Portail le crée lorsqu’une autre formule à relativiser fait référence à cette condition.
         </li>
       </ul>
 
