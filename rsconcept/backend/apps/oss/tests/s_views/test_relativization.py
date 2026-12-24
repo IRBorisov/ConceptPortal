@@ -804,6 +804,15 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(self._ordered_ids(operation), ids)
 
+    def test_synthesis_remaps_convention_before_final_numbering(self):
+        self.assertEqual(self._update(self.base, alias='X2').status_code, status.HTTP_200_OK)
+        self.assertEqual(self._update(self.other_base, alias='X2', convention='See @{X2|nomn}').status_code,
+                         status.HTTP_200_OK)
+        operation = self._synthesize('Merged', self.source_operation, self.other_operation)
+        copied = Inheritance.objects.get(operation=operation, parent=self.other_base).child
+        self.assertEqual(copied.alias, 'X2')
+        self.assertEqual(copied.convention, 'See @{X2|nomn}')
+
     def test_rename_projected_function_preserves_local_links_and_type(self):
         term = self.source.insert_last('D1', definition_formal='X1')
         operation = self._relativize()
