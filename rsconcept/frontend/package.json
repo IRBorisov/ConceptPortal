@@ -37,7 +37,7 @@
     "@tanstack/react-table": "^9.3.5",
     "@uiw/codemirror-themes": "^4.25.15",
     "@uiw/react-codemirror": "^4.25.15",
-    "@xyflow/react": "^12.12.1",
+    "@xyflow/react": "^13.1.0",
     "axios": "^1.22.0",
     "cn": "^0.5.2",
     "codemirror": "^6.0.2",

@@ -31,7 +31,7 @@ import ToolbarGraphFilter from './toolbar-graph-filter';
 
 export const flowOptions = {
   fitView: true,
-  fitViewOptions: { padding: 0.3, duration: PARAMETER.zoomDuration },
+  fitViewOptions: { padding: '11.54%', duration: PARAMETER.zoomDuration },
   edgesFocusable: false,
   nodesFocusable: false,
   nodesConnectable: false,

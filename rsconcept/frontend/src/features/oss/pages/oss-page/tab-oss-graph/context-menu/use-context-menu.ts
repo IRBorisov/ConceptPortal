@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useStoreApi } from '@xyflow/react';
+import { useReactFlowStoreApi } from '@xyflow/react';
 
 import { useOperationTooltipStore } from '../../../../stores/operation-tooltip';
 import { type OGNode } from '../graph/og-models';
@@ -17,7 +17,7 @@ export function useContextMenu() {
   });
 
   const setHoverOperation = useOperationTooltipStore(state => state.setHoverItem);
-  const { addSelectedNodes } = useStoreApi().getState();
+  const { addSelectedNodes } = useReactFlowStoreApi().optionsStore.getState();
 
   function openContextMenu(node: OGNode, clientX: number, clientY: number) {
     addSelectedNodes([node.id]);
