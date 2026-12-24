@@ -27,7 +27,7 @@ def map_cst_update_data(cst: Constituenta, data: dict, old_data: dict, mapping: 
         if old_data['term_forms'] == cst.term_forms:
             new_data['term_forms'] = data['term_forms']
     if 'convention' in data:
-        new_data['convention'] = data['convention']
+        new_data['convention'] = replace_entities(data['convention'], mapping)
     if 'definition_formal' in data:
         new_data['definition_formal'] = replace_globals(data['definition_formal'], mapping)
     if 'typification_manual' in data:
@@ -46,6 +46,8 @@ def map_cst_update_data(cst: Constituenta, data: dict, old_data: dict, mapping: 
 def extract_data_references(data: dict, old_data: dict) -> set[str]:
     ''' Extract references from data. '''
     result: set[str] = set()
+    if 'convention' in data:
+        result.update(extract_entities(data['convention']))
     if 'definition_formal' in data:
         result.update(extract_globals(data['definition_formal']))
         result.update(extract_globals(old_data['definition_formal']))

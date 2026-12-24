@@ -804,6 +804,48 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(self._ordered_ids(operation), ids)
 
+    def test_rename_projected_function_preserves_local_links_and_type(self):
+        term = self.source.insert_last('D1', definition_formal='X1')
+        operation = self._relativize()
+        family = self._row(operation, term, 'family')
+        axis = self._row(operation, self.base, 'axis')
+        own = self._create_term(operation.result_id, 'D99', f'{family.alias}[debool({axis.alias})]', family,
+                                convention=f'Local @{{{family.alias}|nomn}}')
+        response = self._update(family, alias='F77', cst_type=family.cst_type)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(self._update(family, alias='D77', cst_type='term').status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self._update(family, alias='D77').status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self._update(term, term_raw='Changed').status_code, status.HTTP_200_OK)
+        refreshed = self._row(operation, term, 'family')
+        self.assertEqual((refreshed.pk, refreshed.alias), (family.pk, 'F77'))
+        own.refresh_from_db()
+        self.assertEqual(own.definition_formal, f'F77[debool({axis.alias})]')
+        self.assertEqual(own.convention, 'Local @{F77|nomn}')
+        term.refresh_from_db()
+        self.assertEqual(term.alias, 'D1')
+
+    def test_restore_order_checks_result_revision_after_source_edit(self):
+        operation = self._relativize()
+        url = f'/api/rsforms/{operation.result_id}'
+        source_url = f'/api/rsforms/{self.source.model.pk}/details'
+
+        def restore(revision):
+            return self.client.patch(f'{url}/restore-order', HTTP_X_EXPECTED_TIME_UPDATE=revision)
+
+        opened = self.client.get(f'{url}/details').data
+        self.client.get(source_url)
+        first = restore(opened['time_update'])
+        self.assertEqual(first.status_code, status.HTTP_200_OK, first.data)
+        changed = self._update(self.base, term_raw='New vertices')
+        self.assertEqual(changed.status_code, status.HTTP_200_OK, changed.data)
+        self.assertIn(operation.result_id, {link['child_source'] for link in changed.data['inheritance']})
+        self.assertEqual(restore(first.data['time_update']).status_code, status.HTTP_409_CONFLICT)
+        fresh = self.client.get(f'{url}/details').data
+        retry = restore(fresh['time_update'])
+        self.assertEqual(retry.status_code, status.HTTP_200_OK, retry.data)
+        reset = self.client.patch(f'{url}/reset-aliases', HTTP_X_EXPECTED_TIME_UPDATE=retry.data['time_update'])
+        self.assertEqual(reset.status_code, status.HTTP_200_OK, reset.data)
+
     def test_reset_aliases_keeps_projection_links_and_local_references_after_refresh(self):
         source_term = self.source.insert_last('D1', definition_formal='X1')
         dependent = self.source.insert_last('D2', definition_formal='D1')

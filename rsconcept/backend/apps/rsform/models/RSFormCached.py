@@ -322,9 +322,8 @@ class RSFormCached:
         newAlias = f'{get_type_prefix(new_type)}{self._get_max_index(new_type) + 1}'
         mapping = {cst.alias: newAlias}
         cst.cst_type = new_type
-        cst.alias = newAlias
-        cst.save(update_fields=['cst_type', 'alias'])
-        self.apply_mapping(mapping)
+        cst.save(update_fields=['cst_type'])
+        self.apply_mapping(mapping, change_aliases=True)
         return True
 
     def apply_mapping(self, mapping: dict[str, str], change_aliases: bool = False) -> None:
@@ -337,18 +336,8 @@ class RSFormCached:
     def apply_partial_mapping(self, mapping: dict[str, str], target: list[int]) -> None:
         ''' Apply rename mapping to target constituents. '''
         self.cache.ensure_loaded()
-        update_list: list[Constituenta] = []
-        for cst in self.cache.constituents:
-            if cst.pk in target:
-                if cst.apply_mapping(mapping):
-                    update_list.append(cst)
-        Constituenta.objects.bulk_update(
-            update_list, [
-                'definition_formal',
-                'typification_manual',
-                'term_raw',
-                'definition_raw'
-            ])
+        targets = set(target)
+        RSForm.apply_mapping(mapping, (cst for cst in self.cache.constituents if cst.pk in targets))
 
     def resolve_all_text(self) -> None:
         ''' Trigger reference resolution for all texts. '''

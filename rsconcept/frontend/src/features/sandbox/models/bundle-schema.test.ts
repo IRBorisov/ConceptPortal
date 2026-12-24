@@ -100,6 +100,20 @@ describe('sandbox bundle / DTO migration for typification_manual', () => {
 });
 
 describe('sandbox mutations', () => {
+  it('keeps references through a manual rename followed by sequential numbering', () => {
+    const bundle = createStarterSandboxBundle('en');
+    const [base, dependent] = bundle.schema.items;
+    dependent.definition_formal = base.alias;
+    dependent.convention = `See @{${base.alias}|nomn}`;
+    const renamed = sbApi.updateConstituenta(bundle, { target: base.id, item_data: { alias: 'X77' } });
+    expect(renamed.schema.items[1].definition_formal).toBe('X77');
+    expect(renamed.schema.items[1].convention).toBe('See @{X77|nomn}');
+    const reset = sbApi.resetAliases(renamed);
+    expect(reset.schema.items[1].definition_formal).toBe(reset.schema.items[0].alias);
+    expect(reset.schema.items[1].convention).toBe(`See @{${reset.schema.items[0].alias}|nomn}`);
+    expect(bundle.schema.items[1].definition_formal).toBe(base.alias);
+  });
+
   it('updateConstituenta persists typification_manual', () => {
     let bundle = createStarterSandboxBundle('en');
     const target = bundle.schema.items[0];

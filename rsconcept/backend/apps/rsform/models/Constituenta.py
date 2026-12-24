@@ -112,14 +112,13 @@ class Constituenta(Model):
 
     def apply_mapping(self, mapping: dict[str, str], change_aliases: bool = False):
         modified = False
-        if change_aliases:
-            if self.alias in mapping:
-                modified = True
-                self.alias = mapping[self.alias]
-            convention = replace_entities(self.convention, mapping)
-            if convention != self.convention:
-                modified = True
-                self.convention = convention
+        if change_aliases and self.alias in mapping:
+            modified = True
+            self.alias = mapping[self.alias]
+        convention = replace_entities(self.convention, mapping)
+        if convention != self.convention:
+            modified = True
+            self.convention = convention
         expression = replace_globals(self.definition_formal, mapping)
         if expression != self.definition_formal:
             modified = True
@@ -139,9 +138,10 @@ class Constituenta(Model):
         return modified
 
     def extract_references(self) -> set[str]:
-        ''' Extract all references from term and definition. '''
+        ''' Extract formal and textual references, including those in conventions. '''
         result: set[str] = extract_globals(self.definition_formal)
         result.update(extract_globals(self.typification_manual))
         result.update(extract_entities(self.term_raw))
         result.update(extract_entities(self.definition_raw))
+        result.update(extract_entities(self.convention))
         return result

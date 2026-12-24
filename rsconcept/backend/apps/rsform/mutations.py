@@ -130,7 +130,7 @@ def _validate_constituenta_update(
             _require_own_constituents([cst.pk])
         return None, set()
 
-    formal_fields = ('alias', 'cst_type', 'definition_formal', 'typification_manual', 'value_is_property')
+    formal_fields = ('cst_type', 'definition_formal', 'typification_manual', 'value_is_property')
     if any(field in data and data[field] != getattr(cst, field) for field in formal_fields):
         raise ValidationError('Edit managed definitions and types in the source or operation parameters.')
     if 'crucial' in data and data['crucial'] != cst.crucial:
@@ -164,15 +164,12 @@ def update_constituenta(
         type_changed = 'cst_type' in data and data['cst_type'] != cst.cst_type
         alias_changed = 'alias' in data and data['alias'] != cst.alias
         if alias_changed:
-            cst.refresh_from_db()
-            mapping = {cst.alias: data['alias']}
-            cst.alias = data['alias']
+            schema.apply_mapping({cst.alias: data['alias']}, change_aliases=True)
             if type_changed:
-                cst.cst_type = data['cst_type']
-            cst.save()
-            schema.apply_mapping(mapping=mapping, change_aliases=False)
-            if type_changed:
-                propagation.after_change_cst_type(item.pk, cst.pk, cast(m.CstType, cst.cst_type))
+                current = schema.cache.by_id[cst.pk]
+                current.cst_type = data['cst_type']
+                current.save(update_fields=['cst_type'])
+                propagation.after_change_cst_type(item.pk, cst.pk, cast(m.CstType, current.cst_type))
         elif type_changed:
             new_type = cast(m.CstType, data['cst_type'])
             if schema.change_cst_type(cst.pk, new_type):
