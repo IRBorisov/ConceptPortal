@@ -804,6 +804,51 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual(self._ordered_ids(operation), ids)
 
+    def test_reset_aliases_keeps_projection_links_and_local_references_after_refresh(self):
+        source_term = self.source.insert_last('D1', definition_formal='X1')
+        dependent = self.source.insert_last('D2', definition_formal='D1')
+        operation = self._relativize()
+        axis = self._row(operation, self.base, 'axis')
+        family = self._row(operation, source_term, 'family')
+        reference = self._row(operation, dependent, 'family')
+        local_function = self._create_term(
+            operation.result_id, 'F99', family.definition_formal, axis, cst_type=family.cst_type,
+        )
+        own = self._create_term(
+            operation.result_id, 'D99', f'{family.alias}[debool({axis.alias})]', reference,
+            definition_raw=f'@{{{family.alias}|nomn}}',
+        )
+        edited = self._update(reference, convention=f'Local @{{{family.alias}|nomn}}')
+        self.assertEqual(edited.status_code, status.HTTP_200_OK, edited.data)
+
+        url = f'/api/rsforms/{operation.result_id}'
+        response = self.client.patch(f'{url}/reset-aliases')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+
+        def check_result():
+            details = self.client.get(f'{url}/details').data
+            rows = {item['id']: item for item in details['items']}
+            self.assertIn(family.pk, details['projected'])
+            self.assertNotIn(own.pk, details['projected'])
+            self.assertEqual(rows[local_function.pk]['alias'], 'F1')
+            self.assertEqual(rows[family.pk]['alias'], 'F2')
+            self.assertEqual(rows[reference.pk]['alias'], 'F3')
+            self.assertEqual(rows[own.pk]['alias'], 'D1')
+            self.assertEqual(rows[own.pk]['definition_formal'], f'F2[debool({axis.alias})]')
+            self.assertEqual(rows[own.pk]['definition_raw'], '@{F2|nomn}')
+            self.assertIn('F2[', rows[reference.pk]['definition_formal'])
+            self.assertEqual(rows[reference.pk]['convention'], 'Local @{F2|nomn}')
+
+        check_result()
+        changed = self._update(source_term, term_raw='Changed')
+        self.assertEqual(changed.status_code, status.HTTP_200_OK, changed.data)
+        check_result()
+        refreshed = self._row(operation, source_term, 'family')
+        self.assertEqual(refreshed.pk, family.pk)
+        self.assertIn('Changed', refreshed.term_raw)
+        source_term.refresh_from_db()
+        self.assertEqual(source_term.alias, 'D1')
+
     def test_refresh_updates_projection_order_and_keeps_own_rows(self):
         first = self.source.insert_last('D1', definition_formal='X1')
         second = self.source.insert_last('D2', definition_formal='X1')

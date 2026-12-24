@@ -132,13 +132,10 @@ class RSForm:
         for cst in cst_list:
             if cst.apply_mapping(mapping, change_aliases):
                 update_list.append(cst)
-        Constituenta.objects.bulk_update(update_list, [
-            'alias',
-            'definition_formal',
-            'typification_manual',
-            'term_raw',
-            'definition_raw'
-        ])
+        fields = ['definition_formal', 'typification_manual', 'term_raw', 'definition_raw']
+        if change_aliases:
+            fields.extend(['alias', 'convention'])
+        Constituenta.objects.bulk_update(update_list, fields)
 
     @staticmethod
     def resolve_term_change(cst_list: Iterable[Constituenta], changed: list[int],
@@ -247,8 +244,8 @@ class RSForm:
         for cst_type in CstType.values:
             bases[cst_type] = 1
         cst_list = Constituenta.objects.filter(schema=self.model).only(
-            'alias', 'cst_type', 'definition_formal',
-            'term_raw', 'definition_raw'
+            'alias', 'cst_type', 'definition_formal', 'typification_manual',
+            'term_raw', 'definition_raw', 'convention'
         ).order_by('order')
         for cst in cst_list:
             alias = f'{get_type_prefix(cst.cst_type)}{bases[cst.cst_type]}'
