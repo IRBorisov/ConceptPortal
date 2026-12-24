@@ -105,16 +105,17 @@ test('OSS synthesis warns about a function and a structure but submits the pair'
   const create = dialog.getByRole('button', { name: 'Создать', exact: true });
   await dialog.getByRole('textbox', { name: 'Сокращение' }).fill('Syn');
   await expect(create).toBeDisabled();
+  const options = page.locator('[data-slot="popover-content"][data-open]');
   for (const schema of [functions, structures]) {
     await dialog.getByRole('combobox').last().click();
-    await page.getByRole('button', { name: new RegExp(`^${schema.alias}`) }).click();
+    await options.getByRole('button', { name: new RegExp(`^${schema.alias}`) }).click();
   }
   await dialog.getByRole('tab', { name: 'Отождествления' }).click();
   for (const [index, alias] of ['F1', 'S1'].entries()) {
     await dialog.getByRole('combobox').filter({ hasText: 'Аргумент' }).first().click();
-    await page.getByRole('button', { name: new RegExp(`^${oss.operations[index].alias}`) }).click();
+    await options.getByRole('button', { name: new RegExp(`^${oss.operations[index].alias}`) }).click();
     await dialog.getByRole('combobox').filter({ hasText: 'Выберите конституенту' }).first().click();
-    await page.getByRole('button', { name: new RegExp(`^${alias}`) }).click();
+    await options.getByRole('button', { name: new RegExp(`^${alias}`) }).click();
   }
   await dialog.getByRole('button', { name: 'Добавить в таблицу отождествлений' }).click();
   await expect(dialog.locator('textarea:visible')).toHaveValue(/разным классам/);
@@ -329,7 +330,16 @@ test('Generated axioms without a predecessor are protected in both editors', asy
     await expect(page.locator('#cst_definition .cm-content')).toHaveAttribute('contenteditable', 'true');
   }
   await expect(page.getByRole('button', { name: 'Нет исходной конституенты' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Переименовать', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Переименовать', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('#dlg_cst_type')).toBeDisabled();
+  const alias = dialog.locator('#dlg_cst_alias');
+  await expect(alias).toHaveValue('A2');
+  const rename = dialog.getByRole('button', { name: 'Переименовать', exact: true });
+  await alias.fill('A3');
+  await expect(rename).toBeDisabled();
+  await alias.fill('A77');
+  await expect(rename).toBeEnabled();
 });
 
 test('A generated axiom protects a mixed selection from deletion and reordering', async ({ page, api }) => {
