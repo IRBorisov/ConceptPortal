@@ -410,6 +410,7 @@ class _RSFormCache:
                     'cst_type',
                     'definition_formal',
                     'typification_manual',
+                    'convention',
                     'term_raw',
                     'definition_raw'
                 ).order_by('order')

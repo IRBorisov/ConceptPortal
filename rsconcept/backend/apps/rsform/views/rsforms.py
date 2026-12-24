@@ -478,8 +478,7 @@ class RSFormViewSet(ConcurrencyMixin, viewsets.GenericViewSet, generics.ListAPIV
         with transaction.atomic():
             # Lock the parent before constituent/attribution writes, matching publication.
             LibraryItem.objects.filter(pk=item.pk).update(time_update=F('time_update'))
-            if Operation.objects.filter(result=item, operation_type=OperationType.RELATIVIZATION).exists():
-                raise ValidationError('Edit managed aliases through the source schema or operation parameters.')
+            # Projection links use IDs and refresh preserves the result's local aliases.
             schema = m.RSForm(item)
             schema.reset_aliases()
             mark_schema(item.pk)

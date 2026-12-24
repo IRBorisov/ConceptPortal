@@ -116,7 +116,7 @@ def match_projection(
 
 
 def _prepare_updates(
-    rows: list[Match], aliases: dict[str, str], renamed: dict[str, str],
+    rows: list[Match], aliases: dict[str, str],
 ) -> tuple[list[tuple[dict, Constituenta | None, dict]], list[RelativizationRow]]:
     updates = []
     changed_rows = []
@@ -133,8 +133,6 @@ def _prepare_updates(
                 changed_rows.append(old)
             for name in old.text_overrides:
                 mapped[name] = getattr(current, name)
-            if 'convention' in old.text_overrides:
-                mapped['convention'] = replace_entities(mapped['convention'], renamed)
         updates.append((proposal, current, mapped))
     return updates, changed_rows
 
@@ -187,7 +185,7 @@ def _apply_projection(
     if renamed:
         schema.apply_mapping(renamed, change_aliases=True)
 
-    updates, changed_rows = _prepare_updates(rows, aliases, renamed)
+    updates, changed_rows = _prepare_updates(rows, aliases)
 
     # Remove stale inputs before checking the order of the refreshed definitions.
     placeholder_changed = False
