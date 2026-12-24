@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useSelector } from '@tanstack/react-store';
 
@@ -66,13 +66,28 @@ export function FormSchema({ className }: FormSchemaProps) {
   const isDefaultValue = useSelector(form.store, state => state.isDefaultValue);
   useRegisterUnsavedSave(() => form.handleSubmit(), !isDefaultValue);
 
-  const onResetEvent = useEffectEvent((next: UpdateLibraryItemDTO) => {
+  const serverBase = useRef({ version: schema.version, values: itemDefaults(schema) });
+  const onResetEvent = useEffectEvent(() => {
+    const base = serverBase.current;
+    const next = itemDefaults(schema);
+    serverBase.current = { version: schema.version, values: next };
+    // A source refresh may change this result while its passport is being edited.
+    const keepDraft =
+      base.values.id === next.id && base.version === schema.version && useModificationStore.getState().isModified;
+    const draft = form.state.values;
     form.reset(next);
+    if (keepDraft) {
+      for (const key of ['title', 'alias', 'description'] as const) {
+        if (draft[key] !== base.values[key] && draft[key] !== next[key]) {
+          form.setFieldValue(key, draft[key]);
+        }
+      }
+    }
   });
 
   useEffect(
     function resetFormOnSchemaChange() {
-      onResetEvent(itemDefaults(schema));
+      onResetEvent();
     },
     [schema]
   );
