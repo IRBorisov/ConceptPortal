@@ -14,7 +14,7 @@ import { ASTNodeTypes } from './graph/ast-node-types';
 
 const flowOptions = {
   fitView: true,
-  fitViewOptions: { padding: 0.25 },
+  fitViewOptions: { padding: '10%' },
   edgesFocusable: false,
   nodesFocusable: false,
   nodesConnectable: false,

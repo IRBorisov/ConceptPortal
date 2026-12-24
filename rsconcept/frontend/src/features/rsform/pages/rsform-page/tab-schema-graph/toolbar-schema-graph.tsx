@@ -1,6 +1,6 @@
 'use client';
 
-import { useStoreApi } from '@xyflow/react';
+import { useReactFlowStoreApi } from '@xyflow/react';
 
 import { type Graph } from '@rsconcept/domain/graph/graph';
 import { isBasicConcept } from '@rsconcept/domain/library/rsform-api';
@@ -37,8 +37,8 @@ export function ToolbarSchemaGraph({ className, graph }: ToolbarSchemaGraphProps
   const mode = useTermGraphStore(state => state.mode);
   const edgeType = useTGConnectionStore(state => state.connectionType);
 
-  const store = useStoreApi();
-  const { addSelectedNodes } = store.getState();
+  const store = useReactFlowStoreApi();
+  const { addSelectedNodes } = store.optionsStore.getState();
 
   function handleSetSelected(newSelection: number[]) {
     setSelectedCst(newSelection);

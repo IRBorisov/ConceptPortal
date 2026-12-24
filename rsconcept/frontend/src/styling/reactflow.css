@@ -1,7 +1,7 @@
 /**
 * Module: react-flow base style overrides.
 */
-@import '@xyflow/react/dist/style.css';
+@import '@xyflow/react/style.css';
 
 /* stylelint-disable selector-class-pattern */
 
@@ -75,14 +75,21 @@
 .react-flow__pane {
   cursor: inherit;
 
-  &.draggable {
+  &::before,
+  &.draggable::before {
     cursor: inherit;
   }
 
   .mode-space & {
     cursor: grab;
 
-    &.dragging {
+    &::before,
+    &.draggable::before {
+      cursor: grab;
+    }
+
+    &.dragging,
+    &.dragging::before {
       cursor: grabbing;
     }
   }

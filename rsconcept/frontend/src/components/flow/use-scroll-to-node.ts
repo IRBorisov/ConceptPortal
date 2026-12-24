@@ -30,7 +30,10 @@ export function useScrollToNode() {
   const { getNode, getViewport, fitView } = useReactFlow();
 
   const scrollToNode = useCallback(
-    (nodeId: string, opts?: { duration?: number; padding?: number; maxZoom?: number; minZoom?: number }) => {
+    (
+      nodeId: string,
+      opts?: { duration?: number; padding?: number | `${number}%`; maxZoom?: number; minZoom?: number }
+    ) => {
       const node = getNode(nodeId);
       if (!node) {
         return;
@@ -42,7 +45,7 @@ export function useScrollToNode() {
         void fitView({
           nodes: [node],
           duration: opts?.duration ?? 500,
-          padding: opts?.padding ?? 0.2,
+          padding: opts?.padding ?? '8.33%',
           maxZoom: opts?.maxZoom,
           minZoom: opts?.minZoom
         });

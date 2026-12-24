@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useReactFlow, useStoreApi } from '@xyflow/react';
+import { useReactFlow, useReactFlowStoreApi } from '@xyflow/react';
 import { toPng, toSvg } from 'html-to-image';
 import fileDownload from 'js-file-download';
 
@@ -44,8 +44,8 @@ export function useHandleActions() {
   } = useOssEdit();
   const { resetView, resetGraph } = useOssFlow();
   const isProcessing = useMutatingOss();
-  const store = useStoreApi();
-  const { resetSelectedElements } = store.getState();
+  const store = useReactFlowStoreApi();
+  const { resetSelectedElements } = store.optionsStore.getState();
   const toggleShowSidePanel = usePreferencesStore(state => state.toggleShowOssSidePanel);
   const toggleShowGrid = useOSSGraphStore(state => state.toggleShowGrid);
   const toggleEdgeStraight = useOSSGraphStore(state => state.toggleEdgeStraight);

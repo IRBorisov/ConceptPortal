@@ -47,7 +47,7 @@ import { useHandleActions } from './use-handle-actions';
 
 const flowOptions = {
   fitView: true,
-  fitViewOptions: { padding: 0.3, duration: PARAMETER.graphLayoutDuration },
+  fitViewOptions: { padding: '11.54%', duration: PARAMETER.graphLayoutDuration },
   edgesFocusable: true,
   nodesFocusable: false,
   maxZoom: 3,

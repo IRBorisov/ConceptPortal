@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, use } from 'react';
-import { type Edge, type EdgeChange, type NodeChange } from '@xyflow/react';
+import { type Edge, type OnEdgesChange, type OnNodesChange } from '@xyflow/react';
 
 import { type OGNode } from './graph/og-models';
 
@@ -11,10 +11,10 @@ interface IOssFlowContext {
 
   nodes: OGNode[];
   setNodes: React.Dispatch<React.SetStateAction<OGNode[]>>;
-  onNodesChange: (changes: NodeChange<OGNode>[]) => void;
+  onNodesChange: OnNodesChange<OGNode>;
   edges: Edge[];
   setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
-  onEdgesChange: (changes: EdgeChange[]) => void;
+  onEdgesChange: OnEdgesChange;
   resetGraph: () => void;
   resetView: () => void;
 }
