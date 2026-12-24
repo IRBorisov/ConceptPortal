@@ -113,7 +113,9 @@ export function HelpConceptRelativizationFr() {
         Dans le graphe du SOS, faites un clic droit sur le nœud de relativisation et choisissez «{' '}
         {tx('tx.general.edit')} ». Modifiez les paramètres, puis cliquez sur « {tx('tx.general.save')} » pour recalculer
         le même schéma. Vous pouvez modifier les termes, les définitions textuelles et les commentaires dans le
-        résultat.
+        résultat. Vous pouvez renommer un constituant ou choisir « {tx('tx.schema.order.rename')} » pour tout le schéma.
+        Les noms du schéma source restent inchangés. Le recalcul conserve le nom local si le type du constituant reste
+        le même.
       </p>
       <p>
         Dans un schéma lié, une bordure en pointillés signale tous les constituants générés par l’opération, y compris

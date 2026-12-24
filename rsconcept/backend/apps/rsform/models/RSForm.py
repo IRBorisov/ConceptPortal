@@ -132,9 +132,9 @@ class RSForm:
         for cst in cst_list:
             if cst.apply_mapping(mapping, change_aliases):
                 update_list.append(cst)
-        fields = ['definition_formal', 'typification_manual', 'term_raw', 'definition_raw']
+        fields = ['definition_formal', 'typification_manual', 'term_raw', 'definition_raw', 'convention']
         if change_aliases:
-            fields.extend(['alias', 'convention'])
+            fields.append('alias')
         Constituenta.objects.bulk_update(update_list, fields)
 
     @staticmethod
@@ -232,7 +232,7 @@ class RSForm:
         mapping = {cst.alias: DELETED_ALIAS for cst in target}
         Constituenta.objects.filter(pk__in=ids).delete()
         all_cst = Constituenta.objects.filter(schema=self.model).only(
-            'alias', 'definition_formal', 'term_raw', 'definition_raw', 'order'
+            'alias', 'definition_formal', 'typification_manual', 'term_raw', 'definition_raw', 'convention', 'order'
         ).order_by('order')
         RSForm.apply_mapping(mapping, all_cst, change_aliases=False)
         RSForm.save_order(all_cst)
@@ -287,7 +287,7 @@ class RSForm:
         Constituenta.objects.filter(pk__in=deleted).delete()
         cst_list = Constituenta.objects.filter(schema=self.model).only(
             'alias', 'cst_type', 'definition_formal',
-            'term_raw', 'definition_raw', 'order', 'term_forms', 'term_resolved'
+            'term_raw', 'definition_raw', 'order', 'term_forms', 'term_resolved', 'typification_manual', 'convention'
         ).order_by('order')
         RSForm.save_order(cst_list)
         RSForm.apply_mapping(mapping, cst_list, change_aliases=False)

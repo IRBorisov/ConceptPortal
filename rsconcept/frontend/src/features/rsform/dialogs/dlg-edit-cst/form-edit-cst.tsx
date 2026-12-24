@@ -87,7 +87,6 @@ export function FormEditCst({
           {field => (
             <TextInput
               id='dlg_cst_alias'
-              disabled={target.is_projected}
               dense
               label={tx('tx.lib.alias.short')}
               className='w-28'

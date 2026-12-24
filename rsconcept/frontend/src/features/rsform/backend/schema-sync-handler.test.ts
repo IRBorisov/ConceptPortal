@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, test, vi } from 'vitest';
 
 import { KEYS } from '@/backend/configuration';
@@ -12,6 +12,44 @@ import { type RSFormDTO } from './types';
 const OTHER_TAB_ID = 'other-tab-id';
 
 describe('handleSchemaSyncEvent', () => {
+  test('refetches a fresh linked result after a source edit without touching versions or unrelated schemas', async () => {
+    const client = new QueryClient();
+    const key = KEYS.composite.schema({ itemID: 2 });
+    const version = KEYS.composite.schema({ itemID: 2, version: 3 });
+    const other = KEYS.composite.schema({ itemID: 4 });
+    const link = { parent_source: 1, parent: 11, child_source: 2, child: 22 };
+    const source = createMinimalRSFormDTO({ id: 1, inheritance: [link] });
+    const old = createMinimalRSFormDTO({ id: 2, projected: [22], inheritance: [link] });
+    const fresh = { ...old, time_update: '2020-01-02T00:00:00Z' };
+    client.setQueryData(key, { raw: old });
+    client.setQueryData(version, { raw: old });
+    client.setQueryData(other, { raw: createMinimalRSFormDTO({ id: 4 }) });
+    const queryFn = vi.fn(() => Promise.resolve({ raw: fresh }));
+    const observer = new QueryObserver(client, { queryKey: key, queryFn, staleTime: Infinity });
+    const unsubscribe = observer.subscribe(() => undefined);
+    try {
+      handleSchemaSyncEvent({ sourceId: OTHER_TAB_ID, itemID: 1, data: source }, client);
+      await vi.waitFor(() => expect(client.getQueryData(key)).toEqual({ raw: fresh }));
+      expect(queryFn).toHaveBeenCalledOnce();
+      expect(client.getQueryState(version)?.isInvalidated).toBe(false);
+      expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  test('uses cached result links when the source event has no payload', () => {
+    const client = new QueryClient();
+    const key = KEYS.composite.schema({ itemID: 2 });
+    const raw = createMinimalRSFormDTO({
+      id: 2,
+      inheritance: [{ parent_source: 1, parent: 11, child_source: 2, child: 22 }]
+    });
+    client.setQueryData(key, { raw });
+    handleSchemaSyncEvent({ sourceId: OTHER_TAB_ID, itemID: 1 }, client);
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
   test('seeds schema cache when a newer DTO arrives on an uncached tab', () => {
     const client = new QueryClient();
     const schemaKey = KEYS.composite.schema({ itemID: 1 });

@@ -151,6 +151,16 @@ class TestChangeConstituents(EndpointTester):
 
 
     @decl_endpoint('/api/rsforms/{item}/update-cst', method='patch')
+    def test_convention_uses_local_alias_after_inherited_rename(self):
+        inherited = Constituenta.objects.get(as_child__parent_id=self.ks1X2.pk)
+        self.executeOK({'target': inherited.pk, 'item_data': {'alias': 'X77'}}, item=self.ks3.model.pk)
+        self.executeOK({
+            'target': self.ks1X1.pk, 'item_data': {'convention': 'See @{X5|nomn}'}
+        }, item=self.ks1.model.pk)
+        dependent = Constituenta.objects.get(as_child__parent_id=self.ks1X1.pk)
+        self.assertEqual(dependent.convention, 'See @{X77|nomn}')
+
+    @decl_endpoint('/api/rsforms/{item}/update-cst', method='patch')
     def test_change_cst_type(self):
         d2 = self.ks3.insert_last('D2', cst_type=CstType.TERM, definition_formal=r'X1\X1')
         operation4 = self.owned.create_operation(

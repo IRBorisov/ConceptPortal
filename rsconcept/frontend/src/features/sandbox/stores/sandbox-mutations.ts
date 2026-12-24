@@ -236,6 +236,9 @@ function updateConstituenta(bundle: SandboxBundle, data: UpdateConstituentaDTO):
   };
 
   rsform.items[index] = updated;
+  if (updated.alias !== row.alias) {
+    applyMappingToConstituents(rsform.items, { [row.alias]: updated.alias }, false);
+  }
   resolveConstituentTextChange(rsform.items, data.target, {
     termChanged: termRawChanged || termFormsChanged,
     termRawChanged,

@@ -12,6 +12,7 @@ import { type AliasTypedFields } from './types';
 /** Fields updated in place by alias mapping. */
 export interface MappableFields {
   alias: string;
+  convention?: string;
   definition_formal: string;
   typification_manual: string;
   term_raw: string;
@@ -90,6 +91,7 @@ export function applyMappingToConstituents<T extends MappableFields>(
     cst.typification_manual = applyTypificationMapping(cst.typification_manual, mapping);
     cst.term_raw = applyEntityReferenceMapping(cst.term_raw, mapping);
     cst.definition_raw = applyEntityReferenceMapping(cst.definition_raw, mapping);
+    if (cst.convention) cst.convention = applyEntityReferenceMapping(cst.convention, mapping);
   }
 }
 

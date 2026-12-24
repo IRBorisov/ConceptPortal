@@ -119,6 +119,7 @@ describe('applyMappingToConstituents', () => {
         alias: 'X3',
         definition_formal: 'X1 = X2',
         typification_manual: 'ℬ(X1)',
+        convention: 'X1 / @{X2|sing}',
         term_raw: '@{X1|sing}',
         definition_raw: '@{X2|sing}'
       }
@@ -130,6 +131,7 @@ describe('applyMappingToConstituents', () => {
     expect(items[0].typification_manual).toBe('ℬ(X3)');
     expect(items[0].term_raw).toBe('@{X3|sing}');
     expect(items[0].definition_raw).toBe('@{X4|sing}');
+    expect(items[0].convention).toBe('X1 / @{X4|sing}');
   });
 
   it('updates aliases when changeAliases is true', () => {

@@ -379,7 +379,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
   }
 
   function promptRename() {
-    if (!activeCst || activeCst.is_projected) {
+    if (!activeCst) {
       return;
     }
     showRenameCst({

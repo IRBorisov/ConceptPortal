@@ -110,7 +110,7 @@ export function ConstituentaPrimaryActions({
           text={tx('tx.general.rename')}
           title={isModified ? tx('tx.general.changes.unsaved.hint') : tx('tx.cst.rename')}
           onClick={promptRename}
-          disabled={isModified || activeCst.is_projected}
+          disabled={isModified}
           className='text-sm'
         />
       ) : null}
