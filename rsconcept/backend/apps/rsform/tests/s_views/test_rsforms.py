@@ -1,6 +1,7 @@
 ''' Testing API: RSForms. '''
 import os
 from datetime import timedelta
+from unittest.mock import patch
 
 from cctext import ReferenceType
 from django.utils import timezone
@@ -677,6 +678,26 @@ class TestRSFormViewset(EndpointTester):
         self.executeBadData({'items': [x2.pk], 'move_to': 2 ** 40})
         x2.refresh_from_db()
         self.assertEqual(x2.order, 0)
+
+
+    def test_order_commands_recheck_revision_after_lookup(self):
+        original = self.owned.insert_last('X77')
+        stale = LibraryItem.objects.get(pk=self.owned_id)
+        latest = stale.time_update + timedelta(seconds=1)
+        LibraryItem.objects.filter(pk=self.owned_id).update(time_update=latest)
+        # Simulate a source refresh committed between get_object and the write lock.
+        with patch('apps.rsform.views.rsforms.RSFormViewSet.get_object', return_value=stale):
+            for action in ('restore-order', 'reset-aliases'):
+                with self.subTest(action=action):
+                    response = self.client.patch(
+                        f'/api/rsforms/{self.owned_id}/{action}',
+                        headers={'X-Expected-Time-Update': stale.time_update.isoformat()},
+                    )
+                    self.assertEqual(response.status_code, status.HTTP_409_CONFLICT, response.data)
+        original.refresh_from_db()
+        self.owned.model.refresh_from_db()
+        self.assertEqual(original.alias, 'X77')
+        self.assertEqual(self.owned.model.time_update, latest)
 
 
     @decl_endpoint('/api/rsforms/{item}/reset-aliases', method='patch')
