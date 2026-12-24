@@ -680,9 +680,27 @@ class TestRSFormViewset(EndpointTester):
         self.assertEqual(x2.order, 0)
 
 
+    def test_order_commands_recheck_revoked_editor_after_lookup(self):
+        original = self.unowned.insert_last('X77')
+        self.toggle_editor(self.unowned.model)
+        admitted = LibraryItem.objects.get(pk=self.unowned_id)
+        self.toggle_editor(admitted, False)
+        with patch('apps.rsform.views.rsforms.RSFormViewSet.get_object', return_value=admitted):
+            for action in ('restore-order', 'reset-aliases'):
+                with self.subTest(action=action):
+                    response = self.client.patch(
+                        f'/api/rsforms/{self.unowned_id}/{action}',
+                        headers={'X-Expected-Time-Update': admitted.time_update.isoformat()},
+                    )
+                    self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN, response.data)
+        original.refresh_from_db()
+        self.assertEqual(original.alias, 'X77')
+
+
     def test_order_commands_recheck_revision_after_lookup(self):
         original = self.owned.insert_last('X77')
         stale = LibraryItem.objects.get(pk=self.owned_id)
+        client_revision = stale.time_update.isoformat()
         latest = stale.time_update + timedelta(seconds=1)
         LibraryItem.objects.filter(pk=self.owned_id).update(time_update=latest)
         # Simulate a source refresh committed between get_object and the write lock.
@@ -691,7 +709,7 @@ class TestRSFormViewset(EndpointTester):
                 with self.subTest(action=action):
                     response = self.client.patch(
                         f'/api/rsforms/{self.owned_id}/{action}',
-                        headers={'X-Expected-Time-Update': stale.time_update.isoformat()},
+                        headers={'X-Expected-Time-Update': client_revision},
                     )
                     self.assertEqual(response.status_code, status.HTTP_409_CONFLICT, response.data)
         original.refresh_from_db()

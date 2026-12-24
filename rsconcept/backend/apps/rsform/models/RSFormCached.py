@@ -33,15 +33,8 @@ class RSFormCached:
     def get_dependant(self, target: Iterable[int]) -> set[int]:
         ''' Get list of constituents depending on target (only 1st degree). '''
         self.cache.ensure_loaded()
-        result: set[int] = set()
-        terms = RSForm.graph_term(self.cache.constituents, self.cache.by_alias)
-        formal = RSForm.graph_formal(self.cache.constituents, self.cache.by_alias)
-        definitions = RSForm.graph_text(self.cache.constituents, self.cache.by_alias)
-        for cst_id in target:
-            result.update(formal.outputs[cst_id])
-            result.update(terms.outputs[cst_id])
-            result.update(definitions.outputs[cst_id])
-        return result
+        aliases = {self.cache.by_id[pk].alias for pk in target}
+        return {cst.pk for cst in self.cache.constituents if not aliases.isdisjoint(cst.extract_references())}
 
     def constituentsQ(self) -> QuerySet[Constituenta]:
         ''' Get QuerySet containing all constituents of current RSForm. '''

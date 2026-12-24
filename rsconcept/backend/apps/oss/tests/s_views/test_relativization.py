@@ -813,6 +813,53 @@ class TestRelativizationPropagation(EndpointTester):
         self.assertEqual(copied.alias, 'X2')
         self.assertEqual(copied.convention, 'See @{X2|nomn}')
 
+    def test_undo_substitution_restores_convention_only_reference(self):
+        note = self.source.insert_last('N1', convention='See @{X1|nomn}')
+        operation = self._synthesize('Merged', self.source_operation, self.other_operation,
+                                     [(self.base, self.other_base)])
+        copied = Inheritance.objects.get(operation=operation, parent=note).child
+        replacement = Inheritance.objects.get(operation=operation, parent=self.other_base).child
+        self.assertEqual(copied.convention, f'See @{{{replacement.alias}|nomn}}')
+        response = self.client.patch(f'/api/oss/{self.oss.model.pk}/update-operation', {
+            'target': operation.pk, 'item_data': {'alias': 'Merged', 'title': 'Merged', 'description': ''},
+            'arguments': [self.source_operation.pk, self.other_operation.pk], 'substitutions': [], 'layout': [],
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        restored = Inheritance.objects.get(operation=operation, parent=self.base).child
+        copied.refresh_from_db()
+        self.assertNotEqual(restored.alias, replacement.alias)
+        self.assertEqual(copied.convention, f'See @{{{restored.alias}|nomn}}')
+
+    def test_tokenless_rename_rechecks_availability_after_another_rename(self):
+        first = self.source.insert_last('D1', definition_formal='X1')
+        second = self.source.insert_last('D2', definition_formal='X1')
+        operation = self._relativize()
+        winner = self._row(operation, first, 'family')
+        stale = self._row(operation, second, 'family')
+        original = stale.alias
+        request = Request(self.factory.patch('/'))
+        request.user = self.user
+        self.assertEqual(self._update(winner, alias='F77').status_code, status.HTTP_200_OK)
+        with self.assertRaises(ValidationError):
+            update_constituenta(operation.result, stale, {'alias': 'F77'}, request)
+        stale.refresh_from_db()
+        self.assertEqual(stale.alias, original)
+
+    def test_tokenless_rename_rechecks_type_after_projection_refresh(self):
+        term = self.source.insert_last('D1', definition_formal='X1')
+        operation = self._relativize()
+        stale = self._row(operation, term, 'family')
+        request = Request(self.factory.patch('/'))
+        request.user = self.user
+        self.assertEqual(self._update(term, definition_formal='1').status_code, status.HTTP_200_OK)
+        current = self._row(operation, term, 'preserved')
+        self.assertEqual(current.pk, stale.pk)
+        self.assertNotEqual(current.cst_type, stale.cst_type)
+        with self.assertRaises(ValidationError):
+            update_constituenta(operation.result, stale, {'alias': 'F77'}, request)
+        stale.refresh_from_db()
+        self.assertEqual(stale.alias, current.alias)
+
     def test_rename_projected_function_preserves_local_links_and_type(self):
         term = self.source.insert_last('D1', definition_formal='X1')
         operation = self._relativize()

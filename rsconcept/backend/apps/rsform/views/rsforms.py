@@ -23,7 +23,7 @@ from apps.oss.propagation_state import mark_schema
 from apps.users.models import User
 from shared import messages as msg
 from shared import permissions, utility
-from shared.concurrency import ConcurrencyMixin, assert_expected_time_update_locked
+from shared.concurrency import ConcurrencyMixin
 from shared.utility import ZipMemberTooLarge
 
 from .. import models as m
@@ -32,6 +32,7 @@ from .. import utils
 from ..mutations import (
     create_constituenta,
     delete_constituents,
+    lock_schema,
     move_constituents,
     replace_schema_content,
     require_unmanaged_attributions,
@@ -476,9 +477,7 @@ class RSFormViewSet(ConcurrencyMixin, viewsets.GenericViewSet, generics.ListAPIV
         item = self._get_item()
 
         with transaction.atomic():
-            # Lock the parent before constituent/attribution writes, matching publication.
-            LibraryItem.objects.filter(pk=item.pk).update(time_update=F('time_update'))
-            assert_expected_time_update_locked(item, request)
+            lock_schema(item, request)
             # Projection links use IDs and refresh preserves the result's local aliases.
             schema = m.RSForm(item)
             schema.reset_aliases()
@@ -507,9 +506,7 @@ class RSFormViewSet(ConcurrencyMixin, viewsets.GenericViewSet, generics.ListAPIV
         item = self._get_item()
 
         with transaction.atomic():
-            # Lock the parent before constituent/attribution writes, matching publication.
-            LibraryItem.objects.filter(pk=item.pk).update(time_update=F('time_update'))
-            assert_expected_time_update_locked(item, request)
+            lock_schema(item, request)
             m.OrderManager(m.RSFormCached(item.pk)).restore_order()
             mark_schema(item.pk, reordered=True)
             item.save(update_fields=['time_update'])

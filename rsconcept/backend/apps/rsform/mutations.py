@@ -15,10 +15,11 @@ from shared.concurrency import assert_expected_time_update
 
 from . import models as m
 from . import serializers as s
+from .models.api_RSLanguage import validate_new_cst_alias
 from .relativization import EDITABLE_TEXT_FIELDS
 
 
-def _lock_schema(item: LibraryItem, request: Request | None = None) -> None:
+def lock_schema(item: LibraryItem, request: Request | None = None) -> None:
     ''' Acquire a write lock before checking the current ACL and schema revision. '''
     locked = LibraryItem.objects.filter(pk=item.pk).update(time_update=F('time_update'))
     if not locked:
@@ -67,7 +68,7 @@ def require_unmanaged_attributions(items: list[m.Attribution], schema_id: int) -
 def import_empty_schema(item: LibraryItem, validated: dict, request: Request) -> None:
     ''' Legacy agent import can initialize an empty schema owned by the caller. '''
     with transaction.atomic():
-        _lock_schema(item, request)
+        lock_schema(item, request)
         if item.owner_id != request.user.pk:
             raise PermissionDenied('Initial import requires ownership of the schema.')
         if m.Constituenta.objects.filter(schema=item).exists():
@@ -80,7 +81,7 @@ def replace_schema_content(item: LibraryItem, validated: dict) -> None:
     ''' Replace schema content from an import payload. Caller checks inheritance. '''
     with transaction.atomic():
         # Serialize schema writers before touching constituent rows (also on SQLite).
-        _lock_schema(item)
+        lock_schema(item)
         version_data = {
             'title': validated['title'],
             'alias': validated['alias'],
@@ -108,7 +109,7 @@ def create_constituenta(
 ) -> m.Constituenta:
     ''' Create one constituenta and propagate the change. '''
     with transaction.atomic():
-        _lock_schema(item, request)
+        lock_schema(item, request)
         propagation = PropagationFacade()
         schema = propagation.get_schema(item.pk)
         new_cst = schema.create_cst(data, insert_after)
@@ -124,6 +125,12 @@ def _validate_constituenta_update(
         cst.refresh_from_db()
     except m.Constituenta.DoesNotExist as exc:
         raise NotFound() from exc
+    if 'alias' in data and data['alias'] != cst.alias:
+        alias_error = validate_new_cst_alias(
+            cst.schema_id, data['alias'], data.get('cst_type', cst.cst_type), exclude_pk=cst.pk,
+        )
+        if alias_error:
+            raise ValidationError({'alias': alias_error})
     managed_row = RelativizationRow.objects.filter(result_id=cst.pk).first()
     if managed_row is None:
         if not allow_inherited:
@@ -146,7 +153,7 @@ def update_constituenta(
 ) -> None:
     ''' Update persistent attributes of a constituenta and propagate the change. '''
     with transaction.atomic():
-        _lock_schema(item, request)
+        lock_schema(item, request)
         managed_row, overrides = (
             _validate_constituenta_update(cst, data, allow_inherited) if request is not None else (None, set())
         )
@@ -182,7 +189,7 @@ def update_crucial(
     item: LibraryItem, targets: list[m.Constituenta], value: bool, request: Request,
 ) -> None:
     ''' Update the crucial flag of constituents that are editable in this schema. '''
-    _lock_schema(item, request)
+    lock_schema(item, request)
     changed = m.Constituenta.objects.filter(schema=item, pk__in=[cst.pk for cst in targets]).exclude(crucial=value)
     changed_ids = list(changed.values_list('pk', flat=True))
     require_unmanaged_constituents(changed_ids, item.pk)
@@ -197,7 +204,7 @@ def delete_constituents(
 ) -> None:
     ''' Delete constituents and propagate the change. '''
     with transaction.atomic():
-        _lock_schema(item, request)
+        lock_schema(item, request)
         ids = [cst.pk for cst in cst_list]
         if request is not None:
             _require_own_constituents(ids, item.pk)
@@ -213,7 +220,7 @@ def substitute_constituents(
 ) -> None:
     ''' Substitute constituents and propagate the change. '''
     with transaction.atomic():
-        _lock_schema(item, request)
+        lock_schema(item, request)
         schema = m.RSForm(item)
         substitutions: list[tuple[m.Constituenta, m.Constituenta]] = []
         for substitution in substitutions_data:
@@ -231,7 +238,7 @@ def substitute_constituents(
 def move_constituents(item: LibraryItem, validated: dict, request: Request | None = None) -> None:
     ''' Reorder constituents from a validated move payload. '''
     with transaction.atomic():
-        _lock_schema(item, request)
+        lock_schema(item, request)
         if request is not None:
             _require_own_constituents([cst.pk for cst in validated['items']], item.pk)
         schema = m.RSForm(item)

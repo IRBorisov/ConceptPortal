@@ -313,6 +313,41 @@ test('OSS relativization locks the projected expression and leaves its texts edi
   await expect(page.locator('#cst_term .cm-content')).toHaveAttribute('contenteditable', 'true');
 });
 
+test('A source refresh preserves a linked passport draft and updates untouched fields', async ({ page, api }) => {
+  const result = createRelativizationResult();
+  api.dataRSForms.set(result.id, result);
+  await page.goto('/rsforms/405', { waitUntil: 'domcontentloaded' });
+  const title = page.locator('#schema_title');
+  const alias = page.locator('#schema_alias');
+  const description = page.locator('#schema_comment');
+  await title.fill('Мой заголовок');
+  await alias.fill('MyDraft');
+  const save = page.getByRole('button', { name: 'Сохранить изменения' });
+  await expect(save).toBeEnabled();
+
+  api.dataRSForms.set(result.id, {
+    ...result,
+    time_update: '2030-01-01T00:00:00Z',
+    description: 'Новое описание'
+  });
+  const refreshed = waitForApiResponse(page, { url: '/api/rsforms/405/details', method: 'GET' });
+  await page.evaluate(() => {
+    const channel = new BroadcastChannel('portal-schema-sync');
+    channel.postMessage({ sourceId: 'source-tab', itemID: 402 });
+    channel.close();
+  });
+  await refreshed;
+  await expect(description).toHaveValue('Новое описание');
+  await expect(title).toHaveValue('Мой заголовок');
+  await expect(alias).toHaveValue('MyDraft');
+  await expect(save).toBeEnabled();
+  await page.getByRole('button', { name: 'Сбросить изменения' }).click();
+  await expect(title).toHaveValue(result.title);
+  await expect(alias).toHaveValue(result.alias);
+  await expect(description).toHaveValue('Новое описание');
+  await expect(save).toBeDisabled();
+});
+
 test('Generated axioms without a predecessor are protected in both editors', async ({ page, api }) => {
   const result = createRelativizationResult();
   api.dataRSForms.set(result.id, result);
