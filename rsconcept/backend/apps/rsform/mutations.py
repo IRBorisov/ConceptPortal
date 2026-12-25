@@ -9,8 +9,11 @@ from rest_framework.request import Request
 from apps.library.models import LibraryItem
 from apps.oss.inherited_substitution import (
     apply_routed_substitution,
+    lock_ids_for_route,
+    lock_library_items,
     require_substitutable_pair,
     resolve_inherited_substitution,
+    route_key,
 )
 from apps.oss.models import Inheritance, PropagationFacade, Relativization, RelativizationRow
 from apps.oss.propagation_batch import propagation_batch
@@ -225,20 +228,43 @@ def substitute_constituents(
 ) -> None:
     ''' Substitute constituents and propagate the change. '''
     with transaction.atomic():
-        lock_schema(item, request)
-        schema = m.RSForm(item)
-        local: list[tuple[m.Constituenta, m.Constituenta]] = []
+        planned: list[tuple[int, int, bool]] = []
+        extra_lock_ids: set[int] = set()
         for substitution in substitutions_data:
             original = cast(m.Constituenta, substitution['original'])
             replacement = cast(m.Constituenta, substitution['substitution'])
             original.refresh_from_db()
             replacement.refresh_from_db()
             require_substitutable_pair(original, replacement, item.pk)
-            if Inheritance.objects.filter(child_id=original.pk).exists():
-                apply_routed_substitution(
-                    resolve_inherited_substitution(original, replacement),
-                    request,
-                )
+            inherited = Inheritance.objects.filter(child_id=original.pk).exists()
+            if inherited:
+                extra_lock_ids.update(lock_ids_for_route(
+                    resolve_inherited_substitution(original, replacement)
+                ))
+            planned.append((original.pk, replacement.pk, inherited))
+        extra_lock_ids.discard(item.pk)
+        lock_library_items(extra_lock_ids)
+        lock_schema(item, request)
+        schema = m.RSForm(item)
+        local: list[tuple[m.Constituenta, m.Constituenta]] = []
+        applied_routes: set[tuple[str, int, int, int]] = set()
+        for original_id, replacement_id, inherited in planned:
+            loaded_original = m.Constituenta.objects.filter(pk=original_id).first()
+            loaded_replacement = m.Constituenta.objects.filter(pk=replacement_id).first()
+            if loaded_original is None or loaded_replacement is None:
+                if inherited and loaded_original is None and loaded_replacement is not None:
+                    continue
+                raise ValidationError('The constituent is missing from the schema.')
+            original = loaded_original
+            replacement = loaded_replacement
+            require_substitutable_pair(original, replacement, item.pk)
+            if inherited:
+                route = resolve_inherited_substitution(original, replacement)
+                key = route_key(route)
+                if key in applied_routes:
+                    continue
+                apply_routed_substitution(route, request)
+                applied_routes.add(key)
                 continue
             local.append((original, replacement))
         if local:

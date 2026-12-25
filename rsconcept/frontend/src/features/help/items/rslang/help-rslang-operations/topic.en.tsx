@@ -62,7 +62,8 @@ export function HelpRSLangOperationsEn() {
       <p>
         Building an identification table and applying it to the current schema. As a result, a number of constituents
         are removed and their occurrences are replaced by others. Inherited constituents can be identified here as well:
-        the change is applied in the source CS or in the identification table of the corresponding synthesis operation.
+        the change is applied in the source CS when both arrived along the same inheritance path, otherwise in the
+        identification table of the synthesis operation where they first appear together.
       </p>
 
       <h2>

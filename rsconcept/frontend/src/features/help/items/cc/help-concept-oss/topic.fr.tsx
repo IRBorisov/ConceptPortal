@@ -70,8 +70,9 @@ export function HelpConceptOSSFr() {
         désigne une opération dans laquelle des SC ayant des ancêtres communs sont utilisés. Une telle synthèse peut
         produire des doublons et des ambiguïtés. Le tableau d'identification doit être soigneusement construit en
         ajoutant les concepts dupliqués provenant des schémas synthétisés. Les identifications peuvent aussi être
-        définies plus tard depuis le SC terminal : une paire de concepts hérités est inscrite dans le tableau de
-        l’opération où ils apparaissent ensemble pour la première fois.
+        définies plus tard depuis le SC terminal. Si les deux concepts hérités sont arrivés par la même branche depuis
+        un même SC source, l’identification s’applique dans ce SC source. Les doublons qui apparaissent ensemble pour
+        la première fois dans le losange sont inscrits dans le tableau de cette opération de rencontre.
       </p>
       <h2 id='relativization'>{tx('tx.oss.relativization')}</h2>
       <p>

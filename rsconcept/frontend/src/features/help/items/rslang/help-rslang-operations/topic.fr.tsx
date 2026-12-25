@@ -62,8 +62,9 @@ export function HelpRSLangOperationsFr() {
       <p>
         Construction d'un tableau d'identification et application de celui-ci au schéma courant. En résultat, un
         certain nombre de constituants sont supprimés et leurs occurrences sont remplacées par d'autres. Les
-        constituants hérités peuvent aussi être identifiés ici : la modification s’applique dans le SC source ou dans
-        le tableau d’identification de l’opération de synthèse correspondante.
+        constituants hérités peuvent aussi être identifiés ici : la modification s’applique dans le SC source s’ils
+        sont arrivés par le même chemin d’héritage, sinon dans le tableau d’identification de l’opération de synthèse
+        où ils apparaissent ensemble pour la première fois.
       </p>
 
       <h2>

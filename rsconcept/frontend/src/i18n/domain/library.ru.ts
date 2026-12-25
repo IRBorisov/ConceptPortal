@@ -568,7 +568,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.substitution.error.substituteProjected':
     'При отождествлении нельзя удалить конституенту, порождённую релятивизацией',
   'tx.substitution.error.substituteInheritedLocal':
-    'Наследованную конституенту можно отождествить только с другой наследованной конституентой',
+    'Нельзя удалить наследованную конституенту в пользу локальной. Сохраните наследованную конституенту',
   'tx.substitution.error.invalidIDs': 'Ошибка в идентификаторах схем',
   'tx.substitution.error.incorrectCst': 'Ошибка {from} -> {to}: некорректное выражение конституенты',
   'tx.substitution.error.invalidBasic': 'Ошибка {from} -> {to}: замена структурного понятия базисным множеством',
