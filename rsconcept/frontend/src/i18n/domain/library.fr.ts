@@ -564,6 +564,10 @@ export const txLibraryFr: Record<string, string> = {
   'tx.substitution.error.reuseOriginal': 'Réutilisation de la constituenta supprimée dans la substitution',
   'tx.substitution.error.substituteInherited':
     'La substitution ne peut pas supprimer les constituantes héritées ou générées par relativisation',
+  'tx.substitution.error.substituteProjected':
+    'La substitution ne peut pas supprimer une constituante générée par relativisation',
+  'tx.substitution.error.substituteInheritedLocal':
+    'Une constituante héritée ne peut être identifiée qu’avec une autre constituante héritée',
   'tx.substitution.error.invalidIDs': 'Erreur d’identifiants de schémas',
   'tx.substitution.error.incorrectCst': 'Erreur {from} → {to} : expression de constituante non valide',
   'tx.substitution.error.invalidBasic': 'Erreur {from} → {to} : remplacer une notion générique par un ensemble de base',

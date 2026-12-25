@@ -7,7 +7,6 @@ import { useTx } from '@/i18n';
 import { type Constituenta, type LibraryItem, type RSForm, type Substitution } from '@rsconcept/domain/library';
 
 import { SelectLibraryItem } from '@/features/library/components/select-library-item';
-import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
 import { createColumnHelper, DataTable, type IConditionalStyle } from '@/components/data-table';
@@ -35,6 +34,8 @@ interface PickSubstitutionsProps extends Styling {
 
   rows?: number;
   allowSelfSubstitution?: boolean;
+  /** Schema-level identification may delete inherited constituents and route the change upstream. */
+  allowInheritedOriginals?: boolean;
   /** Inline synthesis only removes originals from the receiving schema. */
   receiverID?: number;
 
@@ -52,6 +53,7 @@ export function PickSubstitutions({
   schemas,
   filterCst,
   allowSelfSubstitution,
+  allowInheritedOriginals,
   receiverID,
   className,
   ...restProps
@@ -163,10 +165,21 @@ export function PickSubstitutions({
       toast.error(tx('tx.substitution.error.reuseOriginal'));
       return;
     }
+    const replacement = deleteRight ? leftCst : rightCst;
     const removesOriginal = leftCst.schema === rightCst.schema || original.schema === receiverID;
-    if (removesOriginal && isManagedConstituenta(original)) {
-      toast.error(tx('tx.substitution.error.substituteInherited'));
+    if (removesOriginal && original.is_projected) {
+      toast.error(tx('tx.substitution.error.substituteProjected'));
       return;
+    }
+    if (removesOriginal && original.is_inherited) {
+      if (!allowInheritedOriginals) {
+        toast.error(tx('tx.substitution.error.substituteInherited'));
+        return;
+      }
+      if (!replacement.is_inherited || replacement.is_projected) {
+        toast.error(tx('tx.substitution.error.substituteInheritedLocal'));
+        return;
+      }
     }
     onChange([...value, newSubstitution]);
     setLeftCst(null);

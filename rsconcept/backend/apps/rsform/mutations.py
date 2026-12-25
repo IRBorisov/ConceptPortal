@@ -7,6 +7,11 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.request import Request
 
 from apps.library.models import LibraryItem
+from apps.oss.inherited_substitution import (
+    apply_routed_substitution,
+    require_substitutable_pair,
+    resolve_inherited_substitution,
+)
 from apps.oss.models import Inheritance, PropagationFacade, Relativization, RelativizationRow
 from apps.oss.propagation_batch import propagation_batch
 from apps.oss.propagation_state import mark_schema
@@ -222,16 +227,33 @@ def substitute_constituents(
     with transaction.atomic():
         lock_schema(item, request)
         schema = m.RSForm(item)
-        substitutions: list[tuple[m.Constituenta, m.Constituenta]] = []
+        local: list[tuple[m.Constituenta, m.Constituenta]] = []
         for substitution in substitutions_data:
             original = cast(m.Constituenta, substitution['original'])
             replacement = cast(m.Constituenta, substitution['substitution'])
-            substitutions.append((original, replacement))
-        if request is not None:
-            _require_own_constituents([original.pk for original, _ in substitutions], item.pk)
-        PropagationFacade().before_substitute(item.pk, substitutions)
-        schema.substitute(substitutions)
+            original.refresh_from_db()
+            replacement.refresh_from_db()
+            require_substitutable_pair(original, replacement, item.pk)
+            if Inheritance.objects.filter(child_id=original.pk).exists():
+                apply_routed_substitution(
+                    resolve_inherited_substitution(original, replacement),
+                    request,
+                )
+                continue
+            local.append((original, replacement))
+        if local:
+            refreshed: list[tuple[m.Constituenta, m.Constituenta]] = []
+            for original, replacement in local:
+                original.refresh_from_db()
+                replacement.refresh_from_db()
+                refreshed.append((original, replacement))
+            local = refreshed
+            if request is not None:
+                require_unmanaged_constituents([original.pk for original, _ in local], item.pk)
+            PropagationFacade().before_substitute(item.pk, local)
+            schema.substitute(local)
         item.save(update_fields=['time_update'])
+        item.refresh_from_db()
 
 
 @propagation_batch

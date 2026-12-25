@@ -293,6 +293,7 @@ class AgentSubstituteView(AgentRsformBase):
         )
         serializer.is_valid(raise_exception=True)
         substitute_constituents(item, serializer.validated_data['substitutions'], request)
+        item.refresh_from_db()
 
         self._log('rsform.substitute', c.HTTP_200_OK, summary='Substituted constituents', item=item)
         return Response(self._schema_data(item))

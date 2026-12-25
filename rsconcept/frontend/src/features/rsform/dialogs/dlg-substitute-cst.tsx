@@ -68,6 +68,7 @@ export function DlgSubstituteCst() {
           <>
             <PickSubstitutions
               allowSelfSubstitution
+              allowInheritedOriginals
               value={field.state.value ?? []}
               onChange={field.handleChange}
               rows={6}

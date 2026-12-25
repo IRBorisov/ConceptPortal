@@ -7,6 +7,12 @@ export function HelpSubstitutionsEn() {
       <h1>{tx('tx.substitution.table')}</h1>
       <p>Each pair in the table specifies which constituent replaces another.</p>
       <p>
+        In a synthesised CS you can identify inherited constituents. If both came from the same source CS, the
+        identification is applied in that source CS. If they came from different CSs, the pair is added to the
+        identification table of the synthesis operation where those concepts first appear together. You can therefore
+        assemble the synthesis graph without identifications and set them later from the terminal CS.
+      </p>
+      <p>
         Pairing a function (F) with a generic structure (S) shows a warning about different classes below the table. You
         can still click Create in the synthesis dialog.
       </p>

@@ -68,7 +68,8 @@ export function HelpConceptOSSEn() {
         </span>{' '}
         refers to an operation where CSs sharing common ancestors are used. Such synthesis may produce duplicates and
         ambiguities. The identification table must be carefully constructed by adding duplicate concepts from the
-        synthesised schemas.
+        synthesised schemas. Identifications can also be set later from the terminal CS: a pair of inherited concepts
+        is written into the table of the operation where they first appear together.
       </p>
       <h2 id='relativization'>{tx('tx.oss.relativization')}</h2>
       <p>
