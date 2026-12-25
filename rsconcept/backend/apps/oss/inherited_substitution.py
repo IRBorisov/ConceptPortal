@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Optional, cast
 
 from django.db.models import F
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.request import Request
 
 from apps.library.models import LibraryItem
@@ -18,11 +18,13 @@ from .propagation_state import mark_schema
 
 LocalSubstitution = tuple[Constituenta, Constituenta]
 TableSubstitution = tuple[Operation, Constituenta, Constituenta]
+SubstitutionRoute = LocalSubstitution | TableSubstitution
+RouteKey = tuple[str, int, int, int]
 
 
 def resolve_inherited_substitution(
     original: Constituenta, replacement: Constituenta,
-) -> LocalSubstitution | TableSubstitution:
+) -> SubstitutionRoute:
     ''' Map a pair from a derived schema onto a source substitution or a synthesis table row. '''
     current_original = original
     current_replacement = replacement
@@ -64,8 +66,37 @@ def resolve_inherited_substitution(
         return operation, parent_original, parent_replacement
 
 
+def route_key(route: SubstitutionRoute) -> RouteKey:
+    ''' Identify equivalent source or table routes that collapse to one substitution. '''
+    if len(route) == 2:
+        original, replacement = cast(LocalSubstitution, route)
+        return ('local', original.pk, replacement.pk, 0)
+    operation, original, replacement = cast(TableSubstitution, route)
+    return ('table', original.pk, replacement.pk, operation.pk)
+
+
+def lock_ids_for_route(route: SubstitutionRoute) -> set[int]:
+    ''' Library items that a routed identification will lock or write. '''
+    if len(route) == 2:
+        original, _replacement = cast(LocalSubstitution, route)
+        return {original.schema_id}
+    operation, original, replacement = cast(TableSubstitution, route)
+    ids = {operation.oss_id, original.schema_id, replacement.schema_id}
+    if operation.result_id is not None:
+        ids.add(operation.result_id)
+    return ids
+
+
+def lock_library_items(item_ids: set[int]) -> None:
+    ''' Lock library items in primary-key order so concurrent writers share one order. '''
+    for pk in sorted(item_ids):
+        locked = LibraryItem.objects.filter(pk=pk).update(time_update=F('time_update'))
+        if not locked:
+            raise NotFound()
+
+
 def apply_routed_substitution(
-    route: LocalSubstitution | TableSubstitution,
+    route: SubstitutionRoute,
     request: Request | None,
 ) -> None:
     ''' Apply a resolved identification in the source schema or synthesis table. '''

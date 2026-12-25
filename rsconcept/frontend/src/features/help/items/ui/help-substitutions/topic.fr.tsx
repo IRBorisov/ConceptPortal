@@ -7,11 +7,12 @@ export function HelpSubstitutionsFr() {
       <h1>{tx('tx.substitution.table')}</h1>
       <p>Chaque paire du tableau indique quel constituant en remplace un autre.</p>
       <p>
-        Dans un SC synthétisé, vous pouvez identifier des constituants hérités. S’ils proviennent du même SC source,
-        l’identification s’applique dans ce SC source. S’ils proviennent de SC différents, la paire est ajoutée au
-        tableau d’identification de l’opération de synthèse où ces concepts apparaissent ensemble pour la première
-        fois. Vous pouvez ainsi construire le graphe de synthèse sans identifications, puis les définir depuis le SC
-        terminal.
+        Dans un SC synthétisé, vous pouvez identifier des constituants hérités. S’ils sont arrivés par le même chemin
+        d’héritage depuis un même SC source, l’identification s’applique dans ce SC source. Si des copies d’un même
+        concept sont arrivées par des branches différentes d’un losange, ou si les constituants viennent de SC
+        différents, la paire est ajoutée au tableau d’identification de l’opération de synthèse où ces concepts
+        apparaissent ensemble pour la première fois. Vous pouvez ainsi construire le graphe de synthèse sans
+        identifications, puis les définir depuis le SC terminal.
       </p>
       <p>
         Si vous identifiez une fonction (F) à une structure générique (S), un avertissement sous le tableau signale la

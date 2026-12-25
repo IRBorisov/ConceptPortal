@@ -150,6 +150,28 @@ class TestInheritedSubstitutions(EndpointTester):
             1
         )
 
+    def test_diamond_duplicate_pairs_in_one_request_share_the_source_substitution(self):
+        left = self._synthesize('Left', self.op1, self.op2)
+        right = self._synthesize('Right', self.op1, self.op3)
+        diamond = self._synthesize('Diamond', left, right)
+        left_original = self._child(diamond, self._child(left, self.ks1X1))
+        left_replacement = self._child(diamond, self._child(left, self.ks1X2))
+        right_original = self._child(diamond, self._child(right, self.ks1X1))
+        right_replacement = self._child(diamond, self._child(right, self.ks1X2))
+
+        response = self.client.patch(f'/api/rsforms/{diamond.result_id}/substitute', {
+            'substitutions': [
+                {'original': left_original.pk, 'substitution': left_replacement.pk},
+                {'original': right_original.pk, 'substitution': right_replacement.pk},
+            ],
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertFalse(Constituenta.objects.filter(pk=self.ks1X1.pk).exists())
+        self.assertTrue(Constituenta.objects.filter(pk=self.ks1X2.pk).exists())
+        self.assertEqual(diamond.getQ_substitutions().count(), 0)
+        self.assertFalse(Constituenta.objects.filter(pk=left_original.pk).exists())
+        self.assertFalse(Constituenta.objects.filter(pk=right_original.pk).exists())
+
     def test_own_original_can_be_replaced_by_an_inherited_constituent(self):
         synthesis = self._synthesize('S12', self.op1, self.op2)
         inherited = self._child(synthesis, self.ks2X1)
