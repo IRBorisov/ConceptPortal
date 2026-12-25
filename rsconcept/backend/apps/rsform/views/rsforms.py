@@ -277,6 +277,7 @@ class RSFormViewSet(ConcurrencyMixin, viewsets.GenericViewSet, generics.ListAPIV
         serializer = s.CstSubstituteSerializer(data=request.data, context={'schema': item})
         serializer.is_valid(raise_exception=True)
         substitute_constituents(item, serializer.validated_data['substitutions'], request)
+        item.refresh_from_db()
 
         return Response(
             status=c.HTTP_200_OK,
