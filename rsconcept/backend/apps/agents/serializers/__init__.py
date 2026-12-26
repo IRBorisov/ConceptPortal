@@ -23,6 +23,7 @@ class ApiKeySerializer(StrictModelSerializer):
             'scopes',
             'expires_at',
             'is_active',
+            'unlimited_requests',
         )
         read_only_fields = fields
 
@@ -33,6 +34,7 @@ class ApiKeyCreateSerializer(StrictSerializer):
     label = serializers.CharField(max_length=100)  # type: ignore[assignment]
     scopes = serializers.ListField(child=serializers.ChoiceField(choices=API_KEY_SCOPES),
                                    allow_empty=False, default=default_key_scopes)
+    unlimited_requests = serializers.BooleanField(default=False)
     expires_at = serializers.DateTimeField(allow_null=True, required=False, default=None)
 
     def validate_scopes(self, value: list[str]) -> list[str]:
@@ -53,6 +55,7 @@ class ApiKeyCreatedSerializer(StrictSerializer):
     prefix = serializers.CharField()
     created_at = serializers.DateTimeField()
     secret = serializers.CharField()
+    unlimited_requests = serializers.BooleanField()
     scopes = serializers.ListField(child=serializers.ChoiceField(choices=API_KEY_SCOPES))
     expires_at = serializers.DateTimeField(allow_null=True)
 

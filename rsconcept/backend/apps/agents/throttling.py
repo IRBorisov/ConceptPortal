@@ -40,6 +40,10 @@ class _AgentQuotaThrottle(BaseThrottle):
                 self.retry_after = ceil(anonymous.wait() or 1)
             return allowed
 
+        if isinstance(api_key, ApiKey) and api_key.unlimited_requests and user.is_staff:
+            api_key.touch_last_used()
+            return True
+
         heavy = self.kind == 'write' and bool(getattr(view, 'agent_heavy', False))
         block_kinds = ('write', 'heavy') if heavy else (self.kind,)
         blocked = blocked_for(user.pk, block_kinds)
@@ -59,7 +63,7 @@ class _AgentQuotaThrottle(BaseThrottle):
 
 
 class AgentReadThrottle(_AgentQuotaThrottle):
-    ''' Cap agent reads. Every key of the user draws from the same counter. '''
+    ''' Cap agent reads. Every limited key of the user draws from the same counter. '''
     kind = 'read'
 
 

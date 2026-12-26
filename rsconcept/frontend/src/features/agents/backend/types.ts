@@ -15,6 +15,7 @@ export const schemaApiKey = z.object({
   created_at: z.iso.datetime({ offset: true }).or(z.string()),
   last_used_at: z.iso.datetime({ offset: true }).or(z.string()).nullable(),
   revoked_at: z.iso.datetime({ offset: true }).or(z.string()).nullable(),
+  unlimited_requests: z.boolean().default(false),
   is_active: z.boolean().default(true),
   scopes: schemaApiKeyScopes,
   expires_at: z.iso.datetime({ offset: true }).or(z.string()).nullable().default(null)
@@ -28,6 +29,7 @@ export type ApiKeyCreatedDTO = z.infer<typeof schemaApiKeyCreated>;
 
 export const schemaCreateApiKey = z.object({
   label: z.string().min(1).max(100),
+  unlimited_requests: z.boolean().optional(),
   scopes: z.array(schemaApiKeyScope).min(1),
   expires_at: z.iso.datetime({ offset: true }).nullable().optional()
 });

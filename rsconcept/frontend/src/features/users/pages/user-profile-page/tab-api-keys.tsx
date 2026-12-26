@@ -11,6 +11,7 @@ import { schemaApiKeyScope, schemaCreateApiKey } from '@/features/agents/backend
 import { useApiKeys } from '@/features/agents/backend/use-api-keys';
 import { useCreateApiKey } from '@/features/agents/backend/use-create-api-key';
 import { useRevokeApiKey } from '@/features/agents/backend/use-revoke-api-key';
+import { useAuth } from '@/features/auth/backend/use-auth';
 
 import { Tooltip } from '@/components/container';
 import { Button, SubmitButton } from '@/components/control';
@@ -39,6 +40,8 @@ function formatTimestamp(value: string | null, neverLabel: string): string {
 
 export function TabApiKeys() {
   const tx = useTx();
+  const { user } = useAuth();
+  const [unlimited, setUnlimited] = useState(false);
   const { keys } = useApiKeys();
   const { createKey, isPending } = useCreateApiKey();
   const { revokeKey, isPending: isRevoking } = useRevokeApiKey();
@@ -68,7 +71,13 @@ export function TabApiKeys() {
     onSubmit: async ({ value: { label, accessLevel }, formApi }) => {
       const expires_at =
         expiryDays === 'never' ? null : new Date(Date.now() + Number(expiryDays) * 86400000).toISOString();
-      const created = await createKey({ label, scopes: scopesByAccessLevel[accessLevel], expires_at });
+      const created = await createKey({
+        label,
+        scopes: scopesByAccessLevel[accessLevel],
+        expires_at,
+        ...(user.is_staff && unlimited ? { unlimited_requests: true } : {})
+      });
+      setUnlimited(false);
       setCreatedSecret(created);
       formApi.reset(initialValues);
     }
@@ -175,6 +184,12 @@ export function TabApiKeys() {
             <option value='never'>{tx('tx.agents.key.expiry.none')}</option>
           </select>
         </label>
+        {user.is_staff ? (
+          <label className='flex items-center gap-2 text-sm'>
+            <input type='checkbox' checked={unlimited} onChange={event => setUnlimited(event.target.checked)} />
+            {tx('tx.agents.key.unlimited')}
+          </label>
+        ) : null}
         <SubmitButton className='self-start' text={tx('tx.agents.key.create')} loading={isPending} />
       </form>
 
@@ -209,6 +224,7 @@ export function TabApiKeys() {
                     {tx('tx.agents.key.created')}: {formatTimestamp(key.created_at, '—')}
                   </div>
                   <div className='text-xs text-muted-foreground'>
+                    {user.is_staff && key.unlimited_requests ? `${tx('tx.agents.key.unlimited')} · ` : ''}
                     {tx('tx.agents.key.scopes')}:{' '}
                     {key.scopes.length
                       ? key.scopes.map(scope => scopeLabels[scope]).join(', ')

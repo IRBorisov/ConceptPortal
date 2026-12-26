@@ -44,6 +44,11 @@ export function HelpAPIFr() {
           remplacer une clé compromise.
         </li>
       </ol>
+      <p>
+        Les administrateurs peuvent choisir « {tx('tx.agents.key.unlimited')} » à la création de la clé. Avec le droit
+        d’écriture, ils peuvent modifier les schémas privés des autres utilisateurs. La lecture seule reste prioritaire.
+        Pour rétablir les limites, révoquez la clé et créez une clé standard.
+      </p>
 
       <h2>Connexion MCP par OAuth</h2>
       <ol>

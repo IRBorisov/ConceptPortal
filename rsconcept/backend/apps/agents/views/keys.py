@@ -8,7 +8,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema
 from rest_framework import status as c
 from rest_framework import viewsets
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -57,6 +57,9 @@ class ApiKeyViewSet(viewsets.ViewSet):
         serializer = ApiKeyCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         owner = self._owner(request)
+        unlimited = serializer.validated_data['unlimited_requests']
+        if unlimited and not owner.is_staff:
+            raise PermissionDenied()
         with transaction.atomic():
             # Row lock on Postgres. SQLite drops SELECT FOR UPDATE, so a same-value
             # UPDATE is what actually starts the write transaction there.
@@ -68,6 +71,7 @@ class ApiKeyViewSet(viewsets.ViewSet):
                 raise ValidationError({'label': too_many_active_keys()})
             key, secret = ApiKey.create_for_user(
                 owner=owner,
+                unlimited_requests=unlimited,
                 label=serializer.validated_data['label'],
                 scopes=serializer.validated_data['scopes'],
                 expires_at=serializer.validated_data['expires_at'],
@@ -78,6 +82,7 @@ class ApiKeyViewSet(viewsets.ViewSet):
             'prefix': key.prefix,
             'created_at': key.created_at,
             'secret': secret,
+            'unlimited_requests': key.unlimited_requests,
             'scopes': key.scopes,
             'expires_at': key.expires_at,
         }

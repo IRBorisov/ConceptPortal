@@ -33,6 +33,7 @@ export const txAgentsEn: Record<string, string> = {
   'tx.agents.key.expiry.none': 'No expiration',
   'tx.agents.key.expiry.expired': 'Expired',
   'tx.agents.key.list': 'Your keys',
+  'tx.agents.key.unlimited': 'Unlimited requests',
   'tx.agents.key.limits':
     'Up to 5 active keys share these limits: 120 reads per minute, 300 writes per minute, and 5,000 writes per hour. Operations such as creating or replacing a schema and saving a version also share a limit of 50 per hour.',
 

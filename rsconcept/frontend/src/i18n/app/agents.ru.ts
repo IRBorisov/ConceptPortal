@@ -32,6 +32,7 @@ export const txAgentsRu: Record<string, string> = {
   'tx.agents.key.expiry.none': 'Без ограничения срока',
   'tx.agents.key.expiry.expired': 'Срок истёк',
   'tx.agents.key.list': 'Ваши ключи',
+  'tx.agents.key.unlimited': 'Без лимита запросов',
   'tx.agents.key.limits':
     'До 5 активных ключей делят общие лимиты: 120 чтений в минуту, 300 записей в минуту и 5 000 записей в час. Создание и полная замена схем, сохранение версий и другие тяжёлые операции делят дополнительный лимит 50 операций в час.',
 

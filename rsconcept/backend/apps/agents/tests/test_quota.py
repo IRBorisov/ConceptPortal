@@ -8,6 +8,7 @@ from django.utils import timezone
 from rest_framework import status
 
 from apps.agents.models import AgentActionLog, AgentRateState, ApiKey
+from apps.library.models import AccessPolicy
 from apps.rsform.models import Constituenta, CstType, RSForm
 from shared.EndpointTester import EndpointTester
 
@@ -30,6 +31,44 @@ class TestAgentQuota(EndpointTester):
             {'alias': alias, 'cst_type': CstType.BASE, 'term_raw': alias},
             format='json',
         )
+
+    def test_only_staff_can_issue_unlimited_keys(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.post('/api/agents/keys', {'label': 'Denied', 'unlimited_requests': True}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(ApiKey.objects.filter(unlimited_requests=True).exists())
+
+    def test_staff_key_bypasses_shared_blocks_and_can_edit_private_schema(self):
+        self.user.is_staff = True
+        self.user.save(update_fields=['is_staff'])
+        self.client.force_authenticate(user=self.user)
+        issued = self.client.post('/api/agents/keys', {'label': 'Staff', 'unlimited_requests': True}, format='json')
+        self.assertEqual(issued.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(issued.data['unlimited_requests'])
+        self.assertTrue(self.client.get('/api/agents/keys').data[0]['unlimited_requests'])
+        self.client.force_authenticate(user=None)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.secret}')
+        with patch('apps.agents.services.quota.WRITE_PER_MINUTE', 1):
+            self.assertEqual(self._create_cst('X1').status_code, status.HTTP_201_CREATED)
+            self.assertEqual(self._create_cst('X2').status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {issued.data['secret']}")
+        other = RSForm.create(title='Private', alias='P', owner=self.user2, access_policy=AccessPolicy.PRIVATE)
+        url = f'/api/agents/rsforms/{other.model.pk}'
+        with patch('apps.agents.throttling.consume', side_effect=AssertionError):
+            self.assertEqual(self.client.get(f'{url}/details').status_code, status.HTTP_200_OK)
+            result = self.client.post(f'{url}/constituents', {'alias': 'X1', 'cst_type': CstType.BASE}, format='json')
+            self.assertEqual(result.status_code, status.HTTP_201_CREATED)
+            created = self.client.post('/api/agents/rsforms', {'title': 'New', 'alias': 'N'}, format='json')
+            self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        key = ApiKey.objects.get(pk=issued.data['id'])
+        self.assertIsNotNone(key.last_used_at)
+        self.assertTrue(AgentActionLog.objects.filter(api_key=key, action='rsform.create_cst').exists())
+
+        self.user.is_staff = False
+        self.user.save(update_fields=['is_staff'])
+        self.assertEqual(self._create_cst('X3').status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(self.client.get(f'{url}/details').status_code, status.HTTP_403_FORBIDDEN)
 
     def test_write_quota_stops_further_mutations_without_extra_log_rows(self):
         with (

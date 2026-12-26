@@ -142,6 +142,18 @@ test('profile page redirects to login after successful password change', async (
   await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeVisible();
 });
 
+test('regular users cannot select unlimited requests', async ({ page, api }) => {
+  api.authUser();
+  await setupUserProfile(page);
+  await page.route(`${BACKEND_URL}/api/agents/keys`, async route => {
+    await route.fulfill({ json: [] });
+  });
+  await page.goto('/profile');
+  await page.getByRole('tab', { name: 'API-ключи' }).click();
+  await expect(page.getByLabel('Название ключа')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Без лимита запросов' })).toHaveCount(0);
+});
+
 test('profile creates API keys with cumulative access levels', async ({ page }) => {
   await setupUserProfile(page);
   const keysUrl = `${BACKEND_URL}/api/agents/keys`;
@@ -176,17 +188,23 @@ test('profile creates API keys with cumulative access levels', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(limits).toBeHidden();
 
+  const unlimited = page.getByRole('checkbox', { name: 'Без лимита запросов' });
+  await expect(unlimited).not.toBeChecked();
   for (const [level, scopes] of [
     ['read', ['read']],
     ['write', ['read', 'write']]
   ] as const) {
     await page.getByLabel('Название ключа').fill(`Key ${level}`);
     await accessLevel.selectOption(level);
+    await unlimited.setChecked(level === 'write');
     const request = page.waitForRequest(candidate => candidate.url() === keysUrl && candidate.method() === 'POST');
     await page.getByRole('button', { name: 'Создать API-ключ' }).click();
-    expect((await request).postDataJSON()).toMatchObject({ label: `Key ${level}`, scopes });
+    const payload = (await request).postDataJSON() as CreateApiKeyDTO;
+    expect(payload).toMatchObject({ label: `Key ${level}`, scopes });
+    expect(payload.unlimited_requests).toBe(level === 'write' ? true : undefined);
     await expect(page.getByLabel('Название ключа')).toHaveValue('');
     await expect(accessLevel).toHaveValue('read');
+    await expect(unlimited).not.toBeChecked();
   }
 });
 

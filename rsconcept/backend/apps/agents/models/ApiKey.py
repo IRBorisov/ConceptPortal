@@ -97,6 +97,7 @@ class ApiKey(models.Model):
         blank=True
     )
 
+    unlimited_requests = models.BooleanField(default=False)
     scopes = models.JSONField(default=default_key_scopes)
     expires_at = models.DateTimeField(null=True, blank=True)
 
@@ -138,7 +139,7 @@ class ApiKey(models.Model):
 
     @classmethod
     def create_for_user(cls, owner: User, label: str, *, scopes: list[str] | None = None,
-                        expires_at: datetime | None = None) -> tuple['ApiKey', str]:
+                        expires_at: datetime | None = None, unlimited_requests: bool = False) -> tuple['ApiKey', str]:
         ''' Create key and return (model, plaintext once). '''
         plaintext, prefix, key_hash = generate_api_key_token()
         key = cls.objects.create(
@@ -148,6 +149,7 @@ class ApiKey(models.Model):
             key_hash=key_hash,
             scopes=default_key_scopes() if scopes is None else list(scopes),
             expires_at=expires_at,
+            unlimited_requests=unlimited_requests,
         )
         return key, plaintext
 

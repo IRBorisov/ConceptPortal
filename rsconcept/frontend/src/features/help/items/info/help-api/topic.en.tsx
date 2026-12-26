@@ -39,6 +39,11 @@ export function HelpAPIEn() {
           Revoke the key under {tx('tx.agents.tab.keys')} to disconnect an integration or replace a compromised key.
         </li>
       </ol>
+      <p>
+        Staff can select “{tx('tx.agents.key.unlimited')}” when creating a key. Write access allows staff to edit other
+        users’ private schemas. Read-only protection still applies. To restore limits, revoke the key and create a
+        standard one.
+      </p>
 
       <h2>Connecting MCP through OAuth</h2>
       <ol>
