@@ -32,9 +32,7 @@ export function EditorPassword() {
       onChange: schemaChangePassword
     },
     onSubmit: async ({ value }) => {
-      await changePassword(value).then(() =>
-        logout().then(() => router.pushAsync({ path: urls.login, force: true }))
-      );
+      await changePassword(value).then(() => logout().then(() => router.pushAsync({ path: urls.login, force: true })));
     }
   });
 
@@ -44,7 +42,7 @@ export function EditorPassword() {
 
   return (
     <form
-      className='max-w-64 px-6 py-2 flex flex-col gap-2 justify-between border-l-2'
+      className='cc-column min-w-0 border-t pt-5 sm:border-t-0 sm:pt-0'
       onSubmit={event => {
         event.preventDefault();
         event.stopPropagation();
@@ -52,57 +50,55 @@ export function EditorPassword() {
       }}
       onChange={resetErrors}
     >
-      <div className='cc-column'>
-        <form.Field name='old_password'>
-          {field => (
-            <TextInput
-              id='old_password'
-              type='password'
-              autoComplete='current-password'
-              label={tx('tx.general.password.current')}
-              allowEnter
-              value={field.state.value}
-              onChange={event => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              error={field.state.meta.errors[0]?.message}
-            />
-          )}
-        </form.Field>
-        <form.Field name='new_password'>
-          {field => (
-            <TextInput
-              id='new_password'
-              type='password'
-              autoComplete='new-password'
-              label={tx('tx.general.password.new')}
-              allowEnter
-              value={field.state.value}
-              onChange={event => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              error={field.state.meta.errors[0]?.message}
-            />
-          )}
-        </form.Field>
-        <form.Field name='new_password2'>
-          {field => (
-            <TextInput
-              id='new_password2'
-              type='password'
-              autoComplete='new-password'
-              label={tx('tx.general.password.repeat')}
-              allowEnter
-              value={field.state.value}
-              onChange={event => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              error={field.state.meta.errors[0]?.message}
-            />
-          )}
-        </form.Field>
-        {serverError ? (
-          <ServerError error={serverError} wrongOldPasswordLabel={tx('tx.general.password.invalid')} />
-        ) : null}
-      </div>
-      <SubmitButton text={tx('tx.general.password.submit')} className='self-center' loading={isPending} />
+      <form.Field name='old_password'>
+        {field => (
+          <TextInput
+            id='old_password'
+            type='password'
+            autoComplete='current-password'
+            label={tx('tx.general.password.current')}
+            allowEnter
+            value={field.state.value}
+            onChange={event => field.handleChange(event.target.value)}
+            onBlur={field.handleBlur}
+            error={field.state.meta.errors[0]?.message}
+          />
+        )}
+      </form.Field>
+      <form.Field name='new_password'>
+        {field => (
+          <TextInput
+            id='new_password'
+            type='password'
+            autoComplete='new-password'
+            label={tx('tx.general.password.new')}
+            allowEnter
+            value={field.state.value}
+            onChange={event => field.handleChange(event.target.value)}
+            onBlur={field.handleBlur}
+            error={field.state.meta.errors[0]?.message}
+          />
+        )}
+      </form.Field>
+      <form.Field name='new_password2'>
+        {field => (
+          <TextInput
+            id='new_password2'
+            type='password'
+            autoComplete='new-password'
+            label={tx('tx.general.password.repeat')}
+            allowEnter
+            value={field.state.value}
+            onChange={event => field.handleChange(event.target.value)}
+            onBlur={field.handleBlur}
+            error={field.state.meta.errors[0]?.message}
+          />
+        )}
+      </form.Field>
+      {serverError ? (
+        <ServerError error={serverError} wrongOldPasswordLabel={tx('tx.general.password.invalid')} />
+      ) : null}
+      <SubmitButton text={tx('tx.general.password.submit')} className='self-start mt-auto' loading={isPending} />
     </form>
   );
 }

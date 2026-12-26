@@ -62,7 +62,7 @@ export function EditorProfile() {
 
   return (
     <form
-      className='cc-column w-72 px-6 py-2'
+      className='cc-column min-w-0'
       onSubmit={event => {
         event.preventDefault();
         event.stopPropagation();
@@ -77,34 +77,36 @@ export function EditorProfile() {
         title={tx('tx.general.username.readonly')}
         value={profile.username}
       />
-      <form.Field name='first_name'>
-        {field => (
-          <TextInput
-            id='first_name'
-            autoComplete='off'
-            allowEnter
-            label={tx('tx.general.firstName')}
-            value={field.state.value}
-            onChange={event => field.handleChange(event.target.value)}
-            onBlur={field.handleBlur}
-            error={field.state.meta.errors[0]?.message}
-          />
-        )}
-      </form.Field>
-      <form.Field name='last_name'>
-        {field => (
-          <TextInput
-            id='last_name'
-            autoComplete='off'
-            allowEnter
-            label={tx('tx.general.lastName')}
-            value={field.state.value}
-            onChange={event => field.handleChange(event.target.value)}
-            onBlur={field.handleBlur}
-            error={field.state.meta.errors[0]?.message}
-          />
-        )}
-      </form.Field>
+      <div className='grid grid-cols-2 gap-3'>
+        <form.Field name='first_name'>
+          {field => (
+            <TextInput
+              id='first_name'
+              autoComplete='off'
+              allowEnter
+              label={tx('tx.general.firstName')}
+              value={field.state.value}
+              onChange={event => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              error={field.state.meta.errors[0]?.message}
+            />
+          )}
+        </form.Field>
+        <form.Field name='last_name'>
+          {field => (
+            <TextInput
+              id='last_name'
+              autoComplete='off'
+              allowEnter
+              label={tx('tx.general.lastName')}
+              value={field.state.value}
+              onChange={event => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              error={field.state.meta.errors[0]?.message}
+            />
+          )}
+        </form.Field>
+      </div>
       <form.Field name='email'>
         {field => (
           <TextInput
@@ -120,7 +122,7 @@ export function EditorProfile() {
         )}
       </form.Field>
       {serverError ? <ServerError error={serverError} /> : null}
-      <SubmitButton className='self-center mt-6' text={tx('tx.general.changes.save')} loading={isPending} />
+      <SubmitButton className='self-start mt-auto' text={tx('tx.general.changes.save')} loading={isPending} />
     </form>
   );
 }

@@ -8,17 +8,17 @@ import { useTx } from '@/i18n';
 
 import { type ApiKeyCreatedDTO, type ApiKeyScope } from '@/features/agents';
 import { schemaApiKeyScope, schemaCreateApiKey } from '@/features/agents/backend/types';
-import { useApiKeys } from '@/features/agents/backend/use-api-keys';
 import { useCreateApiKey } from '@/features/agents/backend/use-create-api-key';
-import { useRevokeApiKey } from '@/features/agents/backend/use-revoke-api-key';
 import { useAuth } from '@/features/auth/backend/use-auth';
 
 import { Tooltip } from '@/components/container';
 import { Button, SubmitButton } from '@/components/control';
 import { IconHelp } from '@/components/icons';
-import { TextInput } from '@/components/input';
+import { Checkbox, Label, TextInput } from '@/components/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/input/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/components/utils';
+
+import { ApiKeyList } from './api-key-list';
 
 const schemaKeyForm = schemaCreateApiKey.pick({ label: true }).extend({ accessLevel: schemaApiKeyScope });
 const initialValues: { label: string; accessLevel: ApiKeyScope } = { label: '', accessLevel: 'read' };
@@ -27,26 +27,13 @@ const scopesByAccessLevel: Record<ApiKeyScope, ApiKeyScope[]> = {
   write: ['read', 'write']
 };
 
-function formatTimestamp(value: string | null, neverLabel: string): string {
-  if (!value) {
-    return neverLabel;
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return date.toLocaleString();
-}
-
 export function TabApiKeys() {
   const tx = useTx();
   const { user } = useAuth();
   const [unlimited, setUnlimited] = useState(false);
-  const { keys } = useApiKeys();
   const { createKey, isPending } = useCreateApiKey();
-  const { revokeKey, isPending: isRevoking } = useRevokeApiKey();
   const [createdSecret, setCreatedSecret] = useState<ApiKeyCreatedDTO | null>(null);
-  const [accessHelpOpen, setAccessHelpOpen] = useState(false);
+  const [accessHelp, setAccessHelp] = useState<'idle' | 'open' | 'dismissed'>('idle');
   const accessHelpLabel = tx('tx.agents.key.accessLevel.help');
   const accessHelpContent = (
     <>
@@ -56,14 +43,14 @@ export function TabApiKeys() {
   );
 
   const [expiryDays, setExpiryDays] = useState('90');
-  const scopeLabels: Record<ApiKeyScope, string> = {
-    read: tx('tx.agents.key.scope.read'),
-    write: tx('tx.agents.key.scope.write')
-  };
-  const accessLevelLabels: Record<ApiKeyScope, string> = {
-    read: tx('tx.agents.key.accessLevel.read'),
-    write: tx('tx.agents.key.accessLevel.write')
-  };
+  const accessLevels = [
+    { value: 'read', label: tx('tx.agents.key.accessLevel.read') },
+    { value: 'write', label: tx('tx.agents.key.accessLevel.write') }
+  ] satisfies { value: ApiKeyScope; label: string }[];
+  const expiryOptions = [
+    ...[7, 30, 90].map(days => ({ value: String(days), label: tx('tx.agents.key.expiry.days', { days }) })),
+    { value: 'never', label: tx('tx.agents.key.expiry.none') }
+  ];
 
   const form = useForm({
     defaultValues: initialValues,
@@ -90,17 +77,10 @@ export function TabApiKeys() {
     );
   }
 
-  async function handleRevoke(id: number) {
-    if (!window.confirm(tx('tx.agents.key.revoke.confirm'))) {
-      return;
-    }
-    await revokeKey(id);
-  }
-
   return (
-    <div className='cc-column w-full max-w-3xl mx-auto px-4 py-2 gap-6'>
+    <div className='cc-column mx-auto mt-2 max-w-3xl gap-5 px-4'>
       <form
-        className='cc-column gap-3'
+        className='grid items-start gap-x-6 gap-y-2 md:grid-cols-[1fr_1.15fr] max-md:mx-auto max-md:w-full max-md:max-w-md'
         onSubmit={event => {
           event.preventDefault();
           event.stopPropagation();
@@ -111,6 +91,9 @@ export function TabApiKeys() {
           {field => (
             <TextInput
               id='api_key_label'
+              dense
+              allowEnter
+              className='min-w-0 [&_label]:w-36 [&_label]:shrink-0'
               label={tx('tx.agents.key.label')}
               value={field.state.value}
               onChange={event => field.handleChange(event.target.value)}
@@ -121,133 +104,122 @@ export function TabApiKeys() {
         </form.Field>
         <form.Field name='accessLevel'>
           {field => (
-            <div className='cc-column gap-1'>
-              <div className='flex items-center gap-1'>
-                <label htmlFor='api_key_access_level' className='text-sm'>
-                  {tx('tx.agents.key.accessLevel')}
-                </label>
-                <Popover open={accessHelpOpen} onOpenChange={setAccessHelpOpen}>
+            <div className='flex items-center gap-3'>
+              <div className='flex w-36 shrink-0 items-center gap-1'>
+                <Label htmlFor='api_key_access_level' text={tx('tx.agents.key.accessLevel')} />
+                <Popover open={accessHelp === 'open'} onOpenChange={open => setAccessHelp(open ? 'open' : 'dismissed')}>
                   <PopoverTrigger
                     id='api_key_access_help'
                     tabIndex={-1}
+                    onBlur={() => {
+                      if (accessHelp === 'dismissed') setAccessHelp('idle');
+                    }}
                     type='button'
-                    className='rounded p-1 text-muted-foreground hover:text-foreground focus-visible:text-foreground'
+                    className='focus-outline cursor-pointer text-foreground/75 hover:text-foreground'
                     aria-label={accessHelpLabel}
                   >
                     <IconHelp size='1rem' aria-hidden='true' />
                   </PopoverTrigger>
-                  <PopoverContent align='start' aria-label={accessHelpLabel} className='rounded-lg text-sm'>
+                  <PopoverContent
+                    align='start'
+                    aria-label={accessHelpLabel}
+                    className='max-h-(--available-height) overflow-y-auto rounded-lg text-sm'
+                  >
                     {accessHelpContent}
                   </PopoverContent>
                 </Popover>
               </div>
-              <select
+              <KeySelect
                 id='api_key_access_level'
-                className='max-w-full self-start rounded border bg-input px-2 py-2 text-sm'
+                items={accessLevels}
                 value={field.state.value}
+                onChange={field.handleChange}
                 onBlur={field.handleBlur}
-                onChange={event => field.handleChange(schemaApiKeyScope.parse(event.target.value))}
-              >
-                {schemaApiKeyScope.options.map(level => (
-                  <option key={level} value={level}>
-                    {accessLevelLabels[level]}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           )}
         </form.Field>
-        {!accessHelpOpen && (
+        {accessHelp !== 'open' && (
           <Tooltip
             id='api_key_access_help_tooltip'
             anchorSelect='#api_key_access_help'
             className='max-w-xs'
             clickable
-            openEvents={{ mouseover: true, focus: true }}
+            openEvents={{ mouseover: true, focus: accessHelp === 'idle' }}
             globalCloseEvents={{ escape: true }}
           >
             {accessHelpContent}
           </Tooltip>
         )}
-        <label className='cc-column gap-1 text-sm'>
-          {tx('tx.agents.key.expiry')}
-          <select
-            className='self-start rounded border bg-input px-2 py-2'
-            value={expiryDays}
-            onChange={event => setExpiryDays(event.target.value)}
-          >
-            {[7, 30, 90].map(days => (
-              <option key={days} value={days}>
-                {tx('tx.agents.key.expiry.days', { days })}
-              </option>
-            ))}
-            <option value='never'>{tx('tx.agents.key.expiry.none')}</option>
-          </select>
-        </label>
-        {user.is_staff ? (
-          <label className='flex items-center gap-2 text-sm'>
-            <input type='checkbox' checked={unlimited} onChange={event => setUnlimited(event.target.checked)} />
-            {tx('tx.agents.key.unlimited')}
-          </label>
-        ) : null}
-        <SubmitButton className='self-start' text={tx('tx.agents.key.create')} loading={isPending} />
+        <div className='flex items-center gap-3'>
+          <Label className='w-36 shrink-0' htmlFor='api_key_expiry' text={tx('tx.agents.key.expiry')} />
+          <KeySelect id='api_key_expiry' items={expiryOptions} value={expiryDays} onChange={setExpiryDays} />
+        </div>
+        <div className='flex flex-wrap items-center gap-2'>
+          {user.is_staff ? (
+            <Checkbox
+              role='checkbox'
+              aria-checked={unlimited}
+              label={tx('tx.agents.key.unlimited')}
+              value={unlimited}
+              onChange={setUnlimited}
+            />
+          ) : null}
+          <SubmitButton
+            className='ml-auto h-9 text-sm max-sm:text-base'
+            text={tx('tx.agents.key.create')}
+            loading={isPending}
+          />
+        </div>
       </form>
 
       {createdSecret ? (
-        <div className='rounded border border-destructive/40 bg-destructive/5 px-4 py-3 cc-column gap-2'>
+        <div className='rounded border border-primary/40 bg-secondary px-4 py-3 cc-column gap-2'>
           <div className='font-semibold'>{tx('tx.agents.key.secret.title')}</div>
-          <p className='text-sm text-muted-foreground'>{tx('tx.agents.key.secret.hint')}</p>
+          <p className='text-sm text-foreground/80'>{tx('tx.agents.key.secret.hint')}</p>
           <code className='block break-all rounded bg-background px-2 py-2 text-sm select-all'>
             {createdSecret.secret}
           </code>
-          <div className='flex gap-2'>
+          <div className='flex flex-wrap gap-2'>
             <Button text={tx('tx.agents.key.secret.copy')} onClick={() => handleCopy(createdSecret.secret)} />
             <Button text={tx('tx.general.close')} onClick={() => setCreatedSecret(null)} />
           </div>
         </div>
       ) : null}
 
-      <div className='cc-column gap-2'>
-        <h2 className='text-lg font-semibold'>{tx('tx.agents.key.list')}</h2>
-        {keys.length === 0 ? (
-          <p className='text-sm text-muted-foreground'>{tx('tx.agents.key.empty')}</p>
-        ) : (
-          <ul className='divide-y border rounded'>
-            {keys.map(key => (
-              <li key={key.id} className={cn('flex flex-wrap items-center justify-between gap-3 px-3 py-3')}>
-                <div className='cc-column gap-0.5 min-w-0'>
-                  <div className='font-medium truncate'>{key.label}</div>
-                  <div className='text-xs text-muted-foreground'>
-                    {tx('tx.agents.key.prefix')}: <code>rcp_{key.prefix}_…</code>
-                  </div>
-                  <div className='text-xs text-muted-foreground'>
-                    {tx('tx.agents.key.created')}: {formatTimestamp(key.created_at, '—')}
-                  </div>
-                  <div className='text-xs text-muted-foreground'>
-                    {user.is_staff && key.unlimited_requests ? `${tx('tx.agents.key.unlimited')} · ` : ''}
-                    {tx('tx.agents.key.scopes')}:{' '}
-                    {key.scopes.length
-                      ? key.scopes.map(scope => scopeLabels[scope]).join(', ')
-                      : tx('tx.agents.key.scope.none')}
-                  </div>
-                  <div className='text-xs text-muted-foreground'>
-                    {tx('tx.agents.key.expiry')}: {formatTimestamp(key.expires_at, tx('tx.agents.key.expiry.none'))}
-                    {!key.is_active ? ` · ${tx('tx.agents.key.expiry.expired')}` : ''}
-                  </div>
-                  <div className='text-xs text-muted-foreground'>
-                    {tx('tx.agents.key.lastUsed')}: {formatTimestamp(key.last_used_at, tx('tx.agents.key.neverUsed'))}
-                  </div>
-                </div>
-                <Button
-                  text={tx('tx.agents.key.revoke')}
-                  disabled={isRevoking}
-                  onClick={() => void handleRevoke(key.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <ApiKeyList />
     </div>
+  );
+}
+
+interface KeySelectProps<T extends string> {
+  id: string;
+  items: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  onBlur?: () => void;
+}
+
+function KeySelect<T extends string>({ id, items, value, onChange, onBlur }: KeySelectProps<T>) {
+  return (
+    <Select
+      modal={false}
+      items={items}
+      value={value}
+      onValueChange={next => {
+        if (next !== null) onChange(next);
+      }}
+    >
+      <SelectTrigger id={id} className='min-w-0 flex-1' onBlur={onBlur}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map(item => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

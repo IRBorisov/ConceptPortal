@@ -6,18 +6,13 @@ import { useTx } from '@/i18n';
 
 import { useAgentLogs } from '@/features/agents/backend/use-agent-logs';
 
+import { MiniButton } from '@/components/control';
 import { IconPageFirst, IconPageLast, IconPageLeft, IconPageRight } from '@/components/icons';
 import { cn } from '@/components/utils';
 
-const PAGE_SIZE = 50;
+import { ProfileTime } from './profile-time';
 
-function formatTimestamp(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return date.toLocaleString();
-}
+const PAGE_SIZE = 50;
 
 export function TabAgentActivity() {
   const tx = useTx();
@@ -34,111 +29,121 @@ export function TabAgentActivity() {
   const pageIndex = Math.floor(offset / PAGE_SIZE);
   const canPrev = offset > 0;
   const canNext = offset + PAGE_SIZE < count;
-  const buttonClass = cn(
-    'cc-hover-text cc-animate-color',
-    'focus-outline rounded-md',
-    'disabled:opacity-75 not-[:disabled]:cursor-pointer'
-  );
-
+  const buttonClass = 'flex size-7 items-center justify-center text-foreground focus-outline disabled:opacity-30';
   return (
-    <div className='w-full max-w-4xl mx-auto px-4 py-2 overflow-x-auto'>
-      <div className='mb-2 flex items-center justify-end text-sm text-muted-foreground select-none'>
-        <span className='mr-2'>{tx('tx.shell.pagination.range', { start, end, total: count })}</span>
+    <div className='px-4'>
+      <div className='flex items-center justify-between text-sm tabular-nums select-none max-sm:text-base'>
+        <span className='md:absolute md:top-0 md:left-4 md:leading-7.5'>
+          {tx('tx.shell.pagination.range', { start, end, total: count })}
+        </span>
         {pageCount > 1 ? (
-          <div className='flex'>
-            <button
-              type='button'
-              aria-label={tx('tx.shell.pagination.first')}
+          <div className='flex items-center md:absolute md:top-0 md:right-4'>
+            <MiniButton
+              tabIndex={0}
+              noPadding
+              title={tx('tx.shell.pagination.first')}
+              icon={<IconPageFirst size='1.5rem' />}
               className={buttonClass}
               disabled={!canPrev}
               onClick={() => setOffset(0)}
-            >
-              <IconPageFirst size='1.5rem' />
-            </button>
-            <button
-              type='button'
-              aria-label={tx('tx.shell.pagination.prev')}
+            />
+            <MiniButton
+              tabIndex={0}
+              noPadding
+              title={tx('tx.shell.pagination.prev')}
+              icon={<IconPageLeft size='1.5rem' />}
               className={buttonClass}
               disabled={!canPrev}
               onClick={() => setOffset(current => Math.max(0, current - PAGE_SIZE))}
-            >
-              <IconPageLeft size='1.5rem' />
-            </button>
-            <span className='px-1 tabular-nums'>
+            />
+            <span className='px-1'>
               {pageIndex + 1}/{pageCount}
             </span>
-            <button
-              type='button'
-              aria-label={tx('tx.shell.pagination.next')}
+            <MiniButton
+              tabIndex={0}
+              noPadding
+              title={tx('tx.shell.pagination.next')}
+              icon={<IconPageRight size='1.5rem' />}
               className={buttonClass}
               disabled={!canNext}
               onClick={() => setOffset(current => current + PAGE_SIZE)}
-            >
-              <IconPageRight size='1.5rem' />
-            </button>
-            <button
-              type='button'
-              aria-label={tx('tx.shell.pagination.last')}
+            />
+            <MiniButton
+              tabIndex={0}
+              noPadding
+              title={tx('tx.shell.pagination.last')}
+              icon={<IconPageLast size='1.5rem' />}
               className={buttonClass}
               disabled={!canNext}
               onClick={() => setOffset((pageCount - 1) * PAGE_SIZE)}
-            >
-              <IconPageLast size='1.5rem' />
-            </button>
+            />
           </div>
         ) : null}
       </div>
-      <table className='w-full text-sm border-collapse'>
-        <thead>
-          <tr className='border-b text-left text-muted-foreground'>
-            <th className='py-2 pr-3 font-medium'>{tx('tx.agents.log.time')}</th>
-            <th className='py-2 pr-3 font-medium'>{tx('tx.agents.log.action')}</th>
-            <th className='py-2 pr-3 font-medium'>{tx('tx.agents.log.item')}</th>
-            <th className='py-2 pr-3 font-medium'>{tx('tx.agents.log.key')}</th>
-            <th className='py-2 pr-3 font-medium'>{tx('tx.agents.log.status')}</th>
-            <th className='py-2 pr-3 font-medium'>{tx('tx.agents.log.summary')}</th>
-            <th className='py-2 font-medium'>{tx('tx.agents.log.request')}</th>
+      <table className='w-full table-fixed border-collapse text-sm max-sm:text-base select-text wrap-anywhere'>
+        <thead className='max-md:sr-only'>
+          <tr className='border-b text-left [&>th]:py-1 [&>th]:font-medium'>
+            <th className='w-26'>{tx('tx.agents.log.time')}</th>
+            <th>{tx('tx.agents.log.action')}</th>
+            <th>{tx('tx.agents.log.item')}</th>
+            <th>{tx('tx.agents.log.key')}</th>
+            <th className='w-17'>{tx('tx.agents.log.status')}</th>
+            <th className='w-1/4'>{tx('tx.agents.log.summary')}</th>
           </tr>
         </thead>
         <tbody>
           {logs.map(row => (
-            <tr key={row.id} className='border-b align-top'>
-              <td className='py-2 pr-3 whitespace-nowrap'>{formatTimestamp(row.created_at)}</td>
-              <td className='py-2 pr-3 font-mono text-xs'>{row.action}</td>
-              <td className='py-2 pr-3'>
+            <tr
+              key={row.id}
+              className={cn(
+                'border-b align-top md:[&>td]:py-1.5 md:[&>td:not(:last-child)]:pr-2',
+                'max-md:grid max-md:grid-cols-[1fr_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:py-2'
+              )}
+            >
+              <td>
+                <ProfileTime value={row.created_at} seconds />
+              </td>
+              <td className='font-mono'>{row.action}</td>
+              <td>
+                <span className='md:hidden'>{tx('tx.agents.log.item')}: </span>
                 {row.item_id != null ? (
-                  <span>
+                  <>
                     {row.item_alias || `#${row.item_id}`}
-                    {row.item_title ? (
-                      <span className='block text-xs text-muted-foreground'>{row.item_title}</span>
-                    ) : null}
-                  </span>
+                    {row.item_title ? <span className='block text-foreground/75'>{row.item_title}</span> : null}
+                  </>
                 ) : (
                   '—'
                 )}
               </td>
-              <td className='py-2 pr-3'>
+              <td className='max-md:col-span-2'>
+                <span className='md:hidden'>{tx('tx.agents.log.key')}: </span>
                 {row.key_label || row.key_prefix ? (
-                  <span>
+                  <>
                     {row.key_label}
-                    {row.key_prefix ? (
-                      <span className='block text-xs text-muted-foreground font-mono'>rcp_{row.key_prefix}_…</span>
-                    ) : null}
-                  </span>
+                    {row.key_prefix ? <code className='block text-foreground/75'>rcp_{row.key_prefix}_…</code> : null}
+                  </>
                 ) : (
                   '—'
                 )}
               </td>
-              <td className='py-2 pr-3'>{row.status_code}</td>
-              <td className='py-2 pr-3'>{row.summary || '—'}</td>
-              <td className='py-2 max-w-xs'>
-                {row.request_text ? (
-                  <pre className='max-h-24 overflow-auto whitespace-pre-wrap break-all font-mono text-xs'>
-                    {row.request_text}
-                  </pre>
-                ) : (
-                  '—'
+              <td
+                className={cn(
+                  'tabular-nums max-md:col-start-3 max-md:row-start-1',
+                  row.status_code >= 400 && 'text-destructive font-medium'
                 )}
+              >
+                {row.status_code}
+              </td>
+              <td className='max-md:col-span-full'>
+                {row.summary || (!row.request_text && '—')}
+                {row.request_text ? (
+                  <details>
+                    <summary className='cursor-pointer text-primary focus-outline'>
+                      {tx('tx.agents.log.request')}
+                    </summary>
+                    <pre className='max-h-40 overflow-auto whitespace-pre-wrap'>{row.request_text}</pre>
+                  </details>
+                ) : null}
               </td>
             </tr>
           ))}
