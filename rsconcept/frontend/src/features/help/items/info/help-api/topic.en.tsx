@@ -40,6 +40,10 @@ export function HelpAPIEn() {
         </li>
       </ol>
       <p>
+        The {tx('tx.agents.tab.activity')} tab shows the time, item and outcome of each action. When a request is
+        available, select {tx('tx.agents.log.request')} to read it. Select it again to collapse it.
+      </p>
+      <p>
         Staff can select “{tx('tx.agents.key.unlimited')}” when creating a key. Write access allows staff to edit other
         users’ private schemas. Read-only protection still applies. To restore limits, revoke the key and create a
         standard one.

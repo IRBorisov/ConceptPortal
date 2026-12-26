@@ -177,8 +177,13 @@ test('profile creates API keys with cumulative access levels', async ({ page }) 
   await page.goto('/profile');
   await page.getByRole('tab', { name: 'API-ключи' }).click();
   const accessLevel = page.getByRole('combobox', { name: 'Уровень доступа' });
-  await expect(accessLevel).toHaveValue('read');
-  await expect(accessLevel.getByRole('option')).toHaveText(['Только чтение', 'Чтение и запись']);
+  await expect(accessLevel).toContainText('Только чтение');
+  const expiry = page.getByRole('combobox', { name: 'Срок действия' });
+  await expect(expiry).toContainText('90 дней');
+  await expiry.click();
+  await expect(page.getByRole('option')).toHaveText(['7 дней', '30 дней', '90 дней', 'Бессрочно']);
+  await page.getByRole('option', { name: '7 дней' }).click();
+  await expect(expiry).toContainText('7 дней');
   const limits = page.getByText(apiKeyWriteQuotas);
   await expect(limits).toBeHidden();
   const accessHelp = page.getByRole('button', { name: 'О правах и лимитах API-ключа' });
@@ -187,25 +192,92 @@ test('profile creates API keys with cumulative access levels', async ({ page }) 
   await expect(accessHelp).toHaveAccessibleDescription(apiKeyWriteQuotas);
   await page.keyboard.press('Escape');
   await expect(limits).toBeHidden();
+  await accessHelp.click();
+  const help = page.getByRole('dialog', { name: 'О правах и лимитах API-ключа' });
+  await expect(help).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await expect(accessHelp).toBeFocused();
+  await expect(limits).toBeHidden();
 
   const unlimited = page.getByRole('checkbox', { name: 'Без лимита запросов' });
   await expect(unlimited).not.toBeChecked();
-  for (const [level, scopes] of [
-    ['read', ['read']],
-    ['write', ['read', 'write']]
-  ] as const) {
-    await page.getByLabel('Название ключа').fill(`Key ${level}`);
-    await accessLevel.selectOption(level);
-    await unlimited.setChecked(level === 'write');
+  async function createKey(label: string) {
+    await page.getByLabel('Название ключа').fill(label);
     const request = page.waitForRequest(candidate => candidate.url() === keysUrl && candidate.method() === 'POST');
     await page.getByRole('button', { name: 'Создать API-ключ' }).click();
     const payload = (await request).postDataJSON() as CreateApiKeyDTO;
-    expect(payload).toMatchObject({ label: `Key ${level}`, scopes });
-    expect(payload.unlimited_requests).toBe(level === 'write' ? true : undefined);
     await expect(page.getByLabel('Название ключа')).toHaveValue('');
-    await expect(accessLevel).toHaveValue('read');
+    await expect(accessLevel).toContainText('Только чтение');
+    await expect(page.getByText('synthetic-key')).toBeVisible();
+    await page.locator('main').getByRole('button', { name: 'Закрыть', exact: true }).click();
     await expect(unlimited).not.toBeChecked();
+    return payload;
   }
+
+  const read = await createKey('Key read');
+  expect(read).toMatchObject({ label: 'Key read', scopes: ['read'] });
+  expect(read.unlimited_requests).toBeUndefined();
+  expect(Math.round((Date.parse(read.expires_at!) - Date.now()) / 86400000)).toBe(7);
+
+  await accessLevel.click();
+  await expect(page.getByRole('option')).toHaveText(['Только чтение', 'Чтение и запись']);
+  await page.getByRole('option', { name: 'Чтение и запись' }).click();
+  await expiry.click();
+  await page.getByRole('option', { name: 'Бессрочно' }).click();
+  await unlimited.check();
+  const write = await createKey('Key write');
+  expect(write).toMatchObject({
+    label: 'Key write',
+    scopes: ['read', 'write'],
+    unlimited_requests: true,
+    expires_at: null
+  });
+});
+
+test('API keys keep long names and revocation accessible on a narrow screen', async ({ page }) => {
+  await setupUserProfile(page);
+  const url = `${BACKEND_URL}/api/agents/keys`;
+  const label = 'integration-'.repeat(8);
+  let revoked = false;
+  await page.route(url, async route => {
+    await route.fulfill({
+      json: revoked
+        ? []
+        : [
+            {
+              id: 1,
+              label,
+              prefix: 'test-key',
+              created_at: '2026-01-01T00:00:00Z',
+              last_used_at: null,
+              revoked_at: null,
+              expires_at: '2026-01-08T00:00:00Z',
+              is_active: false,
+              scopes: ['read']
+            }
+          ]
+    });
+  });
+  await page.route(`${url}/1`, async route => {
+    revoked = route.request().method() === 'DELETE';
+    await route.fulfill({ status: 204 });
+  });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/profile');
+  await page.getByRole('tab', { name: 'API-ключи' }).click();
+  await expect(page.getByText('Срок истёк')).toBeVisible();
+  const name = page.getByText(label);
+  await expect(name).toBeInViewport();
+  expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const revoke = page.getByRole('button', { name: 'Отозвать' });
+  await expect(revoke).toBeInViewport({ ratio: 1 });
+  page.once('dialog', dialog => dialog.dismiss());
+  await revoke.click();
+  await expect(name).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await revoke.click();
+  await expect(page.getByText('Пока нет API-ключей')).toBeVisible();
 });
 
 test('profile opens API key help when tooltips are hidden', async ({ page }) => {
@@ -250,10 +322,11 @@ test('profile tabs stay centered without shifting the page', { tag: '@cross-brow
   await page.route(`${BACKEND_URL}/api/agents/logs**`, async route => {
     await route.fulfill({
       json: {
-        count: 1,
-        results: [
-          {
-            id: 1,
+        count: 51,
+        results: Array.from(
+          { length: new URL(route.request().url()).searchParams.get('offset') === '50' ? 1 : 50 },
+          (_, id) => ({
+            id,
             api_key: 1,
             key_label: 'local',
             key_prefix: 'abcd',
@@ -265,8 +338,8 @@ test('profile tabs stay centered without shifting the page', { tag: '@cross-brow
             summary: 'updated constituent definition',
             request_text: 'X1 := ' + 'very-long-token '.repeat(40),
             created_at: '2026-01-01T00:00:00Z'
-          }
-        ]
+          })
+        )
       }
     });
   });
@@ -313,4 +386,18 @@ test('profile tabs stay centered without shifting the page', { tag: '@cross-brow
   expect(activity.mainScroll).toBe(0);
   expect(keys.overflowX).toBe(false);
   expect(activity.overflowX).toBe(false);
+
+  const next = page.getByRole('button', { name: 'Следующая страница' });
+  const tabs = await page.getByRole('tablist').boundingBox();
+  const arrow = await next.boundingBox();
+  expect(arrow!.x).toBeGreaterThan(tabs!.x + tabs!.width);
+  expect(Math.abs(arrow!.y - tabs!.y)).toBeLessThan(4);
+  await next.click();
+  await expect(page.getByText('51–51 из 51')).toBeVisible();
+  await expect(next).toBeDisabled();
+
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.getByText('Текст запроса').click();
+  await expect(page.getByText(/^X1 :=/)).toBeVisible();
+  expect(await page.getByRole('table').evaluate(table => table.scrollWidth <= table.clientWidth)).toBe(true);
 });
