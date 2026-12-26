@@ -1,6 +1,6 @@
 ''' Testing API: Library context search. '''
 from apps.library.models import AccessPolicy, LibraryItem, LibraryItemType, LocationHead
-from apps.oss.models import Block, Operation, OperationType
+from apps.oss.models import Block, Operation, OperationSchema, OperationType
 from apps.rsform.models import Constituenta
 from apps.rsmodel.models import RSModel
 from shared.EndpointTester import EndpointTester, decl_endpoint
@@ -118,6 +118,34 @@ class TestLibraryContextSearch(EndpointTester):
     def test_search_hidden_item_for_owner(self):
         response = self._search(q='HiddenUniqueTerm')
         self.assertIn(self.hidden.pk, response.data['ids'])
+        self.assertEqual(response.data['hidden_oss_schema_ids'], [])
+
+    @decl_endpoint('/api/library/context-search', method='get')
+    def test_search_marks_hidden_oss_inputs_and_results(self):
+        schema = OperationSchema.create_input(self.oss.pk, self.oss.operations.get())
+        Constituenta.objects.create(schema=schema, alias='X1', term_resolved='HiddenUniqueTerm')
+        Operation.objects.create(oss=self.oss, operation_type=OperationType.SYNTHESIS, result=self.hidden)
+
+        result = self._search(q='HiddenUniqueTerm', search_fields='term', item_type='rsform').data
+        self.assertCountEqual(result['ids'], [schema.pk, self.hidden.pk])
+        self.assertCountEqual(result['hidden_oss_schema_ids'], result['ids'])
+        self.assertEqual(result['snippets'][str(schema.pk)], 'HiddenUniqueTerm')
+
+    @decl_endpoint('/api/library/context-search', method='get')
+    def test_search_requires_access_to_both_schema_and_oss(self):
+        self.oss.operations.get().setQ_result(self.hidden)
+        self.oss.owner = self.user2
+        self.oss.access_policy = AccessPolicy.PRIVATE
+        self.oss.save()
+        result = self._search(q='HiddenUniqueTerm').data
+        self.assertEqual(result['ids'], [self.hidden.pk])
+        self.assertEqual(result['hidden_oss_schema_ids'], [])
+
+        self.login2()
+        result = self._search(q='HiddenUniqueTerm').data
+        self.assertEqual(result['ids'], [])
+        self.assertEqual(result['hidden_oss_schema_ids'], [])
+        self.assertEqual(result['snippets'], {})
 
     @decl_endpoint('/api/library/context-search', method='get')
     def test_search_empty_query(self):

@@ -43,7 +43,8 @@ export const libraryIntroContentFr: Record<string, TourStepContent> = {
     body: (
       <>
         <p>
-          Choisissez Métadonnées ou Recherche contextuelle. Filtrez par type, rôle ou propriétaire. Le bouton{' '}
+          Choisissez Métadonnées ou Recherche contextuelle. La recherche contextuelle trouve aussi les schémas masqués
+          des OSS auxquels vous avez accès. Filtrez par type, rôle ou propriétaire. Le bouton{' '}
           <IconFilterReset className='inline-icon' /> à gauche du champ de recherche efface la requête et les filtres.
         </p>
         <p>

@@ -56,5 +56,6 @@ export function useLibraryContextSearch({
     isFetching,
     isPlaceholder: isPlaceholderData
   });
-  return { ...view, snippets: view.phase === 'ready' ? data?.snippets : undefined };
+  const matches = view.phase === 'ready' ? data : undefined;
+  return { ...view, snippets: matches?.snippets, hiddenOssSchemaIds: matches?.hidden_oss_schema_ids };
 }

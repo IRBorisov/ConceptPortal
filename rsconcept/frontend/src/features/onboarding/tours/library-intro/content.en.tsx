@@ -42,8 +42,9 @@ export const libraryIntroContentEn: Record<string, TourStepContent> = {
     body: (
       <>
         <p>
-          Choose Metadata or Context search. Filter by type, role or owner. The{' '}
-          <IconFilterReset className='inline-icon' /> button to the left of the search box clears the query and filters.
+          Choose Metadata or Context search. Context search also finds hidden schemas in OSS you can access. Filter by
+          type, role or owner. The <IconFilterReset className='inline-icon' /> button to the left of the search box
+          clears the query and filters.
         </p>
         <p>
           <IconTable className='inline-icon' /> Full table, to the right of the search modes, shows all columns on

@@ -9,7 +9,7 @@ from shared import permissions
 
 from .. import models as m
 from .. import serializers as s
-from ..services.context_search import context_search_query, ids_for_context_search
+from ..services.context_search import ContextSearchDetails, context_search_query, ids_for_context_search
 
 
 @extend_schema(tags=['Library'])
@@ -30,6 +30,10 @@ class LibraryContextSearchView(generics.GenericAPIView):
             data=context_search_query(request.query_params)
         )
         serializer.is_valid(raise_exception=True)
-        snippets: dict[int, str] = {}
-        ids = ids_for_context_search(request.user, serializer.validated_data, snippets=snippets)
-        return Response(s.LibraryContextSearchResponseSerializer({'ids': ids, 'snippets': snippets}).data)
+        details = ContextSearchDetails()
+        ids = ids_for_context_search(request.user, serializer.validated_data, details=details)
+        return Response(s.LibraryContextSearchResponseSerializer({
+            'ids': ids,
+            'snippets': details.snippets,
+            'hidden_oss_schema_ids': details.hidden_oss_schema_ids,
+        }).data)

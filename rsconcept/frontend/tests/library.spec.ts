@@ -346,18 +346,26 @@ test(
   { tag: '@cross-browser' },
   async ({ page, api }) => {
     api.authUser();
-    api.dataLibraryItems.push(createLibraryItem(301, 'Структура'), createLibraryItem(302, 'Процессы'));
+    api.dataLibraryItems.push(createLibraryItem(301, 'Структура'), {
+      ...createLibraryItem(302, 'Процессы'),
+      visible: false
+    });
     await page.route(`${BACKEND_URL}/api/library/context-search*`, async route => {
       const q = new URL(route.request().url()).searchParams.get('q');
       await route.fulfill({
         json:
           q === 'роль'
-            ? { ids: [301, 302], snippets: { 301: 'Роль сотрудника', 302: 'Роль руководителя' } }
+            ? {
+                ids: [301, 302],
+                hidden_oss_schema_ids: [302],
+                snippets: { 301: 'Роль сотрудника', 302: 'Роль руководителя' }
+              }
             : { ids: [], snippets: {} }
       });
     });
     await page.goto('/library');
     await page.getByRole('button', { name: 'Контекстный поиск' }).click();
+    await expect(page.locator('#library_data').getByText('Процессы')).toHaveCount(0);
     const tableToggle = page.getByRole('button', { name: 'Полная таблица' });
     await expect(tableToggle).toBeHidden();
     await page.locator('#library_search').fill('роль');

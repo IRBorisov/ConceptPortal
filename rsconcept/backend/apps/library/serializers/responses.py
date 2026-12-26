@@ -19,4 +19,5 @@ class LibraryPersonalSerializer(StrictSerializer):
 class LibraryContextSearchResponseSerializer(StrictSerializer):
     ''' Serializer: library context search response. '''
     snippets = serializers.DictField(child=serializers.CharField(), required=False)
+    hidden_oss_schema_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
     ids = serializers.ListField(child=serializers.IntegerField())

@@ -73,7 +73,8 @@ export function HelpLibraryFr() {
         <li>mode Métadonnées — recherche par abréviation, titre et description de l'élément de bibliothèque</li>
         <li>
           mode Recherche contextuelle — recherche dans les schémas, modèles et OSS : termes, définitions, commentaires,
-          opérations et blocs
+          opérations et blocs. Les résultats incluent les schémas masqués liés à un OSS si vous avez accès au schéma et
+          à l’OSS.
         </li>
         <li>
           <IconText className='inline-icon' /> dans le champ de recherche contextuelle permet de choisir les champs à

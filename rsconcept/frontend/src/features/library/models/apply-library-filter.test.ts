@@ -75,6 +75,15 @@ describe('applyLibraryFilter folders and visibility', () => {
 describe('applyLibraryFilter context search', () => {
   const items = [item(1), item(2)];
 
+  it('includes hidden OSS matches while preserving the hidden-only filter', () => {
+    const schemas = [item(1), { ...item(2), visible: false }, { ...item(3), visible: false }];
+    const context: LibraryContextRestriction = { phase: 'ready', matchIds: [1, 2, 3], hiddenOssSchemaIds: [2] };
+    const filter = { ...contextFilter(), isVisible: true };
+    expect(applyLibraryFilter(schemas, filter, user, context).map(entry => entry.id)).toEqual([1, 2]);
+    const hidden = { ...filter, isVisible: false };
+    expect(applyLibraryFilter(schemas, hidden, user, context).map(entry => entry.id)).toEqual([2, 3]);
+  });
+
   it('does not show the whole library when context search fails', () => {
     const failed: LibraryContextRestriction = { phase: 'error', matchIds: null };
     expect(applyLibraryFilter(items, contextFilter(), user, failed).map(entry => entry.id)).toEqual([]);

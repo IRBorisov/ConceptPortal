@@ -67,7 +67,7 @@ export function HelpLibraryEn() {
         <li>Metadata mode — search by alias, title, and description of a library item</li>
         <li>
           Context search mode — search inside schemas, models, and OSS: terms, definitions, comments, operations, and
-          blocks
+          blocks. Results include hidden schemas linked to an OSS when you have access to both the schema and the OSS.
         </li>
         <li>
           <IconText className='inline-icon' /> in the context search box lets you choose which fields to search. All

@@ -1,4 +1,5 @@
 ''' Library context search across item and nested text fields. '''
+import dataclasses
 from functools import partial
 from typing import Iterable, Optional, cast
 
@@ -45,6 +46,13 @@ def get_accessible_items_queryset(user, *, all_items: bool = False) -> QuerySet[
     ).distinct()
 
 
+@dataclasses.dataclass
+class ContextSearchDetails:
+    ''' Additional match data used by the library UI. '''
+    snippets: dict[int, str] = dataclasses.field(default_factory=dict)
+    hidden_oss_schema_ids: list[int] = dataclasses.field(default_factory=list)
+
+
 # pylint: disable=too-many-arguments
 def search_library_context(
     user,
@@ -55,7 +63,7 @@ def search_library_context(
     location: Optional[str] = None,
     subfolders: bool = False,
     item_type: Optional[str] = None,
-    snippets: dict[int, str] | None = None,
+    details: ContextSearchDetails | None = None,
 ) -> list[int]:
     ''' Return library item ids whose nested text matches *query*. '''
     normalized_query = query.strip()
@@ -66,13 +74,15 @@ def search_library_context(
     if not active_fields:
         return []
 
+    library = get_accessible_items_queryset(user, all_items=all_items)
     accessible = _apply_search_filters(
-        get_accessible_items_queryset(user, all_items=all_items),
+        library,
         location=location,
         subfolders=subfolders,
         item_type=item_type,
     )
     matching_ids: set[int] = set()
+    snippets = details.snippets if details is not None else None
     collect = partial(_collect_matching_ids, snippets=snippets)
 
     item_text_fields = _library_item_text_fields(active_fields)
@@ -133,6 +143,14 @@ def search_library_context(
             )
         )
 
+    if details is not None and matching_ids:
+        # Search filters apply to the schema. Its OSS only needs to be accessible.
+        details.hidden_oss_schema_ids = list(
+            LibraryItem.objects.filter(
+                pk__in=matching_ids, item_type=LibraryItemType.RSFORM, visible=False,
+                producer__oss__in=library,
+            ).values_list('pk', flat=True).distinct()
+        )
     return sorted(matching_ids)
 
 
@@ -241,7 +259,7 @@ def context_search_query(params) -> dict:
     return {key: params[key] for key in CONTEXT_SEARCH_PARAMS if key in params}
 
 
-def ids_for_context_search(user, validated: dict, *, snippets: dict[int, str] | None = None) -> list[int]:
+def ids_for_context_search(user, validated: dict, *, details: ContextSearchDetails | None = None) -> list[int]:
     ''' Run context search. Admin mode is ignored unless the user is staff. '''
     admin = bool(validated.get('admin', False))
     if admin and not (getattr(user, 'is_authenticated', False) and user.is_staff):
@@ -251,7 +269,7 @@ def ids_for_context_search(user, validated: dict, *, snippets: dict[int, str] | 
         validated.get('q', ''),
         fields=validated.get('search_fields'),
         all_items=admin,
-        snippets=snippets,
+        details=details,
         location=validated.get('location'),
         subfolders=validated.get('subfolders', False),
         item_type=validated.get('item_type'),

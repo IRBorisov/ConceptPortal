@@ -182,6 +182,7 @@ export const schemaCreateVersion = schemaVersionInput.extend({
 
 export const schemaContextSearchResponse = z.object({
   ids: z.array(z.number()),
+  hidden_oss_schema_ids: z.array(z.number()).optional(),
   snippets: z.record(z.string(), z.string()).optional()
 });
 

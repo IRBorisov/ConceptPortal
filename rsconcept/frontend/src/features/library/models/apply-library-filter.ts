@@ -7,6 +7,7 @@ import { type LibraryFilter } from './library-filter';
 export interface LibraryContextRestriction {
   phase: LibraryContextSearchPhase;
   matchIds: number[] | null;
+  hiddenOssSchemaIds?: number[];
 }
 
 export function applyLibraryFilter(
@@ -25,8 +26,11 @@ export function applyLibraryFilter(
       result = result.filter(item => item.location == filter.location);
     }
   }
-  if (filter.isVisible !== null) {
-    result = result.filter(item => filter.isVisible === item.visible);
+  if (filter.isVisible === true) {
+    const ossMatches = new Set(context.hiddenOssSchemaIds);
+    result = result.filter(item => item.visible || ossMatches.has(item.id));
+  } else if (filter.isVisible === false) {
+    result = result.filter(item => !item.visible);
   }
   if (filter.isOwned !== null) {
     result = result.filter(item => filter.isOwned === (item.owner === user.id));
