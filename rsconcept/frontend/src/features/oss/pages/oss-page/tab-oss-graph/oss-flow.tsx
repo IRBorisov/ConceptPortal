@@ -58,7 +58,7 @@ export function OssFlow() {
   const mainHeight = useMainHeight();
   const { schema, isMutable } = useOssEdit();
   const placement = usePlacement(schema);
-  const analyzing = !!placement.target;
+  const { analyzing } = placement;
   const isProcessing = useMutatingOss();
   const { screenToFlowPosition, fitView, getViewport, setViewport } = useReactFlow();
   const { containMovement, nodes, onNodesChange, edges, onEdgesChange } = useOssFlow();

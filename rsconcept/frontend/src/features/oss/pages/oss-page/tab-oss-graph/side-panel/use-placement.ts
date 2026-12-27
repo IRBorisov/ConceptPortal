@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 
-import { type OperationSchema, OperationType } from '@rsconcept/domain/library';
+import { NodeType, type OperationSchema, OperationType } from '@rsconcept/domain/library';
 import { analyzePlacement, placementOperations } from '@rsconcept/domain/library/oss-api';
 
 import { rsformsApi } from '@/features/rsform/backend/api';
@@ -16,15 +16,23 @@ interface Target {
 }
 
 export function usePlacement(oss: OperationSchema) {
-  const { setSelectedNodes, setSelectedEdges } = useOssEdit();
+  const { selectedItems, setSelectedNodes, setSelectedEdges } = useOssEdit();
+  const selectedOperation =
+    selectedItems.length === 1 && selectedItems[0].nodeType === NodeType.OPERATION ? selectedItems[0] : null;
   const query = useQueryStrings();
-  const [target, open] = useState<Target | null>(() =>
+  const [inspection, open] = useState<Target | null>(() =>
     query.get('analysis')
       ? { schema: Number(query.get('analysis')), item: Number(query.get('constituent')) || null }
       : null
   );
-  const root =
-    target && oss.operations.find(op => op.operation_type !== OperationType.REPLICA && op.result === target.schema);
+  const analyzing = !!inspection;
+  const result = selectedOperation?.result;
+  const target =
+    inspection && result ? { schema: result, item: inspection.schema === result ? inspection.item : null } : null;
+  const root = target && original(target.schema);
+  function original(id: number) {
+    return oss.operations.find(op => op.operation_type !== OperationType.REPLICA && op.result === id);
+  }
   const operations = root ? placementOperations(oss, root.id) : [];
   const ids = Array.from(new Set(operations.flatMap(op => (op.result ? [op.result] : []))));
   const { queries, forms } = useQueries({
@@ -58,8 +66,10 @@ export function usePlacement(oss: OperationSchema) {
     }
   }
   function select(next: Target | null) {
-    if (next === null && root) {
-      setSelectedNodes([root.nodeID]);
+    if (next && next.schema !== result) {
+      const origin = original(next.schema);
+      if (!origin) return;
+      setSelectedNodes([origin.nodeID]);
       setSelectedEdges([]);
     }
     open(next);
@@ -78,6 +88,8 @@ export function usePlacement(oss: OperationSchema) {
     return oss.operationByID.get(id)!;
   }
   return {
+    selectedOperation,
+    analyzing,
     target,
     select,
     root,

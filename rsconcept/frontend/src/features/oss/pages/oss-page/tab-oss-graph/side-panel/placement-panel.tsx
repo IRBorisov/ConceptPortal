@@ -3,10 +3,13 @@ import { useReactFlow } from '@xyflow/react';
 
 import { useTx } from '@/i18n';
 import { filterConstituentaByQuery } from '@/services/search';
-import { analyzeConnectivity, type Placement } from '@rsconcept/domain/library/oss-api';
+import { CstType, OperationType } from '@rsconcept/domain/library';
+import { analyzeConnectivity, type Placement, type PlacementLimit } from '@rsconcept/domain/library/oss-api';
+import { isBaseSet } from '@rsconcept/domain/library/rsform-api';
 
 import { useConceptNavigation } from '@/app';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
+import { labelCstType } from '@/features/rsform/labels';
 
 import { IconExternalLink, IconLinkAll } from '@/components/icons';
 import { SearchBar } from '@/components/input';
@@ -20,7 +23,8 @@ const labels = {
   late: 'tx.placement.late',
   order: 'tx.placement.order',
   full: 'tx.placement.full',
-  unknown: 'tx.placement.unknown',
+  timely: 'tx.placement.timely',
+  other: 'tx.placement.other',
   invalid: 'tx.placement.invalid',
   copies: 'tx.placement.copies',
   limit: 'tx.placement.limit',
@@ -31,17 +35,31 @@ const labels = {
   missing: 'tx.placement.missing',
   projection: 'tx.placement.projection'
 } as const;
-const filters = ['all', 'late', 'order', 'full', 'unknown'] as const;
+const brief = {
+  invalid: 'tx.placement.brief.invalid',
+  copies: 'tx.placement.brief.copies',
+  limit: 'tx.placement.brief.limit',
+  local: 'tx.placement.brief.local',
+  noFormula: 'tx.placement.brief.noFormula',
+  noSources: 'tx.placement.brief.noSources',
+  mapping: 'tx.placement.brief.mapping',
+  missing: 'tx.placement.brief.missing',
+  projection: 'tx.oss.relativization'
+} as const satisfies Record<PlacementLimit, string>;
+const filters = ['all', 'late', 'order', 'full', 'timely', 'other'] as const;
 type Filter = (typeof filters)[number];
 function matches(row: Placement, filter: Filter) {
-  return filter === 'all' || (filter === 'unknown' ? !!row.reason : row[filter]);
+  if (filter === 'other') return !!row.reason;
+  if (filter === 'timely') return !row.reason && !row.late && !row.order && !row.full;
+  return filter === 'all' || row[filter];
 }
 const color = {
   all: 'text-primary',
   late: 'text-[#974600] dark:text-accent-orange-foreground',
   full: 'text-constructive',
   order: 'text-accent-purple-foreground',
-  unknown: 'text-muted-foreground'
+  timely: 'text-constructive',
+  other: 'text-muted-foreground'
 };
 const link = 'focus-outline text-primary hover:underline text-left';
 
@@ -66,6 +84,14 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
         </div>
       </>
     );
+  function status(r: Placement, key: Filter) {
+    if (key !== 'other' || !r.reason) return tx(labels[key]);
+    const type = r.item.cst_type;
+    if (r.reason === 'noFormula' && (isBaseSet(type) || type === CstType.STRUCTURED || type === CstType.NOMINAL)) {
+      return labelCstType(type);
+    }
+    return tx(brief[r.reason]);
+  }
   const connectivity = analyzeConnectivity(schema);
   const current = target?.item ? schema.cstByID.get(target.item) : null;
   const byItem = new Map(analysis.rows.map(r => [r.item, r]));
@@ -86,49 +112,54 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
             {tx('tx.placement.missing')} · {tx('tx.placement.retry')}
           </button>
         ) : null}
-        <div className='flex items-center gap-2 px-1 py-1 border-b bg-background'>
-          <label className='sr-only' htmlFor='oss-placement-search'>
-            {tx('tx.general.search')}
-          </label>
-          <SearchBar
-            id='oss-placement-search'
-            noBorder
-            stopKeyPropagation
-            className='min-w-0 flex-1'
-            query={query}
-            onKeyDown={event => {
-              if (event.key === 'Escape' && query) {
-                event.stopPropagation();
-                event.preventDefault();
-                setQuery('');
-              }
-            }}
-            onChangeQuery={value => {
-              setQuery(value);
-              select({ schema: schema.id, item: null });
-            }}
-          />
-          <Select
-            items={options}
-            value={filter}
-            onValueChange={value => {
-              if (!value) return;
-              setFilter(value);
-              select({ schema: schema.id, item: null });
-            }}
-          >
-            <SelectTrigger className='max-w-[55%] px-2 h-8 rounded text-sm' aria-label={tx('tx.general.filter')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align='end'>
-              {options.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {root.operation_type === OperationType.INPUT ? (
+          <p className='px-3 py-2 border-b text-muted-foreground'>{tx('tx.placement.inputHint')}</p>
+        ) : null}
+        {analysis.rows.length ? (
+          <div className='flex items-center gap-2 px-1 py-1 border-b bg-background'>
+            <label className='sr-only' htmlFor='oss-placement-search'>
+              {tx('tx.general.search')}
+            </label>
+            <SearchBar
+              id='oss-placement-search'
+              noBorder
+              stopKeyPropagation
+              className='min-w-0 flex-1'
+              query={query}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && query) {
+                  event.stopPropagation();
+                  event.preventDefault();
+                  setQuery('');
+                }
+              }}
+              onChangeQuery={value => {
+                setQuery(value);
+                select({ schema: schema.id, item: null });
+              }}
+            />
+            <Select
+              items={options}
+              value={filter}
+              onValueChange={value => {
+                if (!value) return;
+                setFilter(value);
+                select({ schema: schema.id, item: null });
+              }}
+            >
+              <SelectTrigger className='max-w-[55%] px-2 h-8 rounded text-sm' aria-label={tx('tx.general.filter')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align='end'>
+                {options.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
         <div className='min-h-14 flex-1 overflow-auto'>
           {rows.map(r => (
             <button
@@ -156,18 +187,26 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
                   .slice(1)
                   .filter(k => matches(r, k))
                   .map(k => (
-                    <span key={k} className={cn('block', color[k])}>
-                      {tx(labels[k])}
+                    <span
+                      key={k}
+                      className={cn('block', color[k])}
+                      title={k === 'other' && r.reason ? tx(labels[r.reason]) : undefined}
+                    >
+                      {status(r, k)}
                     </span>
                   ))}
               </span>
             </button>
           ))}
-          {!rows.length ? <p className='p-3 text-muted-foreground'>{tx('tx.placement.empty')}</p> : null}
+          {!rows.length ? (
+            <p className='p-3 text-muted-foreground'>
+              {tx(analysis.rows.length ? 'tx.placement.empty' : 'tx.placement.noAdditions')}
+            </p>
+          ) : null}
         </div>
         {row ? (
           <PlacementDetails key={row.item.id} state={state} row={row} />
-        ) : (
+        ) : current || rows.length ? (
           <div className='p-2 border-t text-muted-foreground text-xs text-center'>
             {current?.is_inherited ? (
               <>
@@ -194,7 +233,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
               tx(current?.is_projected ? 'tx.placement.projection' : 'tx.placement.pick')
             )}
           </div>
-        )}
+        ) : null}
       </div>
       <button
         type='button'
