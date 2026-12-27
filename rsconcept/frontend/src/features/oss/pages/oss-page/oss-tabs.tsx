@@ -7,6 +7,7 @@ import { useTx } from '@/i18n';
 import { OssTabID, useConceptNavigation } from '@/app/navigation/navigation-context';
 
 import { TabLabel, TabList, TabPanel, Tabs } from '@/components/tabs';
+import { cn } from '@/components/utils';
 import { useResetAttribute } from '@/hooks/use-reset-attribute';
 import { useAppLayoutStore } from '@/stores/app-layout';
 
@@ -79,7 +80,12 @@ export function OssTabs({ activeTab }: OssTabsProps) {
       defaultFocus
       className='relative flex flex-col mx-auto min-w-fit items-center'
     >
-      <TabList className='absolute z-sticky flex border-b-2 border-x-2 divide-x-2 bg-background'>
+      <TabList
+        className={cn(
+          'absolute z-sticky flex border-b-2 border-x-2 divide-x-2 bg-background',
+          activeTab === OssTabID.GRAPH && 'md:max-lg:-translate-x-12'
+        )}
+      >
         <MenuOssTabs />
 
         <TabLabel label={tx('tx.lib.item.passport')} data-tour='tab-passport' />

@@ -75,6 +75,17 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await panel.getByText('D1', { exact: true }).first().click();
   await panel.getByRole('button', { name: 'Анализ', exact: true }).click();
   await expect(panel.getByRole('article')).toContainText('D1');
+  const search = panel.getByRole('searchbox');
+  await search.fill('X1×X1');
+  await expect(panel.getByText('D1', { exact: true })).toBeVisible();
+  await expect(panel.getByText('D2', { exact: true })).toBeHidden();
+  const filter = panel.getByRole('combobox');
+  await filter.click();
+  await page.getByRole('option', { name: 'Поздно · 1' }).click();
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(filter).toContainText('Поздно · 2');
+  await panel.getByText('D1', { exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel.getByText('Поздно введённая', { exact: true })).toBeInViewport();
   await expect(
