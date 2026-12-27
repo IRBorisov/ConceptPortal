@@ -15,6 +15,7 @@ import { type FormalOrderFields } from './rsform-api';
 
 export {
   analyzeConnectivity,
+  analyzeDefinition,
   analyzePlacement,
   type Placement,
   type PlacementLimit,

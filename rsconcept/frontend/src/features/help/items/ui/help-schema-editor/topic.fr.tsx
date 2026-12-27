@@ -33,9 +33,10 @@ export function HelpSchemaEditorFr() {
     <>
       <h1>{tx('tx.cst.edit.ui')}</h1>
       <p>
-        Dans la version actuelle du schéma lié à un schéma opérationnel, enregistrer ou annuler les modifications pour
-        afficher la loupe. Ensuite, la loupe ouvre l’analyse du placement. Pour une constituante héritée, accéder au
-        schéma qui la définit.
+        Enregistrez ou annulez les modifications. « Appui et chaîne de définition » affiche les dépendances dans le
+        schéma. Dans D2 ← D1, D2 dépend directement de D1. Dans la version actuelle d’un schéma lié à un schéma
+        opérationnel, la loupe ouvre l’analyse du placement. Pour un constituant hérité, suivez le lien vers sa
+        définition initiale.
       </p>
 
       <div className='flex flex-col sm:flex-row sm:gap-3'>

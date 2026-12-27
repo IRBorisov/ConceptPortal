@@ -207,9 +207,7 @@ function trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map
   return { routes, blocked, failure };
 }
 
-export function analyzePlacement(oss: OperationSchema, root: Operation, schema: RSForm, ancestors: RSForm[]) {
-  const forms = new Map([...ancestors, schema].map(form => [form.id, form]));
-  const { routes, blocked, failure } = trace(oss, root, schema, forms);
+function definitionIndex(schema: RSForm) {
   const inputs = dependencies(schema);
   const rank = new Map(schema.graph.topologicalOrder().map((id, i) => [id, i]));
   function closure(ids: number[]) {
@@ -218,13 +216,31 @@ export function analyzePlacement(oss: OperationSchema, root: Operation, schema: 
     return visited;
   }
   const core = closure(schema.items.filter(c => primitive(c) || c.cst_type === CstType.AXIOM).map(c => c.id));
+  function definition(item: Constituenta) {
+    const ids = closure([item.id]);
+    const chain = Array.from(ids, id => schema.cstByID.get(id)!).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+    const support = chain.filter(c => c !== item && core.has(c.id));
+    return { chain, support };
+  }
+  return { inputs, definition };
+}
+
+/** Follow formal dependencies within a single schema, including explicit types. */
+export function analyzeDefinition(schema: RSForm, item: Constituenta) {
+  const { inputs, definition } = definitionIndex(schema);
+  const { chain, support } = definition(item);
+  return { chain, support, inputs, errors: chain.filter(invalid) };
+}
+
+export function analyzePlacement(oss: OperationSchema, root: Operation, schema: RSForm, ancestors: RSForm[]) {
+  const forms = new Map([...ancestors, schema].map(form => [form.id, form]));
+  const { routes, blocked, failure } = trace(oss, root, schema, forms);
+  const { inputs, definition } = definitionIndex(schema);
   const sources = routes.filter(r => r.op.operation_type === OperationType.INPUT);
   const allSources = new Set(sources.map(r => r.op.id));
   const predecessors = new Map(routes.map(r => [r.op.id, oss.extendedGraph.expandAllInputs([r.op.id])]));
   function evaluate(item: Constituenta): Placement {
-    const ids = closure([item.id]);
-    const chain = Array.from(ids, id => schema.cstByID.get(id)!).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
-    const support = chain.filter(c => c !== item && core.has(c.id));
+    const { chain, support } = definition(item);
     const needs = chain.filter(primitive);
     const result: Placement = {
       item,

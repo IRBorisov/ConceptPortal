@@ -37,6 +37,10 @@ export function HelpOssGraphRu() {
   return (
     <>
       <h1 className='sm:pr-24'>{tx('tx.oss')}</h1>
+      <p>
+        Выберите операцию с КС. На вкладке «Анализ» можно проверить размещение конституент и связность КС. Инструменты
+        графа остаются доступны.
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-64'>
           <h2>Настройка графа</h2>

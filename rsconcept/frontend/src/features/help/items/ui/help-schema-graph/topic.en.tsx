@@ -42,9 +42,11 @@ export function HelpSchemaGraphEn() {
     <>
       <h1>{tx('tx.termGraph')}</h1>
       <p>
-        Schema connectivity checks all formal links, including axioms, types and hidden nodes. Select a component to
-        highlight it. Close to return. In the current schema version, for a single selected constituent in an OSS, the
-        magnifier opens placement analysis.
+        Choose Schema connectivity at the top left. The check includes all formal links, including axioms, types and
+        hidden nodes. Colors and numbers match graph nodes to components. Select a component to zoom in or check the box
+        to show all its terms. If errors are reported, check the listed constituents first. Select one node and choose
+        Support and definition chain. This command and Schema connectivity work without an OSS. In a current schema
+        linked to an OSS, the magnifier opens placement analysis.
       </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>

@@ -37,6 +37,10 @@ export function HelpOssGraphEn() {
   return (
     <>
       <h1 className='sm:pr-24'>{tx('tx.oss')}</h1>
+      <p>
+        Select an operation with a schema. The Analysis tab checks placement and connectivity while keeping graph tools
+        available.
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-64'>
           <h2>Graph settings</h2>

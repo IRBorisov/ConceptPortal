@@ -279,7 +279,10 @@ export function TGFlow() {
       const frame = requestAnimationFrame(() => {
         isLoadingSelection.current = false;
       });
-      return () => cancelAnimationFrame(frame);
+      return () => {
+        cancelAnimationFrame(frame);
+        isLoadingSelection.current = false;
+      };
     },
     [viewportInitialized, selectedCst, setNodes, readyForUpdate]
   );
@@ -310,7 +313,10 @@ export function TGFlow() {
       const frame = requestAnimationFrame(() => {
         isLoadingSelection.current = false;
       });
-      return () => cancelAnimationFrame(frame);
+      return () => {
+        cancelAnimationFrame(frame);
+        isLoadingSelection.current = false;
+      };
     },
     [selectedEdges, setEdges, readyForUpdate, viewportInitialized]
   );

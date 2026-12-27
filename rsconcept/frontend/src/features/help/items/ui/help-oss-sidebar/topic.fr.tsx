@@ -30,6 +30,13 @@ export function HelpOssSidebarFr() {
         le déterminer. Les outils du graphe restent disponibles dans les deux onglets. Pour modifier une constituante,
         ouvrez « Contenu ».
       </p>
+      <p>
+        Survolez un identifiant pour voir la formule. Développez « Appui et chaîne de définition » puis sélectionnez une
+        dépendance pour en tracer le chemin. Cliquez sur un schéma pour le centrer. Une introduction tardive peut aussi
+        dépendre de l’ordre de synthèse. Les effectifs des filtres peuvent donc se recouper. La synthèse complète exige
+        toutes les sources. Les copies distinctes demandent de distinguer leurs chemins d’héritage. Le bouton en bas
+        ouvre le contrôle de connexité. <LinkTopic text='Définitions du thésaurus' topic={HelpTopic.THESAURUS} />.
+      </p>
       <p className='m-0'>
         <IconLeftOpen className='inline-icon' />
         {'\u2009'} Le panneau latéral du SOS permet de modifier rapidement le contenu d'un{' '}

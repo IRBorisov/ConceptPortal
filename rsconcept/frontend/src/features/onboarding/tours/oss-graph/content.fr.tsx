@@ -90,10 +90,10 @@ export const ossGraphContentFr: Record<string, TourStepContent> = {
         Appuyez sur <IconShowSidebar value={true} isBottom={false} className='inline-icon' /> ou <kbd>V</kbd> pour
         ouvrir le <TourHelpLink text='panneau de contenu' topic={HelpTopic.UI_OSS_SIDEBAR} /> : édition des
         constituantes du schéma de l&apos;opération sélectionnée — filtre, création, clone, suppression, ordre, graphe
-        des termes et graphe des échelons. Sélectionnez une opération avec un schéma lié pour remplir le panneau. Dans
-        le panneau de contenu, ouvrir « Analyse » et filtrer les constituantes propres. Choisir une ligne pour voir le
-        premier lieu de définition possible. Développer « Appui et chaîne de définition » pour examiner les dépendances.
-        Les outils du graphe restent disponibles dans « Analyse ». Pour modifier les constituantes, ouvrez « Contenu ».
+        des termes et graphe des échelons. Sélectionnez une opération avec un schéma lié et ouvrez « Analyse ». Survolez
+        un identifiant pour voir sa formule. Choisissez une ligne pour voir le premier lieu de définition possible et
+        développez « Appui et chaîne de définition ». Vérifiez la connexité en bas. Les outils du graphe restent
+        disponibles. Pour modifier les constituantes, ouvrez « Contenu ».
       </p>
     )
   }

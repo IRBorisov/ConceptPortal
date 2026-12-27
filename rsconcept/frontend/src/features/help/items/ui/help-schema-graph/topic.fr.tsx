@@ -42,9 +42,12 @@ export function HelpSchemaGraphFr() {
     <>
       <h1>{tx('tx.termGraph')}</h1>
       <p>
-        La connexité tient compte de toutes les relations formelles, y compris les axiomes, les types et les nœuds
-        masqués. Choisir une composante pour la mettre en évidence. Fermer pour revenir. Dans la version actuelle du
-        schéma, la loupe analyse le placement de la constituante sélectionnée dans un schéma opérationnel.
+        En haut à gauche, ouvrez « Connexité du schéma ». Le contrôle inclut toutes les relations formelles, les
+        axiomes, les types et les nœuds masqués. Les couleurs et les numéros relient les nœuds aux composantes.
+        Sélectionnez une composante pour la cadrer ou cochez la case pour afficher tous les termes. En cas d’erreur,
+        vérifiez les constituants indiqués. Sélectionnez un nœud et ouvrez « Appui et chaîne de définition ». Cette
+        commande et le contrôle de connexité fonctionnent sans schéma opérationnel. Dans un schéma actuel lié à un
+        schéma opérationnel, la loupe ouvre l’analyse du placement.
       </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>

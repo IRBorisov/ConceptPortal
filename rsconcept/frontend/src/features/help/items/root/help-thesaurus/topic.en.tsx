@@ -252,6 +252,57 @@ export function HelpThesaurusEn() {
         </li>
       </ul>
 
+      <h2>Constituent analysis</h2>
+      <p>An added constituent is a constituent introduced directly in a synthesis result.</p>
+      <ul>
+        <li>
+          <b>{tx('tx.placement.support')}</b> — The members of the schema core referenced directly or indirectly by a
+          definition. Its chain also includes intermediate concepts. For D2 = card(D1) with D1 = X1×X1 the chain
+          contains X1, D1 and D2. If D1 is outside the core, only X1 supports D2.
+        </li>
+        <li>
+          <b>{tx('tx.placement.first')}</b> — A schema where the entire chain can be defined and no predecessor in the
+          synthesis graph can express it. Several such schemas may exist.
+        </li>
+        <li>
+          <b>{tx('tx.placement.sources')}</b> — A set of input schemas sufficient for the entire chain, including the
+          required identifications. Removing any member makes the set insufficient.
+        </li>
+        <li>
+          <b>{tx('tx.placement.lateLong')}</b> — A predecessor of the schema where the constituent was introduced can
+          already express the entire chain.
+        </li>
+        <li>
+          <b>{tx('tx.placement.timely')}</b> — In the current graph, the chain first becomes expressible where the
+          constituent was introduced.
+        </li>
+        <li>
+          <b>{tx('tx.placement.fullLong')}</b> — The definition requires every input schema in this branch and cannot be
+          expressed earlier.
+        </li>
+        <li>
+          <b>{tx('tx.placement.orderLong')}</b> — A different valid synthesis order could combine the required sources
+          earlier. This can also apply to a constituent introduced late.
+        </li>
+        <li>
+          <b>{tx('tx.placement.brief.copies')}</b> — The definition uses distinct copies of one schema that were not
+          identified with each other. Their inheritance paths must be distinguished to compare sources.
+        </li>
+        <li>
+          <b>{tx('tx.placement.connectivity')}</b> — Primitive concepts X, C and S belong to the same component if
+          formal links connect them in either direction. A shared axiom or type declaration suffices. Hidden nodes count
+          too.
+        </li>
+        <li>
+          <b>{tx('tx.placement.defect')}</b> — Primitive concepts fall into two or more components. Errors in
+          definitions or types must be resolved before a conclusion is possible.
+        </li>
+      </ul>
+      <p>
+        <LinkTopic text='Term graph' topic={HelpTopic.UI_GRAPH_TERM} /> ·{' '}
+        <LinkTopic text='OSS sidebar' topic={HelpTopic.UI_OSS_SIDEBAR} />
+      </p>
+
       <h2>{tx('tx.oss.relativization')}</h2>
       <p>
         <IconRelativization className='inline-icon' />

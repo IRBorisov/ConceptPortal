@@ -37,8 +37,13 @@ export function DlgShowTermGraph() {
 
   return (
     <ModalView
-      className='relative w-[calc(100dvw-3rem)] h-[calc(100dvh-3rem)]'
-      fullScreen
+      className={
+        connectivity
+          ? 'w-[calc(100dvw-2.5rem)] h-[calc(100dvh-5rem)] max-h-[calc(100svh-5rem)] overflow-hidden border-t'
+          : 'relative w-[calc(100dvw-3rem)] h-[calc(100dvh-3rem)]'
+      }
+      flush={connectivity}
+      fullScreen={!connectivity}
       noFooterButton={connectivity}
       header={tx(connectivity ? 'tx.placement.connectivity' : 'tx.termGraph')}
     >
