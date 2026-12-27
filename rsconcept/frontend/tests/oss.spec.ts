@@ -171,6 +171,66 @@ test('OSS analysis keeps the graph tools, layout and sidebar shortcut', async ({
   await expect(panel.getByRole('article')).toBeInViewport();
 });
 
+test('a standalone schema shows definition support and keeps connectivity inside the dialog frame', async ({
+  page,
+  api
+}) => {
+  const schema = createRSFormMock(457);
+  schema.items.push(
+    createCstMock(11, 'X1', CstType.BASE),
+    createCstMock(12, 'X2', CstType.BASE),
+    createCstMock(13, 'D1', CstType.TERM, 'X1×X1'),
+    createCstMock(14, 'D2', CstType.TERM, 'card(D1)')
+  );
+  api.dataRSForms.set(schema.id, schema);
+  await page.goto('/rsforms/457?tab=2&active=14');
+  const chain = page.getByRole('button', { name: 'Опора и цепочка определения', exact: true });
+  await expect(page.getByRole('button', { name: 'Анализ размещения в ОСС' })).toHaveCount(0);
+  await chain.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('listitem')).toHaveCount(3);
+  await expect(dialog).toContainText('D2 ← D1');
+  await expect(dialog).toContainText('D1 ← X1');
+  await expect(dialog).not.toContainText('X2');
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Граф', exact: true }).click();
+  await page.getByRole('button', { name: /Показать полный граф/ }).click();
+  const base = page.locator('.react-flow__node[data-id="11"]');
+  await base.click();
+  await expect(base).toHaveClass(/selected/);
+  await chain.click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Связность КС', exact: true }).click();
+  await expect(dialog).toContainText('Дефект связности КС');
+  const sidebar = dialog.locator('aside');
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() =>
+        sidebar.evaluate(el => {
+          const frame = el.closest('[role="dialog"]')!;
+          const rect = frame.getBoundingClientRect();
+          const list = el.getBoundingClientRect();
+          const graph = frame.querySelector('.react-flow')!.getBoundingClientRect();
+          const header = frame.querySelector('h1')!.getBoundingClientRect();
+          return Math.max(
+            Math.abs(rect.right - frame.clientLeft - list.right),
+            Math.abs(rect.bottom - frame.clientTop - list.bottom),
+            Math.abs(header.bottom - graph.top),
+            Math.abs(window.innerWidth < 768 ? graph.bottom - list.top : graph.right - list.left),
+            el.scrollWidth - el.clientWidth
+          );
+        })
+      )
+      .toBeLessThan(2);
+    await expect(dialog.locator('.react-flow__node').first()).toBeInViewport();
+    await expect(dialog.locator('.react-flow__node').last()).toBeInViewport();
+  }
+  await sidebar.getByRole('button', { name: /Компонента 2/ }).click();
+  await expect(sidebar.getByRole('button', { name: /Компонента 2/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({ page, api }) => {
   const ossID = 401;
   api.dataOss.set(ossID, createOssMock(ossID, 'Тестовая ОСС'));

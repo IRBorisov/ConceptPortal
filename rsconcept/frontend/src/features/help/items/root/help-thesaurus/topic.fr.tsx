@@ -254,6 +254,57 @@ export function HelpThesaurusFr() {
         </li>
       </ul>
 
+      <h2>Analyse des constituants</h2>
+      <p>Un constituant ajouté est un constituant propre introduit dans le résultat d’une synthèse.</p>
+      <ul>
+        <li>
+          <b>{tx('tx.placement.support')}</b> — Les constituants du noyau dont dépend la définition, directement ou
+          indirectement. La chaîne comprend aussi les concepts intermédiaires. Pour D2 = card(D1) avec D1 = X1×X1, elle
+          contient X1, D1 et D2. Si D1 ne fait pas partie du noyau, seul X1 sert d’appui à D2.
+        </li>
+        <li>
+          <b>{tx('tx.placement.first')}</b> — Schéma où la chaîne entière peut être définie sans qu’elle puisse l’être
+          dans un prédécesseur du graphe de synthèse. Plusieurs schémas peuvent remplir cette condition.
+        </li>
+        <li>
+          <b>{tx('tx.placement.sources')}</b> — Ensemble de schémas initiaux suffisant pour toute la chaîne, compte tenu
+          des identifications. Le retrait d’un seul schéma le rend insuffisant.
+        </li>
+        <li>
+          <b>{tx('tx.placement.lateLong')}</b> — La chaîne entière peut déjà être exprimée dans un prédécesseur du
+          schéma d’introduction.
+        </li>
+        <li>
+          <b>{tx('tx.placement.timely')}</b> — Dans le graphe actuel, le premier lieu possible est celui où le
+          constituant a été introduit.
+        </li>
+        <li>
+          <b>{tx('tx.placement.fullLong')}</b> — La définition requiert tous les schémas initiaux de cette branche et ne
+          peut être formulée plus tôt.
+        </li>
+        <li>
+          <b>{tx('tx.placement.orderLong')}</b> — Un autre ordre de synthèse admissible permettrait de réunir les
+          sources nécessaires plus tôt. Un constituant peut aussi avoir été introduit tardivement.
+        </li>
+        <li>
+          <b>{tx('tx.placement.brief.copies')}</b> — La définition utilise plusieurs copies d’un même schéma sans
+          identification entre elles. La comparaison des sources exige de distinguer les chemins d’héritage.
+        </li>
+        <li>
+          <b>{tx('tx.placement.connectivity')}</b> — Les concepts primitifs X, C et S appartiennent à une même
+          composante lorsqu’un chemin de relations formelles les relie, quel que soit le sens des liens. Un axiome ou un
+          typage commun suffit. Les nœuds masqués comptent aussi.
+        </li>
+        <li>
+          <b>{tx('tx.placement.defect')}</b> — Les concepts primitifs se répartissent entre plusieurs composantes. Il
+          faut corriger les erreurs de définition ou de typage avant de conclure.
+        </li>
+      </ul>
+      <p>
+        <LinkTopic text='Graphe des termes' topic={HelpTopic.UI_GRAPH_TERM} /> ·{' '}
+        <LinkTopic text='Panneau latéral du schéma opérationnel' topic={HelpTopic.UI_OSS_SIDEBAR} />
+      </p>
+
       <h2>{tx('tx.oss.relativization')}</h2>
       <p>
         <IconRelativization className='inline-icon' />

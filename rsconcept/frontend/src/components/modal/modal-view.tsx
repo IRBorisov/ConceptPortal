@@ -21,6 +21,9 @@ import { ModalPortal } from './modal-portal';
 import { useModalPlacement } from './use-modal-placement';
 
 interface ModalViewProps extends ModalProps {
+  /** Let edge-to-edge views meet the frame and clip them to its rounded corners. */
+  flush?: boolean;
+
   /** Float all UI elements on top of contents. */
   fullScreen?: boolean;
 
@@ -44,6 +47,7 @@ export function ModalView({
   hideHelpWhen,
   noFooterButton,
   fullScreen,
+  flush,
   onHide,
   ...restProps
 }: React.PropsWithChildren<ModalViewProps>) {
@@ -70,7 +74,11 @@ export function ModalView({
         <ModalBackdrop onHide={handleHide} />
         <div
           ref={setElement}
-          className={cn('cc-animate-modal', 'relative grid px-1 pb-1', 'border-2 rounded-xl bg-background')}
+          className={cn(
+            'cc-animate-modal',
+            'relative grid border-2 rounded-xl bg-background',
+            flush ? 'overflow-hidden' : 'px-1 pb-1'
+          )}
           role='dialog'
         >
           {helpTopic && !hideHelpWhen?.() ? (

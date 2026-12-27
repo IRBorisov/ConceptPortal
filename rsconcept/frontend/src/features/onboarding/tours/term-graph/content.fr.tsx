@@ -29,9 +29,9 @@ export const termGraphContentFr: Record<string, TourStepContent> = {
       <p>
         L&apos;onglet Graphe ouvre le <TourHelpLink text='graphe des termes' topic={HelpTopic.UI_GRAPH_TERM} /> : liens
         entre constituantes par définition formelle et attribution — pratique pour voir la structure entière du schéma.
-        La connexité tient compte de toutes les relations formelles, y compris les axiomes, les types et les nœuds
-        masqués. Choisir une composante pour la mettre en évidence. Fermer pour revenir. La loupe analyse le placement
-        de la constituante sélectionnée dans un schéma opérationnel.
+        Sélectionnez un nœud et ouvrez « Appui et chaîne de définition ». Cette commande et le contrôle de connexité
+        fonctionnent sans schéma opérationnel. Dans un schéma actuel lié à un schéma opérationnel, la loupe ouvre
+        l’analyse du placement.
       </p>
     )
   },

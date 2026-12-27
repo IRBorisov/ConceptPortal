@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Graph } from '../graph';
 
 import { type Operation, type OperationSchema, OperationType } from './oss';
-import { analyzeConnectivity, analyzePlacement } from './oss-analysis';
+import { analyzeConnectivity, analyzeDefinition, analyzePlacement } from './oss-analysis';
 import { type Constituenta, CstType, type RSForm } from './rsform';
 import { buildFormalDependencyGraph } from './rsform-api';
 
@@ -74,6 +74,28 @@ function setup() {
   }
   return { ops, forms, run, oss };
 }
+
+describe('definition analysis without an OSS', () => {
+  it('follows suppliers into the core but excludes consumers and unrelated axioms', () => {
+    const schema = form(1, ['X1', 'X2', 'D1:X1×X1', 'A1:card(D1)>0', 'D2:card(D1)', 'D3:D2+1', 'D4:X2×']);
+    schema.items[6].analysis.success = false;
+    const result = analyzeDefinition(schema, schema.items[5]);
+    expect(result.chain.map(c => c.alias)).toEqual(['X1', 'D1', 'D2', 'D3']);
+    expect(result.support.map(c => c.alias)).toEqual(['X1', 'D1']);
+    expect(result.errors).toEqual([]);
+    expect(analyzeDefinition(schema, schema.items[6]).errors).toEqual([schema.items[6]]);
+  });
+  it('includes manual types and does not count the target as its own support', () => {
+    const schema = form(1, ['X1', 'S1:ℬ(X1)', 'X2']);
+    schema.items[1].typification_manual = 'ℬ(X1×X2)';
+    expect(
+      analyzeDefinition(schema, schema.items[1])
+        .support.map(c => c.alias)
+        .sort()
+    ).toEqual(['X1', 'X2']);
+    expect(analyzeDefinition(schema, schema.items[0]).support).toEqual([]);
+  });
+});
 
 describe('formal connectivity', () => {
   it('counts isolated primitives but not constant expressions', () => {

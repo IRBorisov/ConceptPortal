@@ -33,8 +33,9 @@ export function HelpSchemaEditorEn() {
     <>
       <h1>{tx('tx.cst.edit.ui')}</h1>
       <p>
-        In the current version of a schema linked to an OSS, save or discard pending changes to see the placement
-        analysis magnifier. For inherited constituents, follow the link to the defining schema.
+        Save or discard pending changes. Support and definition chain shows dependencies within this schema. In D2 ← D1,
+        D2 depends directly on D1. In the current version of a schema linked to an OSS, the magnifier opens placement
+        analysis. For an inherited constituent, follow the link to its original definition.
       </p>
 
       <div className='flex flex-col sm:flex-row sm:gap-3'>

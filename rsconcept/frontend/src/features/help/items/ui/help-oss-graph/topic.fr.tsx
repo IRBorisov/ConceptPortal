@@ -37,6 +37,10 @@ export function HelpOssGraphFr() {
   return (
     <>
       <h1 className='sm:pr-24'>{tx('tx.oss')}</h1>
+      <p>
+        Sélectionnez une opération avec un schéma. L’onglet « Analyse » permet de vérifier le placement et la connexité
+        tout en conservant les outils du graphe.
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-64'>
           <h2>Paramètres du graphe</h2>
