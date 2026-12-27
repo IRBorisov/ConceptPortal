@@ -39,6 +39,7 @@ export function DlgShowTermGraph() {
     <ModalView
       className='relative w-[calc(100dvw-3rem)] h-[calc(100dvh-3rem)]'
       fullScreen
+      noFooterButton={connectivity}
       header={tx(connectivity ? 'tx.placement.connectivity' : 'tx.termGraph')}
     >
       <MiniButton

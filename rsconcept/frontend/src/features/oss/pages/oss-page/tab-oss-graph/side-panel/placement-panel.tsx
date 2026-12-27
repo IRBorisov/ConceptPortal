@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 
 import { useTx } from '@/i18n';
+import { filterConstituentaByQuery } from '@/services/search';
 import { analyzeConnectivity, type Placement } from '@rsconcept/domain/library/oss-api';
 
 import { useConceptNavigation } from '@/app';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 
-import { IconExternalLink, IconLinkAll, IconSearch } from '@/components/icons';
+import { IconExternalLink, IconLinkAll } from '@/components/icons';
+import { SearchBar } from '@/components/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/input/select';
 import { cn } from '@/components/utils';
 
 import { type PlacementState } from './use-placement';
@@ -64,11 +67,13 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
     );
   const connectivity = analyzeConnectivity(schema);
   const current = target?.item ? schema.cstByID.get(target.item) : null;
-  const rows = analysis.rows.filter(
-    r =>
-      matches(r, filter) &&
-      (r.item.alias + ' ' + r.item.term_resolved).toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const byItem = new Map(analysis.rows.map(r => [r.item, r]));
+  const found = filterConstituentaByQuery([...byItem.keys()], query).map(item => byItem.get(item)!);
+  const rows = found.filter(r => matches(r, filter));
+  const options = filters.map(value => ({
+    value,
+    label: tx(labels[value]) + ' · ' + found.filter(r => matches(r, value)).length
+  }));
   const inherited = analysis.routes.filter(
     r => current?.is_inherited && r.copies.get(current.id)?.some(c => !c.is_inherited)
   );
@@ -80,34 +85,47 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
             {tx('tx.placement.missing')} · {tx('tx.placement.retry')}
           </button>
         ) : null}
-        <div className='flex items-center gap-2 px-3 py-1.5 border-b bg-background'>
-          <IconSearch className='text-muted-foreground shrink-0' size='1.1rem' />
-          <input
-            type='search'
-            aria-label={tx('tx.general.search')}
-            className='bg-transparent flex-1 min-w-0 py-1'
-            placeholder={tx('tx.general.search')}
-            value={query}
-            onChange={e => {
-              setQuery(e.target.value);
+        <div className='flex items-center gap-2 px-1 py-1 border-b bg-background'>
+          <label className='sr-only' htmlFor='oss-placement-search'>
+            {tx('tx.general.search')}
+          </label>
+          <SearchBar
+            id='oss-placement-search'
+            noBorder
+            className='min-w-0 flex-1'
+            query={query}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && query) {
+                event.stopPropagation();
+                event.preventDefault();
+                setQuery('');
+              }
+            }}
+            onChangeQuery={value => {
+              setQuery(value);
               select({ schema: schema.id, item: null });
             }}
           />
-          <select
-            className='max-w-[55%] bg-card border rounded text-sm py-1 px-1'
-            aria-label={tx('tx.general.filter')}
+          <Select
+            items={options}
             value={filter}
-            onChange={e => {
-              setFilter(e.target.value as Filter);
+            onValueChange={value => {
+              if (!value) return;
+              setFilter(value);
               select({ schema: schema.id, item: null });
             }}
           >
-            {filters.map(key => (
-              <option key={key} value={key}>
-                {tx(labels[key])} · {analysis.rows.filter(r => matches(r, key)).length}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className='max-w-[55%] px-2 h-8 rounded text-sm' aria-label={tx('tx.general.filter')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align='end'>
+              {options.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className='min-h-14 flex-1 overflow-auto'>
           {rows.map(r => (
@@ -230,7 +248,7 @@ function PlacementDetails({ state, row }: { state: PlacementState; row: Placemen
   }
   return (
     <article
-      className='max-h-[53%] overflow-auto px-3 py-2 border-t-2 bg-background text-sm space-y-1.5'
+      className='max-h-[53%] wrap-anywhere overflow-auto px-3 py-2 border-t-2 bg-background text-sm space-y-1.5'
       aria-live='polite'
     >
       <div className='flex gap-2 items-center justify-between'>

@@ -6,12 +6,16 @@ import { type RSForm } from '@rsconcept/domain/library';
 import { analyzeConnectivity } from '@rsconcept/domain/library/oss-api';
 
 import { DiagramFlow } from '@/components/flow/diagram-flow';
+import { Checkbox } from '@/components/input';
 import { cn } from '@/components/utils';
 
 import { applyLayout, type TGNode } from '../../components/term-graph/graph/tg-models';
 import { TGNodeTypes } from '../../components/term-graph/graph/tg-node-types';
 
 import { flowOptions } from './tg-readonly-flow';
+
+// Node bounds exclude the term captions below each circle.
+const fitOptions = { padding: { x: '23%', y: '17%' }, maxZoom: 1.4 } as const;
 
 export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins?: Record<number, string> }) {
   const tx = useTx();
@@ -54,8 +58,8 @@ export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins
     setFocus(index);
     void fitView({
       nodes: index === null ? undefined : components[index].members.map(id => ({ id: String(id) })),
-      duration: 200,
-      maxZoom: 1.5
+      ...fitOptions,
+      duration: 200
     });
   }
   return (
@@ -64,7 +68,7 @@ export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins
         {...flowOptions}
         key={String(full)}
         minZoom={0.04}
-        fitViewOptions={{ padding: 0.25, maxZoom: 1.4 }}
+        fitViewOptions={fitOptions}
         className='w-full! min-h-0 flex-1'
         nodesDraggable={false}
         nodes={nodes}
@@ -72,22 +76,22 @@ export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins
         nodeTypes={TGNodeTypes}
         onNodeClick={(_, node) => select(Number(node.data.component) - 1)}
       />
-      <aside className='shrink-0 max-md:max-h-[45%] md:w-80 overflow-auto border-l p-3 pt-6 space-y-2 text-sm'>
+      <aside className='shrink-0 max-md:max-h-[45%] md:w-80 overflow-auto border-l p-3 md:pt-6 wrap-anywhere space-y-2 text-sm'>
         <h3 className={cn('font-medium', defect ? 'text-destructive' : 'text-constructive')}>
           {tx(defect ? 'tx.placement.defect' : 'tx.placement.connected')}
         </h3>
         <p>{tx('tx.placement.formal')}</p>
-        <label className='flex gap-2 items-center cursor-pointer'>
-          <input
-            type='checkbox'
-            checked={full}
-            onChange={e => {
-              setFocus(null);
-              setFull(e.target.checked);
-            }}
-          />
-          {tx('tx.placement.showTerms')}
-        </label>
+        <Checkbox
+          role='checkbox'
+          aria-checked={full}
+          className='[&>span]:whitespace-normal [&>div]:shrink-0'
+          label={tx('tx.placement.showTerms')}
+          value={full}
+          onChange={checked => {
+            setFocus(null);
+            setFull(checked);
+          }}
+        />
         <button type='button' className='text-primary hover:underline' onClick={() => select(null)}>
           {tx('tx.placement.showAll')} · {components.length}
         </button>
