@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import { useTx } from '@/i18n';
 import { type Constituenta } from '@rsconcept/domain/library';
@@ -18,7 +18,6 @@ import { useMoveConstituents } from '@/features/rsform/backend/use-move-constitu
 import { useMutatingRSForm } from '@/features/rsform/backend/use-mutating-rsform';
 import { useRSForm } from '@/features/rsform/backend/use-rsform';
 import { useUpdateConstituenta } from '@/features/rsform/backend/use-update-constituenta';
-import { MiniRSFormStats } from '@/features/rsform/components/mini-rsform-stats';
 import { ViewConstituents } from '@/features/rsform/components/view-constituents';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 import { hasActiveCstFilter, useCstSearchStore } from '@/features/rsform/stores/cst-search';
@@ -28,20 +27,22 @@ import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editi
 import { MiniButton } from '@/components/control';
 import { type DataTableRowDrop } from '@/components/data-table';
 import { IconMoveDown, IconMoveUp } from '@/components/icons';
-import { useFitHeight } from '@/stores/app-layout';
 import { PARAMETER, prefixes } from '@/utils/constants';
 
 import { ToolbarSchema } from './toolbar-schema';
 
 interface ViewSchemaProps {
+  initial: number | null;
+  onActive: (id: number | null) => void;
   schemaID: number;
   isMutable: boolean;
 }
 
-export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
+export function ViewSchema({ schemaID, isMutable, initial, onActive }: ViewSchemaProps) {
   const tx = useTx();
   const { schema } = useRSForm({ itemID: schemaID });
-  const [activeID, setActiveID] = useState<number | null>(null);
+  const activeID = initial;
+  const setActiveID = onActive;
   const activeCst = activeID ? (schema.cstByID.get(activeID) ?? null) : null;
   const showEditCst = useRsformDialogsStore(state => state.showEditCst);
   const router = useConceptNavigation();
@@ -61,8 +62,6 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
   const canReorderConstituents = isMutable && !isProcessing && schema.items.length > 1 && !hasActiveFilter;
   const canMoveActive = canReorderConstituents && !!activeCst && !isManagedConstituenta(activeCst);
   const stats = calculateSchemaStats(schema);
-
-  const listHeight = useFitHeight('14.5rem', '10rem');
 
   useEffect(
     function syncGlobalSchema() {
@@ -200,9 +199,9 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
   }
 
   return (
-    <div className='grid h-full relative cc-fade-in mt-5' style={{ gridTemplateRows: '1fr auto' }}>
+    <div className='flex flex-col flex-1 min-h-0'>
       <ToolbarSchema
-        className='absolute -top-6.5 left-1'
+        className='py-1 px-2 bg-background'
         schema={schema}
         activeCst={activeCst}
         isMutable={isMutable}
@@ -213,14 +212,15 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
 
       <ViewConstituents
         noBorder
-        className='border-y rounded-none'
+        className='flex flex-col flex-1 min-h-0 border-y rounded-none'
         schema={schema}
         activeCst={activeCst}
         isSchemaIssue={isSchemaIssue}
         onActivate={cst => setActiveID(cst.id)}
         enableRowReordering={canReorderConstituents}
         onRowsDropped={handleRowsDropped}
-        maxListHeight={listHeight}
+        maxListHeight='100%'
+        autoScroll
         stopSearchKeyPropagation
         onDoubleClick={isMutable ? handleEditCst : undefined}
         sidebarActions={
@@ -245,7 +245,18 @@ export function ViewSchema({ schemaID, isMutable }: ViewSchemaProps) {
         }
       />
 
-      <MiniRSFormStats className='pr-4 py-2 -ml-4' stats={stats} />
+      <div className='flex justify-between gap-2 text-xs text-muted-foreground px-3 py-2 flex-wrap'>
+        <span>
+          {tx('tx.general.total')} <b className='text-foreground'>{stats.count_all}</b>
+        </span>
+        <span>
+          {tx('tx.cst.original.plural.short')}{' '}
+          <b className='text-foreground'>{stats.count_all - stats.count_inherited}</b>
+        </span>
+        <span>
+          {tx('tx.concept.inherited.plural')} <b className='text-foreground'>{stats.count_inherited}</b>
+        </span>
+      </div>
     </div>
   );
 }

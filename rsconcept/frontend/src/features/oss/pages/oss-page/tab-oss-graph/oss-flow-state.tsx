@@ -28,7 +28,7 @@ export const OssFlowState = ({ children }: React.PropsWithChildren) => {
   const [containMovement, setContainMovement] = useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<OGNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
-  const prevSelectedNodes = useRef<string[]>([]);
+  const prevSelectedNodes = useRef<string[]>(selectedNodes);
   const prevSelectedEdges = useRef<string[]>([]);
 
   const isLoadingSelection = useRef(false);

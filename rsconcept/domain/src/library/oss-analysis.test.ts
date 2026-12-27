@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+
+import { Graph } from '../graph';
+
+import { type Operation, type OperationSchema, OperationType } from './oss';
+import { analyzeConnectivity, analyzePlacement } from './oss-analysis';
+import { type Constituenta, CstType, type RSForm } from './rsform';
+import { buildFormalDependencyGraph } from './rsform-api';
+
+function form(id: number, definitions: string[], parents: number[] = []) {
+  const items = definitions.map((line, i) => {
+    const [alias, definition_formal = ''] = line.split(':');
+    const types: Record<string, CstType> = {
+      X: CstType.BASE,
+      S: CstType.STRUCTURED,
+      D: CstType.TERM,
+      A: CstType.AXIOM,
+      C: CstType.CONSTANT
+    };
+    return {
+      id: id * 10 + i + 1,
+      schema: id,
+      alias,
+      cst_type: types[alias[0]],
+      definition_formal,
+      is_inherited: !!parents[i],
+      analysis: { success: true }
+    } as Constituenta;
+  });
+  return {
+    id,
+    items,
+    graph: buildFormalDependencyGraph(items),
+    cstByID: new Map(items.map(c => [c.id, c])),
+    cstByAlias: new Map(items.map(c => [c.alias, c])),
+    inheritance: parents.map((parent, i) => ({
+      parent,
+      parent_source: Math.floor(parent / 10),
+      child: items[i].id,
+      child_source: id
+    }))
+  } as RSForm;
+}
+function setup() {
+  const forms = [
+    form(1, ['X1']),
+    form(2, ['X1']),
+    form(3, ['X1']),
+    form(4, ['X1', 'X2'], [11, 21]),
+    form(5, ['X1', 'X2', 'X3'], [41, 42, 31]),
+    form(6, ['X1'])
+  ];
+  const graph = new Graph([
+    [1, 4],
+    [2, 4],
+    [4, 5],
+    [3, 5],
+    [5, 7],
+    [6, 7]
+  ]);
+  const ops = [1, 2, 3, 4, 5, 6, 7].map(
+    id =>
+      ({
+        id,
+        result: id,
+        operation_type: graph.at(id)!.inputs.length ? 'synthesis' : 'input',
+        arguments: graph.at(id)!.inputs,
+        substitutions: []
+      }) as unknown as Operation
+  );
+  const oss = { extendedGraph: graph, operationByID: new Map(ops.map(op => [op.id, op])) } as OperationSchema;
+  function run(root: RSForm) {
+    return analyzePlacement(oss, ops[root.id - 1], root, forms).rows;
+  }
+  return { ops, forms, run, oss };
+}
+
+describe('formal connectivity', () => {
+  it('counts isolated primitives but not constant expressions', () => {
+    const schema = form(1, ['X1', 'X2', 'D1:42']);
+    expect(analyzeConnectivity(schema).components).toHaveLength(2);
+    const view = analyzeConnectivity(form(1, ['X1', 'X2', 'D1:card(X1)', 'D2:card(X2)', 'A1:D1=D2', 'D3:D2+1']));
+    expect([...view.overview].sort()).toEqual([11, 12, 13, 14, 15]);
+    expect(view.components[0].members).toContain(16);
+    expect(analyzeConnectivity(schema).defect).toBe(true);
+    expect(analyzeConnectivity(form(1, ['C1', 'D1:42'])).defect).toBe(false);
+  });
+  it.each(['A1:card(X1)=card(X2)', 'S1:ℬ(X1×X2)'])('accepts a single formal bridge %s', bridge => {
+    expect(analyzeConnectivity(form(1, ['X1', 'X2', bridge])).defect).toBe(false);
+  });
+  it('does not infer a defect from invalid expressions', () => {
+    const schema = form(1, ['X1', 'X2', 'D1:X1×']);
+    schema.items[2].analysis.success = false;
+    expect(analyzeConnectivity(schema).defect).toBeNull();
+  });
+});
+
+describe('first expressibility', () => {
+  it.each([
+    ['X1', 1, false, false],
+    ['X1×X2', 4, false, false],
+    ['X1×X2×X3', 5, true, false],
+    ['X1×X3', 5, false, true]
+  ] as const)('places the full chain using %s', (expression, place, full, order) => {
+    const { run } = setup();
+    const rows = run(form(5, ['X1', 'X2', 'X3', 'D1:' + expression, 'D2:card(D1)'], [41, 42, 31]));
+    expect(rows[1]).toMatchObject({ places: [place], late: place !== 5, full, order });
+    expect(rows[1].chain.map(c => c.alias)).toContain('D1');
+  });
+  it('reports both properties when an earlier operation still includes an unnecessary source', () => {
+    expect(setup().run(form(7, ['X1', 'X2', 'X3', 'X4', 'D1:X1×X3'], [51, 52, 53, 61]))[0]).toMatchObject({
+      places: [5],
+      late: true,
+      order: true,
+      sources: [[1, 3]]
+    });
+  });
+  it('preserves alternatives introduced by an identification', () => {
+    const { run, ops } = setup();
+    const root = ops[3];
+    if (root.operation_type !== OperationType.SYNTHESIS) throw new Error();
+    root.substitutions.push({
+      operation: 4,
+      original: 21,
+      substitution: 11,
+      original_schema: 2,
+      original_alias: 'X1',
+      original_term: '',
+      substitution_schema: 1,
+      substitution_alias: 'X1',
+      substitution_term: ''
+    });
+    expect(run(form(4, ['X1', 'D1:card(X1)'], [11]))[0]).toMatchObject({
+      places: [1, 2],
+      sources: [[1], [2]],
+      full: false,
+      late: true
+    });
+  });
+  it('keeps copies in distinct branches separate', () => {
+    const { run, ops, forms, oss } = setup();
+    const branch = ops[3];
+    if (branch.operation_type !== OperationType.SYNTHESIS) throw new Error();
+    branch.arguments.push(3);
+    oss.extendedGraph.addEdge(3, 4);
+    forms[3] = form(4, ['X1', 'X2', 'X3'], [11, 21, 31]);
+    const [row] = run(form(5, ['X1', 'X2', 'D1:X1×X2'], [43, 31]));
+    expect(row.places).toEqual([5]);
+    expect(row.full).toBe(false);
+  });
+  it('stops at local concepts, inaccessible schemas and relativization', () => {
+    const { run, forms, ops } = setup();
+    const local = run(form(5, ['X1', 'D1:card(X1)'])).at(-1)!;
+    expect(local).toMatchObject({ places: [5], reason: 'local', full: false });
+    const schema = form(5, ['X1', 'D1:card(X1)'], [31]);
+    ops[2].operation_type = OperationType.RELATIVIZATION;
+    expect(run(schema)[0].reason).toBe('projection');
+    forms.pop();
+    forms.splice(2, 1);
+    expect(run(schema)[0]).toMatchObject({ places: [], reason: 'missing', full: false });
+  });
+});

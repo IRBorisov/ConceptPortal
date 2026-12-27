@@ -23,6 +23,11 @@ export function HelpOssSidebarFr() {
   return (
     <>
       <h1>{tx('tx.oss.sidebar.contents')}</h1>
+      <p>
+        Dans le panneau de contenu, ouvrir l’analyse du placement. Les compteurs filtrent les constituantes propres.
+        Choisir une ligne pour voir le premier lieu de définition possible et la chaîne complète. « Contenu » rétablit
+        le mode édition.
+      </p>
       <p className='m-0'>
         <IconLeftOpen className='inline-icon' />
         {'\u2009'} Le panneau latéral du SOS permet de modifier rapidement le contenu d'un{' '}

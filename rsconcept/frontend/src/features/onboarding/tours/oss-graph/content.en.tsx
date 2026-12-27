@@ -85,7 +85,9 @@ export const ossGraphContentEn: Record<string, TourStepContent> = {
         Press <IconShowSidebar value={true} isBottom={false} className='inline-icon' /> or <kbd>V</kbd> to open the{' '}
         <TourHelpLink text='contents panel' topic={HelpTopic.UI_OSS_SIDEBAR} />: edit constituents of the selected
         operation&apos;s schema — filter, create, clone, delete, order, term graph and type graph. Select an operation
-        with a linked schema to fill the panel.
+        with a linked schema to fill the panel. Open placement analysis in the contents panel. The counters filter local
+        constituents. Select a row to see the earliest possible definition and its full dependency chain. Choose
+        Contents to return to editing.
       </p>
     )
   }

@@ -32,6 +32,10 @@ export function HelpSchemaEditorEn() {
   return (
     <>
       <h1>{tx('tx.cst.edit.ui')}</h1>
+      <p>
+        For a saved constituent in an OSS, use the magnifier to analyze placement. For inherited constituents, follow
+        the link to the defining schema.
+      </p>
 
       <div className='flex flex-col sm:flex-row sm:gap-3'>
         <div>

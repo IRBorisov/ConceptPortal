@@ -9,6 +9,80 @@ test.beforeEach(({ api }) => {
   api.authAdmin();
 });
 
+test('OSS placement checks the full chain and returns from connectivity without writes', async ({ page, api }) => {
+  const oss = createOssMock(451);
+  const schemas = [452, 453, 454].map(id => createRSFormMock(id));
+  const [a, b, result] = schemas;
+  a.items.push(createCstMock(11, 'X1', CstType.BASE));
+  b.items.push(createCstMock(21, 'X1', CstType.BASE));
+  result.items.push(
+    createCstMock(31, 'X1', CstType.BASE),
+    createCstMock(32, 'X2', CstType.BASE),
+    createCstMock(33, 'D1', CstType.TERM, 'X1×X1'),
+    createCstMock(34, 'D2', CstType.TERM, 'card(D1)')
+  );
+  result.inheritance.push(
+    { child: 31, child_source: 454, parent: 11, parent_source: 452 },
+    { child: 32, child_source: 454, parent: 21, parent_source: 453 }
+  );
+  for (const s of schemas) {
+    const id = s.id - 451;
+    s.read_only = true;
+    api.dataRSForms.set(s.id, s);
+    oss.operations.push({
+      id,
+      oss: oss.id,
+      operation_type: id === 3 ? OperationType.SYNTHESIS : OperationType.INPUT,
+      alias: s.alias,
+      title: s.title,
+      description: '',
+      parent: null,
+      is_import: false,
+      has_additions: true,
+      result: s.id
+    });
+    oss.layout.push({
+      nodeID: 'o' + id,
+      x: id === 3 ? 100 : 200 * (id - 1),
+      y: id === 3 ? 160 : 0,
+      width: 150,
+      height: 40
+    });
+  }
+  oss.arguments.push({ operation: 3, argument: 1 }, { operation: 3, argument: 2 });
+  oss.read_only = true;
+  api.dataOss.set(oss.id, oss);
+  const writes: string[] = [];
+  page.on('request', r => {
+    if (r.method() !== 'GET' && /\/api\/(oss|rsforms)\//.test(r.url())) writes.push(r.url());
+  });
+  await page.goto('/oss/451?analysis=454&constituent=34', { waitUntil: 'domcontentloaded' });
+  const panel = page.locator('aside').filter({ hasText: 'Анализ' });
+  await expect(panel.getByText('Поздно введённая', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /KS_452/ }).first()).toBeVisible();
+  await panel.getByText('Опора и цепочка определения').click();
+  await expect(panel.getByRole('article').getByText('X1×X1', { exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: /Дефект связности/ }).click();
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Связность КС' });
+  await expect(dialog.locator('.react-flow__node')).toHaveCount(2);
+  await dialog.getByRole('checkbox', { name: 'Показать все термы компонент' }).check();
+  await expect(dialog.locator('.react-flow__node')).toHaveCount(4);
+  await dialog.getByRole('button', { name: /Компонента 2/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(panel.getByRole('article').getByText('X1×X1', { exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: 'Содержание', exact: true }).click();
+  await panel.getByText('D1', { exact: true }).first().click();
+  await panel.getByRole('button', { name: 'Анализ', exact: true }).click();
+  await expect(panel.getByRole('article')).toContainText('D1');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(panel.getByText('Поздно введённая', { exact: true })).toBeInViewport();
+  await expect(
+    page.locator('[data-tooltip-id="operation_tooltip"]').filter({ hasText: 'KS_452' }).first()
+  ).toBeInViewport();
+  expect(writes).toEqual([]);
+});
+
 test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({ page, api }) => {
   const ossID = 401;
   api.dataOss.set(ossID, createOssMock(ossID, 'Тестовая ОСС'));
@@ -66,8 +140,9 @@ test('long OSS operation tooltips scroll only their content', async ({ page, api
   expect(await tooltip.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
   await content.hover();
   await page.mouse.wheel(0, 1000);
+  // Fractional tooltip positions can round the three scroll metrics independently.
   await expect
-    .poll(() => content.evaluate(el => el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight))
+    .poll(() => content.evaluate(el => el.scrollTop > 0 && el.scrollHeight - el.clientHeight - el.scrollTop <= 1))
     .toBe(true);
 });
 

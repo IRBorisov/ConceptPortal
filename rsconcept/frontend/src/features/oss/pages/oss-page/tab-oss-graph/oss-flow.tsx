@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { type Connection, type OnNodeDrag, useReactFlow } from '@xyflow/react';
 
@@ -28,6 +28,7 @@ import { useOssEdit } from '../oss-edit-context';
 import { OgConnectionLine } from './graph/og-connection';
 import { type OGNode } from './graph/og-models';
 import { OssGraphNodeTypes } from './graph/og-node-types';
+import { usePlacement } from './side-panel/use-placement';
 import { ContextMenu, useContextMenu } from './context-menu';
 import { CoordinateDisplay } from './coordinate-display';
 import { useOssFlow } from './oss-flow-context';
@@ -56,12 +57,25 @@ export function OssFlow() {
   const router = useConceptNavigation();
   const mainHeight = useMainHeight();
   const { schema, isMutable } = useOssEdit();
+  const placement = usePlacement(schema);
+  const analyzing = !!placement.target;
   const isProcessing = useMutatingOss();
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
   const { containMovement, nodes, onNodesChange, edges, onEdgesChange } = useOssFlow();
 
   const flowRef = useRef<HTMLDivElement>(null);
   useContinuousPan(flowRef);
+  const canvas = useRef<HTMLDivElement>(null);
+  const fitCanvas = useEffectEvent(() => {
+    void fitView({ ...flowOptions.fitViewOptions, maxZoom: 1.45, duration: 0 });
+  });
+  useEffect(function fitResizedCanvas() {
+    const el = canvas.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => fitCanvas());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const showGrid = useOSSGraphStore(state => state.showGrid);
   const showCoordinates = useOSSGraphStore(state => state.showCoordinates);
@@ -159,54 +173,84 @@ export function OssFlow() {
     <div
       ref={flowRef}
       tabIndex={-1}
-      className='relative'
+      className='relative flex flex-col md:flex-row w-dvw max-w-480'
+      style={{ height: mainHeight }}
       onMouseMove={showCoordinates ? handleMouseMove : undefined}
-      onKeyDown={handleKeyDown}
+      onKeyDown={
+        analyzing
+          ? event => {
+              if (event.key === 'Escape') placement.select(null);
+            }
+          : handleKeyDown
+      }
     >
-      {showCoordinates ? <CoordinateDisplay mouseCoords={mouseCoords} className='absolute top-1 right-2' /> : null}
+      <div className='relative min-w-0 min-h-0 flex-1'>
+        {showCoordinates ? <CoordinateDisplay mouseCoords={mouseCoords} className='absolute top-1 right-2' /> : null}
 
-      <ContextMenu isOpen={isContextMenuOpen} onHide={hideContextMenu} {...menuProps} />
+        <ContextMenu isOpen={isContextMenuOpen} onHide={hideContextMenu} {...menuProps} />
 
-      <ToolbarOssGraph
-        className='cc-tab-tools'
-        openContextMenu={openContextMenu}
-        isContextMenuOpen={isContextMenuOpen}
-        hideContextMenu={hideContextMenu}
-      />
+        {!analyzing ? (
+          <ToolbarOssGraph
+            className='cc-tab-tools'
+            openContextMenu={openContextMenu}
+            isContextMenuOpen={isContextMenuOpen}
+            hideContextMenu={hideContextMenu}
+          />
+        ) : null}
 
-      <div data-tour='oss-graph-canvas'>
-        <DiagramFlow
-          {...flowOptions}
-          className={cn(!containMovement && 'cursor-relocate')}
-          height={mainHeight}
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          nodeTypes={OssGraphNodeTypes}
-          showGrid={showGrid}
-          onClick={hideContextMenu}
-          onNodeDoubleClick={handleNodeDoubleClick}
-          onNodeContextMenu={handleNodeContextMenu}
-          onContextMenu={hideContextMenu}
-          onNodeDragStart={handleNodeDragStart}
-          onNodeDrag={handleNodeDrag}
-          onNodeDragStop={handleNodeDragStop}
-          connectionLineComponent={OgConnectionLine}
-          // onConnectStart={handleConnectStart}
-          // onConnectEnd={handleConnectEnd}
-          onConnect={handleConnect}
-        />
+        <div
+          ref={canvas}
+          className={cn('absolute inset-x-0 bottom-0', analyzing ? 'top-8' : 'top-22')}
+          data-tour='oss-graph-canvas'
+        >
+          <DiagramFlow
+            {...flowOptions}
+            className={cn('w-full!', !containMovement && 'cursor-relocate')}
+            height='100%'
+            minZoom={0.12}
+            fitViewOptions={{ ...flowOptions.fitViewOptions, maxZoom: 1.45 }}
+            nodesDraggable={!analyzing}
+            nodesConnectable={!analyzing}
+            nodes={
+              placement.row
+                ? nodes.map(node =>
+                    node.type === 'block'
+                      ? node
+                      : { ...node, data: { ...node.data, analysisRole: placement.role(node.data.operation.id) } }
+                  )
+                : nodes
+            }
+            edges={
+              placement.row
+                ? edges.map(edge => ({
+                    ...edge,
+                    style: {
+                      ...edge.style,
+                      stroke: placement.paths.has(edge.id) ? 'var(--color-primary)' : edge.style?.stroke,
+                      strokeWidth: placement.paths.has(edge.id) ? 2 : 1
+                    }
+                  }))
+                : edges
+            }
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            nodeTypes={OssGraphNodeTypes}
+            showGrid={showGrid}
+            onClick={hideContextMenu}
+            onNodeDoubleClick={analyzing ? undefined : handleNodeDoubleClick}
+            onNodeContextMenu={analyzing ? undefined : handleNodeContextMenu}
+            onContextMenu={hideContextMenu}
+            onNodeDragStart={analyzing ? undefined : handleNodeDragStart}
+            onNodeDrag={handleNodeDrag}
+            onNodeDragStop={analyzing ? undefined : handleNodeDragStop}
+            connectionLineComponent={OgConnectionLine}
+            // onConnectStart={handleConnectStart}
+            // onConnectEnd={handleConnectEnd}
+            onConnect={analyzing ? undefined : handleConnect}
+          />
+        </div>
       </div>
-
-      <SidePanel
-        className={cn(
-          'absolute right-0 top-0 z-sticky w-84 min-h-80',
-          'cc-animate-panel cc-shadow-left',
-          showPanel ? 'translate-x-0' : 'opacity-0 translate-x-full pointer-events-none'
-        )}
-        isMounted={showPanel}
-      />
+      {showPanel || analyzing ? <SidePanel placement={placement} /> : null}
     </div>
   );
 }

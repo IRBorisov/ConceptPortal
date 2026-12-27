@@ -16,7 +16,8 @@ export const conceptEditorContentRu: Record<string, TourStepContent> = {
       <p>
         Вкладка «Понятие» — редактирование одной конституенты в{' '}
         <TourHelpLink text='редакторе конституенты' topic={HelpTopic.UI_SCHEMA_EDITOR} />. Выберите строку в списке
-        слева, чтобы открыть другую конституенту.
+        слева, чтобы открыть другую конституенту. Для сохранённой конституенты из ОСС кнопка с лупой открывает анализ
+        размещения. Для наследованной конституенты можно перейти к месту её введения.
       </p>
     )
   },
@@ -37,8 +38,7 @@ export const conceptEditorContentRu: Record<string, TourStepContent> = {
       <>
         <p>
           Пилюля <IconStatusUnknown className='inline-icon' /> «не проверено» (синяя) — нажмите на неё или{' '}
-          <kbd>{checkHotkey}</kbd>, чтобы{' '}
-          <TourHelpLink text='проверить выражение' topic={HelpTopic.UI_CST_STATUS} />.
+          <kbd>{checkHotkey}</kbd>, чтобы <TourHelpLink text='проверить выражение' topic={HelpTopic.UI_CST_STATUS} />.
         </p>
         <p>
           При ошибках под редактором появляется список — щелчок переносит курсор к фрагменту. Зелёный{' '}
@@ -52,9 +52,7 @@ export const conceptEditorContentRu: Record<string, TourStepContent> = {
     title: 'Дерево разбора и структура типизации',
     body: (
       <>
-        <p>
-          Иконки справа у поля выражения: справка, символьная клавиатура, структура типизации и дерево разбора.
-        </p>
+        <p>Иконки справа у поля выражения: справка, символьная клавиатура, структура типизации и дерево разбора.</p>
         <p>
           <IconTree className='inline-icon' /> <TourHelpLink text='Дерево разбора' topic={HelpTopic.UI_FORMULA_TREE} />{' '}
           — синтаксическое дерево формального выражения: структура и ошибки разбора.

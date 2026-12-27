@@ -9,10 +9,12 @@ import { MiniSelectorOSS } from '@/features/library/components/mini-selector-oss
 import { canToggleCrucial } from '@/features/rsform/utils/constituent-editing';
 
 import { MiniButton } from '@/components/control';
-import { IconCrucial, IconDestroy, IconEdit2, IconNewItem, IconTypeGraph } from '@/components/icons';
+import { IconCrucial, IconDestroy, IconEdit2, IconLinkAll, IconNewItem, IconTypeGraph } from '@/components/icons';
 import { cn } from '@/components/utils';
 import { prepareTooltip } from '@/utils/format';
 
+import { PlacementButton } from '../../../components/placement-button';
+import { useRsformDialogsStore } from '../../../dialogs/rsform-dialog-store';
 import { useSchemaEdit } from '../schema-edit-context';
 
 import { useHandleActions } from './use-handle-actions';
@@ -24,6 +26,7 @@ interface ToolbarTGEditProps {
 
 export function ToolbarTGEdit({ className, graph }: ToolbarTGEditProps) {
   const tx = useTx();
+  const show = useRsformDialogsStore(s => s.showShowTermGraph);
   const router = useConceptNavigation();
   const { schema, selectedCst, isContentEditable, canDeleteSelected, toggleCrucial, isProcessing } = useSchemaEdit();
 
@@ -36,6 +39,12 @@ export function ToolbarTGEdit({ className, graph }: ToolbarTGEditProps) {
   return (
     <div className={cn('cc-icons pointer-events-auto', className)} data-tour='graph-edit'>
       {schema.oss.length > 0 ? <MiniSelectorOSS items={schema.oss} onSelect={handleSelectOss} /> : null}
+      {selectedCst.length === 1 ? <PlacementButton schema={schema} id={selectedCst[0]} /> : null}
+      <MiniButton
+        title={tx('tx.placement.connectivity')}
+        icon={<IconLinkAll size='1.25rem' className='icon-primary' />}
+        onClick={() => show({ schema, connectivity: true })}
+      />
       <MiniButton
         icon={<IconTypeGraph size='1.25rem' className='icon-primary' />}
         title={tx('tx.typeGraph.fromSelected')}

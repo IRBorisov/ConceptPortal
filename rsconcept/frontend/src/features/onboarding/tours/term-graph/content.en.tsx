@@ -28,7 +28,9 @@ export const termGraphContentEn: Record<string, TourStepContent> = {
     body: (
       <p>
         The Graph tab opens the <TourHelpLink text='term graph' topic={HelpTopic.UI_GRAPH_TERM} />: constituent links by
-        formal definition and attribution — useful to see the schema structure as a whole.
+        formal definition and attribution — useful to see the schema structure as a whole. Schema connectivity checks
+        all formal links, including axioms, types and hidden nodes. Select a component to highlight it. Close to return.
+        For a single selected constituent in an OSS, the magnifier opens placement analysis.
       </p>
     )
   },
