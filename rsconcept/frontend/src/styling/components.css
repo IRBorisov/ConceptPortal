@@ -25,6 +25,51 @@
   }
 }
 
+/* One transition keeps the graph edge flush with the sliding panel in both orientations. */
+@property --oss-panel-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.cc-oss-workspace {
+  --panel-size: 56%;
+
+  &[data-panel-open='true'] {
+    --oss-panel-progress: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: --oss-panel-progress var(--duration-move) var(--ease-bezier);
+  }
+
+  .cc-oss-graph {
+    right: 0;
+    bottom: calc(var(--panel-size) * var(--oss-panel-progress));
+  }
+
+  .cc-oss-panel {
+    width: 100%;
+    height: var(--panel-size);
+    translate: 0 calc(100% * (1 - var(--oss-panel-progress)));
+  }
+
+  @variant md {
+    --panel-size: min(25rem, 39vw);
+
+    .cc-oss-graph {
+      right: calc(var(--panel-size) * var(--oss-panel-progress));
+      bottom: 0;
+    }
+
+    .cc-oss-panel {
+      width: var(--panel-size);
+      height: 100%;
+      translate: calc(100% * (1 - var(--oss-panel-progress))) 0;
+    }
+  }
+}
+
 @utility cc-btn-primary {
   color: var(--color-foreground);
   background-color: color-mix(in oklab, var(--clr-sec-200) 90%, transparent);

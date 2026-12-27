@@ -60,7 +60,7 @@ export function OssFlow() {
   const placement = usePlacement(schema);
   const analyzing = !!placement.target;
   const isProcessing = useMutatingOss();
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, getViewport, setViewport } = useReactFlow();
   const { containMovement, nodes, onNodesChange, edges, onEdgesChange } = useOssFlow();
 
   const flowRef = useRef<HTMLDivElement>(null);
@@ -69,13 +69,31 @@ export function OssFlow() {
   const fitCanvas = useEffectEvent(() => {
     void fitView({ ...flowOptions.fitViewOptions, maxZoom: 1.45, duration: 0 });
   });
-  useEffect(function fitResizedCanvas() {
-    const el = canvas.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => fitCanvas());
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  useEffect(
+    function fitResizedCanvas() {
+      const el = canvas.current;
+      if (!el) return;
+      const workspace = flowRef.current;
+      if (!workspace) return;
+      let previous: { width: number; height: number; outerWidth: number; outerHeight: number } | undefined;
+      const observer = new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        const outerWidth = workspace.clientWidth;
+        const outerHeight = workspace.clientHeight;
+        if (previous?.outerWidth !== outerWidth || previous.outerHeight !== outerHeight) {
+          fitCanvas();
+        } else {
+          // Keep the user's zoom and the same graph point at the centre while the panel slides.
+          const { x, y, zoom } = getViewport();
+          void setViewport({ x: x + (width - previous.width) / 2, y: y + (height - previous.height) / 2, zoom });
+        }
+        previous = { width, height, outerWidth, outerHeight };
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    },
+    [getViewport, setViewport]
+  );
 
   const showGrid = useOSSGraphStore(state => state.showGrid);
   const showCoordinates = useOSSGraphStore(state => state.showCoordinates);
@@ -173,7 +191,8 @@ export function OssFlow() {
     <div
       ref={flowRef}
       tabIndex={-1}
-      className='relative flex flex-col md:flex-row w-dvw max-w-480'
+      className='cc-oss-workspace relative overflow-clip w-dvw max-w-480'
+      data-panel-open={showPanel || analyzing}
       style={{ height: mainHeight }}
       onMouseMove={showCoordinates ? handleMouseMove : undefined}
       onKeyDown={
@@ -184,20 +203,18 @@ export function OssFlow() {
           : handleKeyDown
       }
     >
-      <div className='relative min-w-0 min-h-0 flex-1'>
+      {!analyzing ? (
+        <ToolbarOssGraph
+          className='cc-tab-tools md:max-lg:-translate-x-12'
+          openContextMenu={openContextMenu}
+          isContextMenuOpen={isContextMenuOpen}
+          hideContextMenu={hideContextMenu}
+        />
+      ) : null}
+
+      <div className='cc-oss-graph absolute top-0 left-0'>
         {showCoordinates ? <CoordinateDisplay mouseCoords={mouseCoords} className='absolute top-1 right-2' /> : null}
-
         <ContextMenu isOpen={isContextMenuOpen} onHide={hideContextMenu} {...menuProps} />
-
-        {!analyzing ? (
-          <ToolbarOssGraph
-            className='cc-tab-tools'
-            openContextMenu={openContextMenu}
-            isContextMenuOpen={isContextMenuOpen}
-            hideContextMenu={hideContextMenu}
-          />
-        ) : null}
-
         <div
           ref={canvas}
           className={cn('absolute inset-x-0 bottom-0', analyzing ? 'top-8' : 'top-22')}
@@ -250,7 +267,7 @@ export function OssFlow() {
           />
         </div>
       </div>
-      {showPanel || analyzing ? <SidePanel placement={placement} /> : null}
+      <SidePanel placement={placement} />
     </div>
   );
 }

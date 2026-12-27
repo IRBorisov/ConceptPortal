@@ -348,6 +348,65 @@ test(
   }
 );
 
+test('OSS panel slides without moving the graph toolbar or tabs', { tag: '@cross-browser' }, async ({ page, api }) => {
+  api.authAdmin();
+  api.dataOss.set(745, createOssMock(745));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/oss/745?tab=1');
+  const toggle = page.locator('[data-tour="oss-sidebar-toggle"]');
+  await expect(toggle).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1448, 800, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    const motion = await toggle.evaluate(async button => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error('Missing panel toggle');
+      const panel = document.querySelector('aside')!;
+      const canvas = document.querySelector('[data-tour="oss-graph-canvas"]')!;
+      const tabs = document.querySelector('[role="tablist"]')!;
+      const mobile = window.innerWidth < 768;
+      function measure() {
+        const bounds = panel.getBoundingClientRect();
+        const graph = canvas.getBoundingClientRect();
+        return {
+          edge: mobile ? bounds.top : bounds.left,
+          gap: mobile ? bounds.top - graph.bottom : bounds.left - graph.right,
+          toggle: button.getBoundingClientRect().left,
+          tabs: tabs.getBoundingClientRect().left
+        };
+      }
+      const before = measure();
+      const frames = [];
+      for (let i = 0; i < 2; i++) {
+        button.click();
+        await new Promise(requestAnimationFrame);
+        const slide = document
+          .getAnimations()
+          .find(
+            animation => animation instanceof CSSTransition && animation.transitionProperty === '--oss-panel-progress'
+          );
+        if (!slide) throw new Error('Missing panel transition');
+        slide.pause();
+        slide.currentTime = Number(slide.effect!.getTiming().duration) / 2;
+        frames.push(measure());
+        slide.finish();
+        frames.push(measure());
+      }
+      return { before, frames };
+    });
+    const [closing, closed, opening, opened] = motion.frames;
+    for (const step of [closing, opening]) {
+      expect(step.edge).toBeGreaterThan(motion.before.edge);
+      expect(step.edge).toBeLessThan(closed.edge);
+    }
+    expect(opened.edge).toBeCloseTo(motion.before.edge);
+    for (const frame of motion.frames) {
+      expect(Math.abs(frame.gap)).toBeLessThan(1);
+      expect(frame.toggle).toBe(motion.before.toggle);
+      expect(frame.tabs).toBe(motion.before.tabs);
+    }
+  }
+});
+
 test('the OSS panel can be closed with navigation hidden', { tag: '@cross-browser' }, async ({ page, api }) => {
   api.authAdmin();
   api.dataOss.set(705, createOssMock(705));
