@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 
 import { NodeType, type OperationSchema, OperationType } from '@rsconcept/domain/library';
@@ -7,6 +7,7 @@ import { analyzePlacement, placementOperations } from '@rsconcept/domain/library
 import { rsformsApi } from '@/features/rsform/backend/api';
 
 import { useQueryStrings } from '@/hooks/use-query-strings';
+import { usePreferencesStore } from '@/stores/preferences';
 
 import { useOssEdit } from '../../oss-edit-context';
 
@@ -15,21 +16,28 @@ interface Target {
   item: number | null;
 }
 
-export function usePlacement(oss: OperationSchema) {
+export function usePlacement(oss: OperationSchema, enabled: boolean) {
   const { selectedItems, setSelectedNodes, setSelectedEdges } = useOssEdit();
   const selectedOperation =
     selectedItems.length === 1 && selectedItems[0].nodeType === NodeType.OPERATION ? selectedItems[0] : null;
   const query = useQueryStrings();
+  const linkedSchema = Number(query.get('analysis'));
   const [inspection, open] = useState<Target | null>(() =>
-    query.get('analysis')
-      ? { schema: Number(query.get('analysis')), item: Number(query.get('constituent')) || null }
-      : null
+    linkedSchema ? { schema: linkedSchema, item: Number(query.get('constituent')) || null } : null
+  );
+  useEffect(
+    function openLinkedAnalysis() {
+      if (!linkedSchema) return;
+      const preferences = usePreferencesStore.getState();
+      if (!preferences.showOssSidePanel) preferences.toggleShowOssSidePanel();
+    },
+    [linkedSchema]
   );
   const analyzing = !!inspection;
   const result = selectedOperation?.result;
   const target =
     inspection && result ? { schema: result, item: inspection.schema === result ? inspection.item : null } : null;
-  const root = target && original(target.schema);
+  const root = enabled && target ? original(target.schema) : null;
   function original(id: number) {
     return oss.operations.find(op => op.operation_type !== OperationType.REPLICA && op.result === id);
   }

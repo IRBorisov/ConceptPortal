@@ -93,7 +93,7 @@ export const ossGraphContentFr: Record<string, TourStepContent> = {
         des termes et graphe des échelons. Sélectionnez une opération avec un schéma lié pour remplir le panneau. Dans
         le panneau de contenu, ouvrir « Analyse » et filtrer les constituantes propres. Choisir une ligne pour voir le
         premier lieu de définition possible. Développer « Appui et chaîne de définition » pour examiner les dépendances.
-        « Contenu » rétablit le mode édition.
+        Les outils du graphe restent disponibles dans « Analyse ». Pour modifier les constituantes, ouvrez « Contenu ».
       </p>
     )
   }

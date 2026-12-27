@@ -86,8 +86,8 @@ export const ossGraphContentEn: Record<string, TourStepContent> = {
         <TourHelpLink text='contents panel' topic={HelpTopic.UI_OSS_SIDEBAR} />: edit constituents of the selected
         operation&apos;s schema — filter, create, clone, delete, order, term graph and type graph. Select an operation
         with a linked schema to fill the panel. Open Analysis and filter local constituents. Select a row to see where
-        its definition is first possible. Expand “Support and definition chain” to inspect the dependencies. Choose
-        Contents to return to editing.
+        its definition is first possible. Expand “Support and definition chain” to inspect the dependencies. Graph tools
+        remain available in Analysis. Open Contents to edit constituents.
       </p>
     )
   }
