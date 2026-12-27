@@ -22,6 +22,7 @@ const labels = {
   full: 'tx.placement.full',
   unknown: 'tx.placement.unknown',
   invalid: 'tx.placement.invalid',
+  copies: 'tx.placement.copies',
   limit: 'tx.placement.limit',
   local: 'tx.placement.local',
   noFormula: 'tx.placement.noFormula',
@@ -42,7 +43,7 @@ const color = {
   order: 'text-accent-purple-foreground',
   unknown: 'text-muted-foreground'
 };
-const link = 'text-primary hover:underline text-left';
+const link = 'focus-outline text-primary hover:underline text-left';
 
 export function PlacementPanel({ state }: { state: PlacementState }) {
   const tx = useTx();
@@ -92,6 +93,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
           <SearchBar
             id='oss-placement-search'
             noBorder
+            stopKeyPropagation
             className='min-w-0 flex-1'
             query={query}
             onKeyDown={event => {
@@ -137,7 +139,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
                 if (node && r === row) node.scrollIntoView({ block: 'nearest' });
               }}
               className={cn(
-                'w-full flex items-center text-left gap-2 px-3 py-1.5 border-b border-l-[3px] border-l-transparent hover:bg-accent',
+                'focus-outline -outline-offset-2 w-full flex items-center text-left gap-2 px-3 py-1.5 border-b border-l-[3px] border-l-transparent hover:bg-accent',
                 r === row && 'bg-primary/10 border-l-primary'
               )}
               onClick={() => select({ schema: schema.id, item: r.item.id })}
@@ -197,7 +199,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
       <button
         type='button'
         className={cn(
-          'flex items-center gap-2 py-2.5 px-3 border-t text-left text-sm hover:bg-accent bg-background',
+          'focus-outline -outline-offset-2 flex items-center gap-2 py-2.5 px-3 border-t text-left text-sm hover:bg-accent bg-background',
           connectivity.defect ? 'text-destructive' : 'text-primary'
         )}
         onClick={() =>
@@ -301,7 +303,7 @@ function PlacementDetails({ state, row }: { state: PlacementState; row: Placemen
                 key={id}
                 title={operation(id).title}
                 type='button'
-                className='block text-left text-accent-green-foreground font-medium hover:underline'
+                className='focus-outline block text-left text-accent-green-foreground font-medium hover:underline'
                 onClick={() => center(id)}
               >
                 {name(id)}
@@ -338,7 +340,7 @@ function PlacementDetails({ state, row }: { state: PlacementState; row: Placemen
           if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' });
         }}
       >
-        <summary className='cursor-pointer text-primary'>{tx('tx.placement.chain')}</summary>
+        <summary className='focus-outline cursor-pointer text-primary'>{tx('tx.placement.chain')}</summary>
         <p className='py-2'>
           {tx('tx.placement.support')} · {row.support.map(c => c.alias).join(', ') || '—'}
         </p>

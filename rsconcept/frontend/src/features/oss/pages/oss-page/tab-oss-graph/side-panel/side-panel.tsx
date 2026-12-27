@@ -57,7 +57,7 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
         <button
           type='button'
           className={cn(
-            'px-2 h-10 text-sm border-b-2',
+            'focus-outline px-2 h-10 text-sm border-b-2',
             !analyzed ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground'
           )}
           aria-pressed={!analyzed}
@@ -69,7 +69,7 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
           <button
             type='button'
             className={cn(
-              'px-2 h-10 text-sm border-b-2',
+              'focus-outline px-2 h-10 text-sm border-b-2',
               analyzed ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground'
             )}
             aria-pressed={!!analyzed}
@@ -85,7 +85,8 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
           {operation?.alias}
         </span>
         <MiniButton
-          className='md:mr-(--navigation-inset)'
+          tabIndex={0}
+          className='focus-outline md:mr-(--navigation-inset)'
           title={tx('tx.general.close')}
           icon={<IconClose size='1.25rem' />}
           onClick={close}

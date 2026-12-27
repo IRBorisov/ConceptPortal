@@ -13,12 +13,21 @@ import { prefixes } from '@/utils/constants';
 
 interface MiniSelectorOSSProps extends Styling {
   items: LibraryItemReference[];
+  tabIndex?: number;
   title?: string;
   icon?: React.ReactElement;
   onSelect: (event: React.MouseEvent<HTMLElement>, newValue: LibraryItemReference) => void;
 }
 
-export function MiniSelectorOSS({ items, onSelect, className, title, icon, ...restProps }: MiniSelectorOSSProps) {
+export function MiniSelectorOSS({
+  items,
+  onSelect,
+  className,
+  title,
+  icon,
+  tabIndex,
+  ...restProps
+}: MiniSelectorOSSProps) {
   const { elementRef: ossRef, isOpen: isOssOpen, toggle: toggleOss, handleBlur: handleOssBlur } = useDropdown();
   const tx = useTx();
 
@@ -36,6 +45,8 @@ export function MiniSelectorOSS({ items, onSelect, className, title, icon, ...re
         title={title ?? tx('tx.oss.plural')}
         icon={icon ?? <IconOSS size='1.25rem' className='icon-primary' />}
         hideTitle={isOssOpen}
+        tabIndex={tabIndex}
+        className='focus-outline'
         onClick={onToggle}
       />
       {items.length > 1 ? (

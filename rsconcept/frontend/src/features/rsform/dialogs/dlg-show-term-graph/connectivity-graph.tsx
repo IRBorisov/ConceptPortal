@@ -84,7 +84,7 @@ export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins
         <Checkbox
           role='checkbox'
           aria-checked={full}
-          className='[&>span]:whitespace-normal [&>div]:shrink-0'
+          className='focus-outline [&>span]:whitespace-normal [&>div]:shrink-0'
           label={tx('tx.placement.showTerms')}
           value={full}
           onChange={checked => {
@@ -92,7 +92,7 @@ export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins
             setFull(checked);
           }}
         />
-        <button type='button' className='text-primary hover:underline' onClick={() => select(null)}>
+        <button type='button' className='focus-outline text-primary hover:underline' onClick={() => select(null)}>
           {tx('tx.placement.showAll')} · {components.length}
         </button>
         {components.map((group, index) => (
@@ -101,7 +101,7 @@ export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins
             key={group.members[0]}
             aria-pressed={index === focus}
             className={cn(
-              'w-full text-left p-2 border border-l-4 rounded hover:bg-muted',
+              'focus-outline w-full text-left p-2 border border-l-4 rounded hover:bg-muted',
               index === focus && 'bg-muted'
             )}
             style={{ borderLeftColor: hues[index] }}

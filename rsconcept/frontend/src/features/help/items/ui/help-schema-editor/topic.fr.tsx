@@ -33,8 +33,9 @@ export function HelpSchemaEditorFr() {
     <>
       <h1>{tx('tx.cst.edit.ui')}</h1>
       <p>
-        Pour une constituante enregistrée dans un schéma opérationnel, la loupe ouvre l’analyse du placement. Pour une
-        constituante héritée, accéder au schéma qui la définit.
+        Dans la version actuelle du schéma lié à un schéma opérationnel, enregistrer ou annuler les modifications pour
+        afficher la loupe. Ensuite, la loupe ouvre l’analyse du placement. Pour une constituante héritée, accéder au
+        schéma qui la définit.
       </p>
 
       <div className='flex flex-col sm:flex-row sm:gap-3'>

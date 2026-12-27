@@ -72,7 +72,7 @@ export function analyzeConnectivity(schema: RSForm) {
 }
 
 export type PlacementLimit =
-  'missing' | 'invalid' | 'local' | 'projection' | 'limit' | 'mapping' | 'noFormula' | 'noSources';
+  'copies' | 'missing' | 'invalid' | 'local' | 'projection' | 'limit' | 'mapping' | 'noFormula' | 'noSources';
 export interface Placement {
   item: Constituenta;
   chain: Constituenta[];
@@ -99,6 +99,12 @@ function subset(a: number[], b: number[]) {
   return a.every(id => b.includes(id));
 }
 
+function addMinimal(sets: number[][], candidate: number[]) {
+  if (sets.some(s => subset(s, candidate))) return;
+  for (let i = sets.length - 1; i >= 0; --i) if (subset(candidate, sets[i])) sets.splice(i, 1);
+  sets.push(candidate);
+}
+
 /** Inclusion-minimal covers. Never silently truncate the set of alternatives. */
 function covers(choices: number[][]) {
   let sets: number[][] = [[]];
@@ -107,9 +113,7 @@ function covers(choices: number[][]) {
     for (const set of sets) {
       const candidates = options.some(id => set.includes(id)) ? [set] : options.map(id => [...set, id]);
       for (const candidate of candidates) {
-        if (next.some(s => subset(s, candidate))) continue;
-        for (let i = next.length - 1; i >= 0; --i) if (subset(candidate, next[i])) next.splice(i, 1);
-        next.push(candidate);
+        addMinimal(next, candidate);
         if (next.length > maxAlternatives) return null;
       }
     }
@@ -195,7 +199,9 @@ function trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map
         group.push(c);
         mapped.set(id, group);
       }
-      routes.push({ op: prev, path: [...path, prev.id], copies: mapped });
+      // Keep the displayed argument node as well as the operation that owns its schema.
+      const hops = arg === prev.id ? [prev.id] : [arg, prev.id];
+      routes.push({ op: prev, path: [...path, ...hops], copies: mapped });
     }
   }
   return { routes, blocked, failure };
@@ -247,7 +253,8 @@ export function analyzePlacement(oss: OperationSchema, root: Operation, schema: 
     const places = new Set(candidates.map(r => r.op.id));
     result.places = [...places].filter(id => !predecessors.get(id)!.some(parent => places.has(parent)));
     result.late = result.places.some(id => id !== root.id);
-    const choices = needs.map(c => Array.from(new Set(sources.filter(r => r.copies.has(c.id)).map(r => r.op.id))));
+    // A given source can reach this result through several incompatible copies.
+    const choices = needs.map(c => sources.flatMap((r, index) => (r.copies.has(c.id) ? [index] : [])));
 
     if (routes.some(r => r.op.operation_type === OperationType.RELATIVIZATION && needs.some(c => r.copies.has(c.id))))
       return stop('projection');
@@ -261,9 +268,19 @@ export function analyzePlacement(oss: OperationSchema, root: Operation, schema: 
           ? 'local'
           : 'missing'
       );
-    const sets = covers(choices);
-    if (!sets) return stop('limit');
-    result.sources = sets.map(set => set.sort((a, b) => a - b));
+    const routesNeeded = covers(choices);
+    if (!routesNeeded) return stop('limit');
+    const sets = result.sources;
+    for (const cover of routesNeeded) {
+      const ids = cover.map(index => sources[index].op.id);
+      // A set of operation IDs can only represent one occurrence of each source.
+      if (new Set(ids).size === ids.length)
+        addMinimal(
+          sets,
+          ids.sort((a, b) => a - b)
+        );
+    }
+    if (!sets.length) return stop('copies');
     if (root.operation_type !== OperationType.SYNTHESIS) return result;
     if (sets.every(s => s.length === allSources.size)) {
       result.full = !result.late;
