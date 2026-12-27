@@ -29,6 +29,9 @@ const DlgShowAstExtract = React.lazy(() =>
   import('./dlg-show-ast-extract').then(module => ({ default: module.DlgShowAstExtract }))
 );
 const DlgShowQR = React.lazy(() => import('./dlg-show-qr').then(module => ({ default: module.DlgShowQR })));
+const DefinitionChain = React.lazy(() =>
+  import('../components/definition-chain').then(module => ({ default: module.DefinitionChain }))
+);
 const DlgShowTypeGraph = React.lazy(() =>
   import('./dlg-show-type-graph').then(module => ({ default: module.DlgShowTypeGraph }))
 );
@@ -75,6 +78,8 @@ export function RsformDialogHost() {
             return <DlgShowFlatAst />;
           case RsformDialogType.AST_EXTRACT_SUBTREE:
             return <DlgShowAstExtract />;
+          case RsformDialogType.DEFINITION_CHAIN:
+            return <DefinitionChain />;
           case RsformDialogType.SHOW_TYPE_GRAPH:
             return <DlgShowTypeGraph />;
           case RsformDialogType.GRAPH_PARAMETERS:

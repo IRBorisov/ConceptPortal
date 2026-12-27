@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { type DefinitionChainProps } from '../components/definition-chain';
+
 import { type DlgCreateCstProps } from './dlg-create-cst/dlg-create-cst';
 import { type DlgCstTemplateProps } from './dlg-cst-template/dlg-cst-template';
 import { type DlgDeleteCstProps } from './dlg-delete-cst/dlg-delete-cst';
@@ -29,6 +31,7 @@ export const RsformDialogType = {
   RELATIVIZE: 'relativize',
   SHOW_QR_CODE: 'show-qr-code',
   SHOW_FLAT_AST: 'show-flat-ast',
+  DEFINITION_CHAIN: 'definition-chain',
   SHOW_TYPE_GRAPH: 'show-type-graph',
   GRAPH_PARAMETERS: 'graph-parameters',
   SHOW_TERM_GRAPH: 'show-term-graph',
@@ -57,6 +60,7 @@ interface RsformDialogsStore {
   showRelativize: (props: DlgRelativizeProps) => void;
   showShowFlatAst: (props: DlgShowFlatAstProps) => void;
   showShowAstExtract: (props: DlgShowAstExtractProps) => void;
+  showDefinitionChain: (props: DefinitionChainProps) => void;
   showShowTypeGraph: (props: DlgShowTypeGraphProps) => void;
   showShowTermGraph: (props: DlgShowTermGraphProps) => void;
   showGraphParams: () => void;
@@ -86,6 +90,7 @@ export const useRsformDialogsStore = create<RsformDialogsStore>()(set => ({
   showRelativize: props => set({ active: RsformDialogType.RELATIVIZE, props }),
   showShowFlatAst: props => set({ active: RsformDialogType.SHOW_FLAT_AST, props }),
   showShowAstExtract: props => set({ active: RsformDialogType.AST_EXTRACT_SUBTREE, props }),
+  showDefinitionChain: props => set({ active: RsformDialogType.DEFINITION_CHAIN, props }),
   showShowTypeGraph: props => set({ active: RsformDialogType.SHOW_TYPE_GRAPH, props }),
   showShowTermGraph: props => set({ active: RsformDialogType.SHOW_TERM_GRAPH, props }),
   showGraphParams: () => set({ active: RsformDialogType.GRAPH_PARAMETERS, props: null }),

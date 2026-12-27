@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { useTx } from '@/i18n';
 import { type Constituenta, type RSForm } from '@rsconcept/domain/library';
 import { analyzeDefinition } from '@rsconcept/domain/library/oss-api';
@@ -5,17 +7,27 @@ import { analyzeDefinition } from '@rsconcept/domain/library/oss-api';
 import { ModalView } from '@/components/modal';
 import { cn } from '@/components/utils';
 
+import { useRsformDialogsStore } from '../dialogs/rsform-dialog-store';
 import { labelCstType } from '../labels';
 
 import { BadgeConstituenta } from './badge-constituenta';
 
-interface DefinitionChainProps {
+export interface DefinitionChainProps {
   schema: RSForm;
   item: Constituenta;
-  onHide: () => void;
+  trigger: HTMLElement;
 }
 
-export function DefinitionChain({ schema, item, onHide }: DefinitionChainProps) {
+export function DefinitionChain() {
+  const { schema, item, trigger } = useRsformDialogsStore(state => state.props as DefinitionChainProps);
+  const summary = useRef<HTMLDivElement>(null);
+  useEffect(
+    function focusSummary() {
+      summary.current?.focus();
+      return () => trigger.focus({ preventScroll: true });
+    },
+    [trigger]
+  );
   const tx = useTx();
   const { chain, inputs, support, errors } = analyzeDefinition(schema, item);
   return (
@@ -23,10 +35,9 @@ export function DefinitionChain({ schema, item, onHide }: DefinitionChainProps) 
       flush
       header={tx('tx.placement.chain')}
       noFooterButton
-      onHide={onHide}
       className='w-[min(38rem,calc(100dvw-2rem))] text-sm'
     >
-      <div className='border-y bg-muted/40 px-4 py-3 space-y-2'>
+      <div ref={summary} tabIndex={-1} className='outline-hidden border-y bg-muted/40 px-4 py-3 space-y-2'>
         <div className='flex items-center gap-3 font-medium'>
           <BadgeConstituenta value={item} />
           <span className='wrap-anywhere'>{item.term_resolved || labelCstType(item.cst_type)}</span>

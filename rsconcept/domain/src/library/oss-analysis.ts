@@ -12,8 +12,15 @@ function invalid(c: Constituenta) {
   return c.cst_type !== CstType.NOMINAL && (!c.analysis.success || c.is_type_mismatch);
 }
 
+/** Synchronous entry points exhaust the same steps as interruptible clients. */
+function complete<T>(steps: Generator<unknown, T>) {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
 /** Include explicit type references without changing the graph used for evaluation. */
-function dependencies(schema: RSForm) {
+function* dependencies(schema: RSForm) {
   const inputs = new Map<number, number[]>();
   for (const c of schema.items) {
     const ids = new Set(schema.graph.at(c.id)?.inputs);
@@ -24,6 +31,7 @@ function dependencies(schema: RSForm) {
       }
     }
     inputs.set(c.id, Array.from(ids));
+    if (inputs.size % 128 === 0) yield;
   }
   return inputs;
 }
@@ -34,7 +42,12 @@ export interface FormalComponent {
 }
 
 export function analyzeConnectivity(schema: RSForm) {
-  const inputs = dependencies(schema);
+  return complete(connectivitySteps(schema));
+}
+
+/** Yield at traversal checkpoints so the UI can interrupt large schemas. */
+export function* connectivitySteps(schema: RSForm) {
+  const inputs = yield* dependencies(schema);
   const neighbors = new Map<number, number[]>();
   for (const [id, ids] of inputs) neighbors.set(id, [...ids]);
   for (const [id, ids] of inputs) for (const input of ids) neighbors.get(input)?.push(id);
@@ -43,12 +56,14 @@ export function analyzeConnectivity(schema: RSForm) {
   const overview = new Set<number>();
   const parent = new Map<number, number>();
   const seen = new Set<number>();
+  let processed = 0;
   for (const item of schema.items) {
     if (!primitive(item) || seen.has(item.id)) continue;
     const members = [item.id];
     const concepts: Constituenta[] = [];
     seen.add(item.id);
     for (const id of members) {
+      if (++processed % 128 === 0) yield { done: processed, total: schema.items.length, connectivity: true };
       const c = schema.cstByID.get(id)!;
       if (primitive(c)) {
         concepts.push(c);
@@ -106,11 +121,12 @@ function addMinimal(sets: number[][], candidate: number[]) {
 }
 
 /** Inclusion-minimal covers. Never silently truncate the set of alternatives. */
-function covers(choices: number[][]) {
+function* covers(choices: number[][]) {
   let sets: number[][] = [[]];
   for (const options of choices) {
     const next: number[][] = [];
     for (const set of sets) {
+      if (sets.length > 32) yield;
       const candidates = options.some(id => set.includes(id)) ? [set] : options.map(id => [...set, id]);
       for (const candidate of candidates) {
         addMinimal(next, candidate);
@@ -129,11 +145,12 @@ export function placementOperations(oss: OperationSchema, root: number) {
 }
 
 /** Walk each branch separately. A common ancestor in a diamond cannot supply two different copies at once. */
-function trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map<number, RSForm>) {
+function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map<number, RSForm>) {
   const routes: Route[] = [{ op: root, path: [root.id], copies: new Map(schema.items.map(c => [c.id, [c]])) }];
   const blocked = new Map<number, PlacementLimit>();
   let failure: PlacementLimit | undefined;
   for (const route of routes) {
+    yield;
     const { op, copies, path } = route;
     if (op.operation_type !== OperationType.SYNTHESIS) continue;
     if (!op.arguments.length) failure = 'missing';
@@ -207,9 +224,14 @@ function trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map
   return { routes, blocked, failure };
 }
 
-function definitionIndex(schema: RSForm) {
-  const inputs = dependencies(schema);
-  const rank = new Map(schema.graph.topologicalOrder().map((id, i) => [id, i]));
+function definitionIndex(schema: RSForm, inputs = complete(dependencies(schema))) {
+  let graph = schema.graph;
+  for (const c of schema.items) {
+    if (!c.typification_manual) continue;
+    if (graph === schema.graph) graph = schema.graph.clone();
+    for (const parent of inputs.get(c.id) ?? []) graph.addEdge(parent, c.id);
+  }
+  const rank = new Map(graph.topologicalOrder().map((id, i) => [id, i]));
   function closure(ids: number[]) {
     const visited = new Set(ids);
     for (const id of visited) for (const parent of inputs.get(id) ?? []) visited.add(parent);
@@ -233,13 +255,18 @@ export function analyzeDefinition(schema: RSForm, item: Constituenta) {
 }
 
 export function analyzePlacement(oss: OperationSchema, root: Operation, schema: RSForm, ancestors: RSForm[]) {
+  return complete(placementSteps(oss, root, schema, ancestors));
+}
+
+/** Yield completed row counts and checkpoints within expensive branch searches. */
+export function* placementSteps(oss: OperationSchema, root: Operation, schema: RSForm, ancestors: RSForm[]) {
   const forms = new Map([...ancestors, schema].map(form => [form.id, form]));
-  const { routes, blocked, failure } = trace(oss, root, schema, forms);
-  const { inputs, definition } = definitionIndex(schema);
+  const { routes, blocked, failure } = yield* trace(oss, root, schema, forms);
+  const { inputs, definition } = definitionIndex(schema, yield* dependencies(schema));
   const sources = routes.filter(r => r.op.operation_type === OperationType.INPUT);
   const allSources = new Set(sources.map(r => r.op.id));
   const predecessors = new Map(routes.map(r => [r.op.id, oss.extendedGraph.expandAllInputs([r.op.id])]));
-  function evaluate(item: Constituenta): Placement {
+  function* evaluate(item: Constituenta): Generator<void, Placement> {
     const { chain, support } = definition(item);
     const needs = chain.filter(primitive);
     const result: Placement = {
@@ -284,7 +311,7 @@ export function analyzePlacement(oss: OperationSchema, root: Operation, schema: 
           ? 'local'
           : 'missing'
       );
-    const routesNeeded = covers(choices);
+    const routesNeeded = yield* covers(choices);
     if (!routesNeeded) return stop('limit');
     const sets = result.sources;
     for (const cover of routesNeeded) {
@@ -326,6 +353,11 @@ export function analyzePlacement(oss: OperationSchema, root: Operation, schema: 
     }
     return result;
   }
-  const rows = schema.items.filter(c => !c.is_inherited && !c.is_projected).map(evaluate);
+  const items = schema.items.filter(c => !c.is_inherited && !c.is_projected);
+  const rows: Placement[] = [];
+  for (const item of items) {
+    yield { done: rows.length, total: items.length };
+    rows.push(yield* evaluate(item));
+  }
   return { rows, routes, inputs };
 }

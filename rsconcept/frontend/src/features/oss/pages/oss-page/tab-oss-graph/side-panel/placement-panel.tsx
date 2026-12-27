@@ -4,10 +4,11 @@ import { useReactFlow } from '@xyflow/react';
 import { useTx } from '@/i18n';
 import { filterConstituentaByQuery } from '@/services/search';
 import { CstType, OperationType } from '@rsconcept/domain/library';
-import { analyzeConnectivity, type Placement, type PlacementLimit } from '@rsconcept/domain/library/oss-api';
+import { type Placement, type PlacementLimit } from '@rsconcept/domain/library/oss-api';
 import { isBaseSet } from '@rsconcept/domain/library/rsform-api';
 
 import { useConceptNavigation } from '@/app';
+import { AnalysisProgress } from '@/features/rsform/components/analysis-progress';
 import { BadgeConstituenta } from '@/features/rsform/components/badge-constituenta';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 import { labelCstType } from '@/features/rsform/labels';
@@ -70,20 +71,26 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
   const [query, setQuery] = useState('');
   const showGraph = useRsformDialogsStore(s => s.showShowTermGraph);
   const { analysis, schema, root, row, select, target } = state;
+  if (state.cancelled || state.pending || (schema && !analysis))
+    return (
+      <AnalysisProgress
+        cancelled={state.cancelled}
+        loading={state.pending ? { done: state.total - state.pending, total: state.total } : undefined}
+        progress={state.progress}
+        onCancel={state.cancel}
+        onRestart={state.restart}
+      />
+    );
   if (!analysis || !schema || !root)
     return (
-      <>
-        <div className='p-4' role='status'>
-          {state.pending
-            ? tx('tx.placement.progress', { done: state.total - state.pending, total: state.total })
-            : tx('tx.placement.missing')}
-          {state.failed ? (
-            <button type='button' className={link} onClick={state.retry}>
-              {tx('tx.placement.retry')}
-            </button>
-          ) : null}
-        </div>
-      </>
+      <div className='p-4 flex flex-col gap-2' role='status'>
+        {tx('tx.placement.missing')}
+        {state.failed ? (
+          <button type='button' className={link} onClick={state.retry}>
+            {tx('tx.placement.retry')}
+          </button>
+        ) : null}
+      </div>
     );
   function status(r: Placement, key: Filter) {
     if (key !== 'other' || !r.reason) return tx(labels[key]);
@@ -93,7 +100,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
     }
     return tx(brief[r.reason]);
   }
-  const connectivity = analyzeConnectivity(schema);
+  const { connectivity } = analysis;
   const current = target?.item ? schema.cstByID.get(target.item) : null;
   const byItem = new Map(analysis.rows.map(r => [r.item, r]));
   const found = filterConstituentaByQuery([...byItem.keys()], query).map(item => byItem.get(item)!);

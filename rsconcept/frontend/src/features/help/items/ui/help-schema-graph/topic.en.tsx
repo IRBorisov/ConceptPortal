@@ -45,8 +45,8 @@ export function HelpSchemaGraphEn() {
         Choose Schema connectivity at the top left. The check includes all formal links, including axioms, types and
         hidden nodes. Colors and numbers match graph nodes to components. Select a component to zoom in or check the box
         to show all its terms. If errors are reported, check the listed constituents first. Select one node and choose
-        Support and definition chain. This command and Schema connectivity work without an OSS. In a current schema
-        linked to an OSS, the magnifier opens placement analysis.
+        Support and definition chain. This command and Schema connectivity work without an OSS. You can cancel and
+        restart a long connectivity check. In a current schema linked to an OSS, the magnifier opens placement analysis.
       </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>

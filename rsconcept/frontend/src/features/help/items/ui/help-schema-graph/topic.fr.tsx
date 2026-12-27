@@ -46,8 +46,9 @@ export function HelpSchemaGraphFr() {
         axiomes, les types et les nœuds masqués. Les couleurs et les numéros relient les nœuds aux composantes.
         Sélectionnez une composante pour la cadrer ou cochez la case pour afficher tous les termes. En cas d’erreur,
         vérifiez les constituants indiqués. Sélectionnez un nœud et ouvrez « Appui et chaîne de définition ». Cette
-        commande et le contrôle de connexité fonctionnent sans schéma opérationnel. Dans un schéma actuel lié à un
-        schéma opérationnel, la loupe ouvre l’analyse du placement.
+        commande et le contrôle de connexité fonctionnent sans schéma opérationnel. Vous pouvez annuler et relancer un
+        contrôle de connexité long. Dans un schéma actuel lié à un schéma opérationnel, la loupe ouvre l’analyse du
+        placement.
       </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>

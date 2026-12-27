@@ -3,13 +3,14 @@ import { type Edge, useReactFlow } from '@xyflow/react';
 
 import { useTx } from '@/i18n';
 import { type RSForm } from '@rsconcept/domain/library';
-import { analyzeConnectivity } from '@rsconcept/domain/library/oss-api';
+import { type analyzeConnectivity, connectivitySteps } from '@rsconcept/domain/library/oss-api';
 
 import { DiagramFlow } from '@/components/flow/diagram-flow';
 import { IconAlert, IconFitImage, IconLinkAll } from '@/components/icons';
 import { Checkbox } from '@/components/input';
 import { cn } from '@/components/utils';
 
+import { AnalysisProgress, useAnalysis } from '../../components/analysis-progress';
 import { applyLayout, type TGNode } from '../../components/term-graph/graph/tg-models';
 import { TGNodeTypes } from '../../components/term-graph/graph/tg-node-types';
 
@@ -18,12 +19,36 @@ import { flowOptions } from './tg-readonly-flow';
 // Node bounds exclude the term captions below each circle.
 const fitOptions = { padding: { x: '23%', y: '17%' }, maxZoom: 1.4 } as const;
 
-export function ConnectivityGraph({ schema, origins }: { schema: RSForm; origins?: Record<number, string> }) {
+interface ConnectivityProps {
+  schema: RSForm;
+  origins?: Record<number, string>;
+}
+
+export function ConnectivityGraph(props: ConnectivityProps) {
+  const [cancelled, setCancelled] = useState(false);
+  const job = useAnalysis(cancelled ? null : props.schema, connectivitySteps);
+  if (!job?.result)
+    return (
+      <AnalysisProgress
+        cancelled={cancelled}
+        progress={job?.progress}
+        onCancel={() => setCancelled(true)}
+        onRestart={() => setCancelled(false)}
+      />
+    );
+  return <ConnectivityView {...props} analysis={job.result} />;
+}
+
+function ConnectivityView({
+  schema,
+  origins,
+  analysis
+}: ConnectivityProps & { analysis: ReturnType<typeof analyzeConnectivity> }) {
   const tx = useTx();
   const { fitView } = useReactFlow();
   const [focus, setFocus] = useState<number | null>(null);
   const [full, setFull] = useState(false);
-  const { components, inputs, overview, errors, defect } = analyzeConnectivity(schema);
+  const { components, inputs, overview, errors, defect } = analysis;
   const canvas = useRef<HTMLDivElement>(null);
   function fit(index: number | null, duration: number) {
     void fitView({

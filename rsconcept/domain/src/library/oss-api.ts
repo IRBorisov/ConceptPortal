@@ -17,10 +17,11 @@ export {
   analyzeConnectivity,
   analyzeDefinition,
   analyzePlacement,
+  connectivitySteps,
   type Placement,
   type PlacementLimit,
-  placementOperations
-} from './oss-analysis';
+  placementOperations,
+  placementSteps} from './oss-analysis';
 
 const STARTING_SUB_INDEX = 900; // max semantic index for starting substitution
 
