@@ -436,6 +436,8 @@ export const txLibraryEn: Record<string, string> = {
   'tx.placement.invalid': 'Check definitions and types for errors.',
   'tx.placement.local': 'The definition requires a local primitive concept.',
   'tx.placement.projection': 'Analysis stops at the result of relativization.',
+  'tx.placement.copies':
+    'The definition requires distinct copies of one schema. The source cannot be specified without distinguishing the branches.',
   'tx.placement.limit': 'Too many alternatives to verify completely.',
   'tx.placement.mapping': 'Check identifications and intermediate dependencies. Another order could not be verified.',
   'tx.placement.noFormula': 'Not applicable without a definition or with a type only.',

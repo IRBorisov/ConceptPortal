@@ -76,6 +76,8 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await panel.getByRole('button', { name: 'Анализ', exact: true }).click();
   await expect(panel.getByRole('article')).toContainText('D1');
   const search = panel.getByRole('searchbox');
+  await search.pressSequentially('wasd');
+  await expect(search).toHaveValue('wasd');
   await search.fill('X1×X1');
   await expect(panel.getByText('D1', { exact: true })).toBeVisible();
   await expect(panel.getByText('D2', { exact: true })).toBeHidden();
@@ -91,6 +93,14 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await expect(
     page.locator('[data-tooltip-id="operation_tooltip"]').filter({ hasText: 'KS_452' }).first()
   ).toBeInViewport();
+  await page.goto('/oss/451?analysis=454&constituent=31', { waitUntil: 'domcontentloaded' });
+  await panel.getByRole('button', { name: /KS_452/ }).click();
+  await expect(panel.getByRole('article')).toContainText('X1');
+  await panel.getByRole('button', { name: 'Содержание', exact: true }).click();
+  await expect(panel.getByText('KS_452', { exact: true })).toBeVisible();
+  await expect(panel.getByText('X2', { exact: true })).toBeHidden();
+  await panel.getByRole('button', { name: 'Анализ', exact: true }).click();
+  await expect(panel.getByRole('article')).toContainText('X1');
   expect(writes).toEqual([]);
 });
 

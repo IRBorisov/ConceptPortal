@@ -440,6 +440,8 @@ export const txLibraryFr: Record<string, string> = {
   'tx.placement.invalid': 'Vérifier les définitions et les types.',
   'tx.placement.local': 'La définition requiert un concept primitif local.',
   'tx.placement.projection': 'L’analyse s’arrête au résultat de la relativisation.',
+  'tx.placement.copies':
+    'La définition requiert plusieurs copies du même schéma. Il faut distinguer les branches pour identifier la source.',
   'tx.placement.limit': 'Trop de possibilités pour une vérification complète.',
   'tx.placement.mapping':
     'Vérifier les identifications et les dépendances intermédiaires. Un autre ordre reste à confirmer.',

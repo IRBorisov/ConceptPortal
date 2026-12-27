@@ -41,6 +41,8 @@ export function ToolbarTGEdit({ className, graph }: ToolbarTGEditProps) {
       {schema.oss.length > 0 ? <MiniSelectorOSS items={schema.oss} onSelect={handleSelectOss} /> : null}
       {selectedCst.length === 1 ? <PlacementButton schema={schema} id={selectedCst[0]} /> : null}
       <MiniButton
+        tabIndex={0}
+        className='focus-outline'
         title={tx('tx.placement.connectivity')}
         icon={<IconLinkAll size='1.25rem' className='icon-primary' />}
         onClick={() => show({ schema, connectivity: true })}

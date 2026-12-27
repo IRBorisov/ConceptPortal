@@ -43,8 +43,8 @@ export function HelpSchemaGraphFr() {
       <h1>{tx('tx.termGraph')}</h1>
       <p>
         La connexité tient compte de toutes les relations formelles, y compris les axiomes, les types et les nœuds
-        masqués. Choisir une composante pour la mettre en évidence. Fermer pour revenir. La loupe analyse le placement
-        de la constituante sélectionnée dans un schéma opérationnel.
+        masqués. Choisir une composante pour la mettre en évidence. Fermer pour revenir. Dans la version actuelle du
+        schéma, la loupe analyse le placement de la constituante sélectionnée dans un schéma opérationnel.
       </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>

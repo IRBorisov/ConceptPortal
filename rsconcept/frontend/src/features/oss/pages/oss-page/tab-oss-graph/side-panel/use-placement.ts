@@ -8,12 +8,15 @@ import { rsformsApi } from '@/features/rsform/backend/api';
 
 import { useQueryStrings } from '@/hooks/use-query-strings';
 
+import { useOssEdit } from '../../oss-edit-context';
+
 interface Target {
   schema: number;
   item: number | null;
 }
 
 export function usePlacement(oss: OperationSchema) {
+  const { setSelectedNodes, setSelectedEdges } = useOssEdit();
   const query = useQueryStrings();
   const [target, open] = useState<Target | null>(() =>
     query.get('analysis')
@@ -45,8 +48,20 @@ export function usePlacement(oss: OperationSchema) {
     analysis?.routes.filter(
       r => sources.includes(r.op.id) && row?.required.some(c => (!supplier || needed.has(c.id)) && r.copies.has(c.id))
     ) ?? [];
-  const paths = new Set(routes.flatMap(route => route.path.slice(1).map((id, i) => 'o' + id + '-o' + route.path[i])));
+  const paths = new Set<string>();
+  for (const { path } of routes) {
+    for (let i = 1; i < path.length; i++) {
+      const targetOp = operation(path[i - 1]);
+      // Only argument edges are drawn. The original-to-replica reference is virtual.
+      if (targetOp.operation_type !== OperationType.REPLICA)
+        paths.add(operation(path[i]).nodeID + '-' + targetOp.nodeID);
+    }
+  }
   function select(next: Target | null) {
+    if (next === null && root) {
+      setSelectedNodes([root.nodeID]);
+      setSelectedEdges([]);
+    }
     open(next);
     choose(0);
     focus(null);

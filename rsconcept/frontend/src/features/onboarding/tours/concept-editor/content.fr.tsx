@@ -16,8 +16,9 @@ export const conceptEditorContentFr: Record<string, TourStepContent> = {
       <p>
         L&apos;onglet « Concept » sert à éditer une constituante dans l&apos;
         <TourHelpLink text='éditeur de constituante' topic={HelpTopic.UI_SCHEMA_EDITOR} />. Sélectionnez une ligne dans
-        la liste à gauche pour en ouvrir une autre. Pour une constituante enregistrée dans un schéma opérationnel, la
-        loupe ouvre l’analyse du placement. Pour une constituante héritée, accéder au schéma qui la définit.
+        la liste à gauche pour en ouvrir une autre. Dans la version actuelle du schéma lié à un schéma opérationnel,
+        enregistrer ou annuler les modifications pour afficher la loupe. Ensuite, la loupe ouvre l’analyse du placement.
+        Pour une constituante héritée, accéder au schéma qui la définit.
       </p>
     )
   },

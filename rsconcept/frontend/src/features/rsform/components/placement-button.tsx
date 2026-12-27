@@ -16,6 +16,7 @@ export function PlacementButton({ schema, id }: { schema: RSForm; id: number }) 
   return (
     <MiniSelectorOSS
       items={schema.oss}
+      tabIndex={0}
       title={tx('tx.placement.open')}
       icon={<IconSearch size='1.25rem' className='icon-primary' />}
       onSelect={(event, oss) =>

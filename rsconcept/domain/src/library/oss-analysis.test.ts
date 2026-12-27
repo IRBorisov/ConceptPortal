@@ -146,7 +146,20 @@ describe('first expressibility', () => {
     forms[3] = form(4, ['X1', 'X2', 'X3'], [11, 21, 31]);
     const [row] = run(form(5, ['X1', 'X2', 'D1:X1×X2'], [43, 31]));
     expect(row.places).toEqual([5]);
-    expect(row.full).toBe(false);
+    expect(row).toMatchObject({ sources: [], reason: 'copies', full: false, order: false });
+  });
+  it('keeps a replica on the displayed path while tracing its original schema', () => {
+    const { ops, forms, oss } = setup();
+    const root = ops[3];
+    if (root.operation_type !== OperationType.SYNTHESIS) throw new Error();
+    oss.operationByID.set(8, { ...ops[0], id: 8, operation_type: OperationType.REPLICA, target: 1 });
+    root.arguments = [8, 2];
+    oss.extendedGraph.addEdge(1, 8);
+    oss.extendedGraph.addEdge(8, 4);
+    const schema = form(4, ['X1', 'X2', 'D1:card(X1)'], [11, 21]);
+    const { routes, rows } = analyzePlacement(oss, root, schema, forms);
+    expect(routes.find(r => r.op.id === 1)?.path).toEqual([4, 8, 1]);
+    expect(rows[0]).toMatchObject({ places: [1], sources: [[1]] });
   });
   it('stops at local concepts, inaccessible schemas and relativization', () => {
     const { run, forms, ops } = setup();
