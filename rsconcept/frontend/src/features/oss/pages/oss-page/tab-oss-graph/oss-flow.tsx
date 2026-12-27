@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { type Connection, type OnNodeDrag, useReactFlow } from '@xyflow/react';
+import { useDebounce } from 'use-debounce';
 
 import { useTx } from '@/i18n';
 import { NodeType, OperationType } from '@rsconcept/domain/library';
@@ -57,8 +58,11 @@ export function OssFlow() {
   const router = useConceptNavigation();
   const mainHeight = useMainHeight();
   const { schema, isMutable } = useOssEdit();
-  const placement = usePlacement(schema);
-  const { analyzing } = placement;
+  const showPanel = usePreferencesStore(state => state.showOssSidePanel);
+  const [wasOpen] = useDebounce(showPanel, PARAMETER.moveDuration);
+  const panelMounted = showPanel || wasOpen;
+  const placement = usePlacement(schema, panelMounted);
+  const highlight = showPanel && placement.row;
   const isProcessing = useMutatingOss();
   const { screenToFlowPosition, fitView, getViewport, setViewport } = useReactFlow();
   const { containMovement, nodes, onNodesChange, edges, onEdgesChange } = useOssFlow();
@@ -97,7 +101,6 @@ export function OssFlow() {
 
   const showGrid = useOSSGraphStore(state => state.showGrid);
   const showCoordinates = useOSSGraphStore(state => state.showCoordinates);
-  const showPanel = usePreferencesStore(state => state.showOssSidePanel);
   const { updateOperation } = useUpdateOperation();
 
   const getLayout = useGetLayout();
@@ -192,44 +195,30 @@ export function OssFlow() {
       ref={flowRef}
       tabIndex={-1}
       className='cc-oss-workspace relative overflow-clip w-dvw max-w-480'
-      data-panel-open={showPanel || analyzing}
+      data-panel-open={showPanel}
       style={{ height: mainHeight }}
       onMouseMove={showCoordinates ? handleMouseMove : undefined}
-      onKeyDown={
-        analyzing
-          ? event => {
-              if (event.key === 'Escape') placement.select(null);
-            }
-          : handleKeyDown
-      }
+      onKeyDown={handleKeyDown}
     >
-      {!analyzing ? (
-        <ToolbarOssGraph
-          className='cc-tab-tools md:max-lg:-translate-x-12'
-          openContextMenu={openContextMenu}
-          isContextMenuOpen={isContextMenuOpen}
-          hideContextMenu={hideContextMenu}
-        />
-      ) : null}
+      <ToolbarOssGraph
+        className='cc-tab-tools md:max-lg:-translate-x-12'
+        openContextMenu={openContextMenu}
+        isContextMenuOpen={isContextMenuOpen}
+        hideContextMenu={hideContextMenu}
+      />
 
       <div className='cc-oss-graph absolute top-0 left-0'>
         {showCoordinates ? <CoordinateDisplay mouseCoords={mouseCoords} className='absolute top-1 right-2' /> : null}
         <ContextMenu isOpen={isContextMenuOpen} onHide={hideContextMenu} {...menuProps} />
-        <div
-          ref={canvas}
-          className={cn('absolute inset-x-0 bottom-0', analyzing ? 'top-8' : 'top-22')}
-          data-tour='oss-graph-canvas'
-        >
+        <div ref={canvas} className='absolute inset-x-0 bottom-0 top-22' data-tour='oss-graph-canvas'>
           <DiagramFlow
             {...flowOptions}
             className={cn('w-full!', !containMovement && 'cursor-relocate')}
             height='100%'
             minZoom={0.12}
             fitViewOptions={{ ...flowOptions.fitViewOptions, maxZoom: 1.45 }}
-            nodesDraggable={!analyzing}
-            nodesConnectable={!analyzing}
             nodes={
-              placement.row
+              highlight
                 ? nodes.map(node =>
                     node.type === 'block'
                       ? node
@@ -238,7 +227,7 @@ export function OssFlow() {
                 : nodes
             }
             edges={
-              placement.row
+              highlight
                 ? edges.map(edge => ({
                     ...edge,
                     style: {
@@ -254,20 +243,20 @@ export function OssFlow() {
             nodeTypes={OssGraphNodeTypes}
             showGrid={showGrid}
             onClick={hideContextMenu}
-            onNodeDoubleClick={analyzing ? undefined : handleNodeDoubleClick}
-            onNodeContextMenu={analyzing ? undefined : handleNodeContextMenu}
+            onNodeDoubleClick={handleNodeDoubleClick}
+            onNodeContextMenu={handleNodeContextMenu}
             onContextMenu={hideContextMenu}
-            onNodeDragStart={analyzing ? undefined : handleNodeDragStart}
+            onNodeDragStart={handleNodeDragStart}
             onNodeDrag={handleNodeDrag}
-            onNodeDragStop={analyzing ? undefined : handleNodeDragStop}
+            onNodeDragStop={handleNodeDragStop}
             connectionLineComponent={OgConnectionLine}
             // onConnectStart={handleConnectStart}
             // onConnectEnd={handleConnectEnd}
-            onConnect={analyzing ? undefined : handleConnect}
+            onConnect={handleConnect}
           />
         </div>
       </div>
-      <SidePanel placement={placement} />
+      <SidePanel placement={placement} open={showPanel} mounted={panelMounted} />
     </div>
   );
 }

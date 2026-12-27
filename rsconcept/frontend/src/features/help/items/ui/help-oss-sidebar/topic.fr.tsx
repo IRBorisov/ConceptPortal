@@ -27,7 +27,8 @@ export function HelpOssSidebarFr() {
         Sélectionnez un résultat de synthèse sur le graphe et ouvrez l’onglet « Analyse ». La liste suit la sélection
         sur le graphe. Filtrez les constituantes propres par résultat d’analyse. Cliquez sur une ligne pour voir la
         chaîne de dépendances et le premier lieu de définition possible ou la raison pour laquelle il est impossible de
-        le déterminer. Pour modifier le schéma, revenez à l’onglet « Contenu ».
+        le déterminer. Les outils du graphe restent disponibles dans les deux onglets. Pour modifier une constituante,
+        ouvrez « Contenu ».
       </p>
       <p className='m-0'>
         <IconLeftOpen className='inline-icon' />

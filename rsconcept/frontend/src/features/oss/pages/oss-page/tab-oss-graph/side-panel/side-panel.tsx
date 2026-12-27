@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, useEffect, useEffectEvent, useState } from 'react';
-import { useDebounce } from 'use-debounce';
 
 import { useTx } from '@/i18n';
 import { OperationType } from '@rsconcept/domain/library';
@@ -12,7 +11,6 @@ import { Loader } from '@/components/loader';
 import { cn } from '@/components/utils';
 import { useAppLayoutStore } from '@/stores/app-layout';
 import { usePreferencesStore } from '@/stores/preferences';
-import { PARAMETER } from '@/utils/constants';
 
 import { useOssEdit } from '../../oss-edit-context';
 
@@ -20,7 +18,13 @@ import { PlacementPanel } from './placement-panel';
 import { type PlacementState } from './use-placement';
 import { ViewSchema } from './view-schema';
 
-export function SidePanel({ placement }: { placement: PlacementState }) {
+interface SidePanelProps {
+  placement: PlacementState;
+  open: boolean;
+  mounted: boolean;
+}
+
+export function SidePanel({ placement, open, mounted }: SidePanelProps) {
   const tx = useTx();
   const setToastBottom = useAppLayoutStore(state => state.setToastBottom);
   const onSetToastBottom = useEffectEvent(setToastBottom);
@@ -28,20 +32,12 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
   const { selectedOperation, analyzing } = placement;
 
   const closePanel = usePreferencesStore(state => state.toggleShowOssSidePanel);
-  const showPanel = usePreferencesStore(state => state.showOssSidePanel);
   const [active, setActive] = useState<{ schema: number; item: number | null } | null>(null);
-  const open = showPanel || analyzing;
-  const [wasOpen] = useDebounce(open, PARAMETER.moveDuration);
   const result = selectedOperation?.result;
   const currentID = active?.schema === result ? (active?.item ?? null) : null;
   function contents() {
     if (placement.target) setActive(placement.target);
     placement.select(null);
-    if (!showPanel) closePanel();
-  }
-  function close() {
-    placement.select(null);
-    if (showPanel) closePanel();
   }
 
   useEffect(
@@ -93,10 +89,10 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
           className='focus-outline md:mr-(--navigation-inset)'
           title={tx('tx.general.close')}
           icon={<IconClose size='1.25rem' />}
-          onClick={close}
+          onClick={closePanel}
         />
       </div>
-      {!open && !wasOpen ? null : !selectedOperation ? (
+      {!mounted ? null : !selectedOperation ? (
         <div className='text-center text-sm p-4'>{tx('tx.oss.sidebar.empty.hint')}</div>
       ) : !result ? (
         <div className='text-center text-sm p-4'>{tx('tx.operation.attachment.none')}</div>

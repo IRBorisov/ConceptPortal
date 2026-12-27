@@ -26,7 +26,8 @@ export function HelpOssSidebarEn() {
       <p>
         Select a synthesis result on the graph and open the Analysis tab. The list follows your selection on the graph.
         Filter the schema’s own constituents by analysis result. Select a row to see the dependency chain and the
-        earliest possible place of definition, or why it could not be determined. Return to Contents to edit.
+        earliest possible place of definition, or why it could not be determined. Graph tools are available on both
+        tabs. To edit a constituent, open Contents.
       </p>
       <p className='m-0'>
         <IconLeftOpen className='inline-icon' />

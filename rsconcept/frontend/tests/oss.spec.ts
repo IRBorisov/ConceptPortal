@@ -59,6 +59,8 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await page.goto('/oss/451?analysis=454&constituent=34', { waitUntil: 'domcontentloaded' });
   const panel = page.locator('aside').filter({ hasText: 'Анализ' });
   await expect(panel.getByText('Поздно введённая', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-tour="oss-graph-tools"]')).toBeVisible();
+  await expect(page.locator('[data-tour="oss-graph-edit"]').getByRole('button')).toHaveCount(0);
   await expect(panel.getByRole('button', { name: /KS_452/ }).first()).toBeVisible();
   await panel.getByText('Опора и цепочка определения').click();
   await expect(panel.getByRole('article').getByText('X1×X1', { exact: true })).toBeVisible();
@@ -122,6 +124,51 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await panel.getByRole('button', { name: 'Анализ', exact: true }).click();
   await expect(panel.getByRole('article')).toContainText('X1');
   expect(writes).toEqual([]);
+});
+
+test('OSS analysis keeps the graph tools, layout and sidebar shortcut', async ({ page, api }) => {
+  const oss = createOssMock(455);
+  const schema = createRSFormMock(456);
+  schema.items.push(createCstMock(41, 'X1', CstType.BASE));
+  api.dataRSForms.set(schema.id, schema);
+  oss.operations.push({
+    id: 1,
+    oss: oss.id,
+    operation_type: OperationType.INPUT,
+    alias: schema.alias,
+    title: schema.title,
+    description: '',
+    parent: null,
+    is_import: false,
+    has_additions: false,
+    result: schema.id
+  });
+  api.dataOss.set(oss.id, oss);
+  await page.goto('/oss/455?analysis=456&constituent=41');
+  const panel = page.locator('aside');
+  const toggle = page.locator('[data-tour="oss-sidebar-toggle"]');
+  const edit = page.locator('[data-tour="oss-graph-edit"]');
+  const canvas = page.locator('[data-tour="oss-graph-canvas"]');
+  await expect(panel.getByRole('article')).toContainText('X1');
+  await expect(edit).toBeVisible();
+  await expect(edit.getByRole('button').first()).toBeEnabled();
+  await expect(canvas.locator('.react-flow__node.draggable')).toBeVisible();
+  await panel.getByRole('button', { name: 'Содержание', exact: true }).click();
+  await expect(panel.getByText('X1', { exact: true })).toBeVisible();
+  const bounds = await canvas.boundingBox();
+  await panel.getByRole('button', { name: 'Анализ', exact: true }).click();
+  await expect(panel.getByRole('article')).toContainText('X1');
+  await expect(edit).toBeVisible();
+  expect(await canvas.boundingBox()).toEqual(bounds);
+  await toggle.click();
+  await expect(panel).not.toBeInViewport();
+  await toggle.press('v');
+  await expect(panel.getByRole('article')).toBeInViewport();
+  await expect(panel.getByRole('article')).toContainText('X1');
+  await panel.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(panel).not.toBeInViewport();
+  await page.reload();
+  await expect(panel.getByRole('article')).toBeInViewport();
 });
 
 test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({ page, api }) => {
