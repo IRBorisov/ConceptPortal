@@ -1,15 +1,20 @@
 ''' Testing API: agent changes of library location and access policy. '''
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from unittest.mock import patch
 
 from django.core.cache import cache
-from django.db import connection
+from django.db import connection, connections, transaction
+from django.test import TransactionTestCase, skipUnlessDBFeature
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from apps.agents.models import AgentActionLog, ApiKey
 from apps.agents.views.attributes import AgentSetAccessPolicyView, AgentSetLocationView
 from apps.library.models import AccessPolicy, Editor, LibraryItem, LibraryItemType
 from apps.oss.models import OperationSchema, OperationType
 from apps.rsform.models import RSForm
+from apps.users.models import User
 from shared.EndpointTester import EndpointTester, decl_endpoint
 
 
@@ -320,3 +325,52 @@ class TestAgentItemAttributes(EndpointTester):
         self.assertTrue(child.read_only)
         self.assertFalse(other.read_only)
         self.assertEqual(self._patch_card(oss.model, read_only=False).status_code, 403)
+
+
+@skipUnlessDBFeature('has_select_for_update_nowait')
+class TestConcurrentCardUpdate(TransactionTestCase):
+    ''' A schema writer waiting for an OSS must leave its result available to the cascade. '''
+
+    def test_graph_lock_precedes_result_and_permissions_are_rechecked(self):
+        cache.clear()
+        user = User.objects.create(username='Card editor')
+        _, secret = ApiKey.create_for_user(user, 'Rename')
+        _, manager = ApiKey.create_for_user(user, 'Lock')
+        graph = OperationSchema.create(title='Graph', owner=user)
+        op = graph.create_operation(alias='Before', operation_type=OperationType.INPUT)
+        child = OperationSchema.create_input(graph.model.pk, op)
+        waiting = Event()
+
+        def observe_graph_lock(execute, sql, params, many, context):
+            if 'FOR UPDATE' in sql and 'oss_operation' in sql:
+                waiting.set()
+            return execute(sql, params, many, context)
+
+        def rename():
+            client = APIClient()
+            client.credentials(HTTP_AUTHORIZATION=f'Bearer {secret}')
+            try:
+                with connection.execute_wrapper(observe_graph_lock):
+                    return client.patch(f'/api/agents/library/{child.pk}', {
+                        'expected_time_update': child.time_update.isoformat(), 'alias': 'After',
+                    }, format='json')
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with transaction.atomic():
+                locked = LibraryItem.objects.select_for_update().get(pk=graph.model.pk)
+                future = executor.submit(rename)
+                self.assertTrue(waiting.wait(timeout=10), 'Rename did not attempt to lock the graph.')
+                LibraryItem.objects.select_for_update(nowait=True).get(pk=child.pk)
+                client = APIClient()
+                client.credentials(HTTP_AUTHORIZATION=f'Bearer {manager}')
+                response = client.patch(f'/api/agents/library/{locked.pk}', {
+                    'expected_time_update': locked.time_update.isoformat(), 'read_only': True,
+                }, format='json')
+                self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(future.result(timeout=15).status_code, 403)
+        child.refresh_from_db()
+        op.refresh_from_db()
+        self.assertTrue(child.read_only)
+        self.assertEqual((child.alias, op.alias), ('Before', 'Before'))
