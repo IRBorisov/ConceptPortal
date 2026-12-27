@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useEffectEvent, useState } from 'react';
+import { useDebounce } from 'use-debounce';
 
 import { useTx } from '@/i18n';
 import { NodeType, OperationType } from '@rsconcept/domain/library';
@@ -11,6 +12,7 @@ import { Loader } from '@/components/loader';
 import { cn } from '@/components/utils';
 import { useAppLayoutStore } from '@/stores/app-layout';
 import { usePreferencesStore } from '@/stores/preferences';
+import { PARAMETER } from '@/utils/constants';
 
 import { useOssEdit } from '../../oss-edit-context';
 
@@ -30,6 +32,8 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
   const showPanel = usePreferencesStore(state => state.showOssSidePanel);
   const [active, setActive] = useState<{ schema: number; item: number | null } | null>(null);
   const analyzed = placement.target;
+  const open = showPanel || !!analyzed;
+  const [wasOpen] = useDebounce(open, PARAMETER.moveDuration);
   const operation = placement.root || selectedOperation;
   const result = operation?.result;
   const currentID = active?.schema === result ? (active?.item ?? null) : null;
@@ -45,14 +49,17 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
 
   useEffect(
     function setToastPositionForSidePanel() {
-      onSetToastBottom(showPanel);
+      onSetToastBottom(open);
       return () => onSetToastBottom(false);
     },
-    [showPanel]
+    [open]
   );
 
   return (
-    <aside className='relative flex flex-col min-h-0 shrink-0 border-l bg-card cc-shadow-left max-md:border-t max-md:h-[56%] md:w-[min(25rem,39vw)] md:h-full'>
+    <aside
+      inert={!open}
+      className='cc-oss-panel absolute bottom-0 right-0 flex flex-col border-l bg-card cc-shadow-left max-md:border-t'
+    >
       <div className='flex items-center border-b shrink-0 px-2 gap-2'>
         <button
           type='button'
@@ -92,7 +99,7 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
           onClick={close}
         />
       </div>
-      {analyzed ? (
+      {!open && !wasOpen ? null : analyzed ? (
         <PlacementPanel state={placement} />
       ) : !selectedOperation ? (
         <div className='text-center text-sm p-4'>{tx('tx.oss.sidebar.empty.hint')}</div>
