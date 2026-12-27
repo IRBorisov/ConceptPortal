@@ -147,6 +147,19 @@ function portalLibraryTools(publisher: PortalPublisher, subject: PortalOwner): T
     invoke: (_tool, { targetId, expectedTimeUpdate, ...patch }) =>
       publisher.updateItem(subject, targetId as number, expectedTimeUpdate as string, patch),
   });
+  tools.push({ name: 'portal_set_location', sessionActivity: 'none',
+    description: 'Move a schema, OSS or model as owner or staff. Copy location and time_update from protected portal_preflight (read, can_manage). OSS results with the same owner and folder move too. Only staff may move into /L. Access policy stays unchanged.',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    inputSchema: { type: 'object', properties: {
+      targetId: { type: 'integer', minimum: 1 }, expectedTimeUpdate: { type: 'string' },
+      expectedLocation: { type: 'string', maxLength: 500, description: 'Exact current folder from portal_preflight.' },
+      location: { type: 'string', maxLength: 500, description: 'Approved destination, e.g. /U/Дипломы/DEMO001.' },
+    }, required: ['targetId', 'expectedTimeUpdate', 'expectedLocation', 'location'], additionalProperties: false },
+    invoke: (_tool, { targetId, expectedTimeUpdate, expectedLocation, location, ...extra }) => {
+      if (Object.keys(extra).length) throw new Error('Unexpected Portal location argument');
+      return publisher.setLocation(subject, targetId as number, expectedTimeUpdate as string, expectedLocation as string, location as string);
+    },
+  });
   tools.push({ name: 'portal_set_model_values', sessionActivity: 'none',
     description: 'Set and verify model values by linked Portal constituent IDs. Use exact time_update from portal_get_details. No automatic retry.',
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

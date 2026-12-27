@@ -62,6 +62,7 @@ await client.close();
 ## HTTP and Portal REST
 
 Use `PortalClient.updateItem` from `@rsconcept/rstool/portal` for [library card edits](docs/PORTAL-PUBLISH.md#карточка-элемента-библиотеки) with an exact revision.
+Use `PortalClient.setLocation(id, time_update, currentLocation, newLocation)` for [moves](docs/PORTAL-PUBLISH.md#расположение-и-политика-доступа).
 
 ### Start the rstool RPC service
 

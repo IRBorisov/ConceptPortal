@@ -320,6 +320,14 @@ console.log(result.aliasMapping, result.summary.items); // в приёмнике
 {"targetId":42,"expectedTimeUpdate":"2026-12-01T09:00:00.123456Z","alias":"2. Ресурсы"}
 ```
 
+## Перенос через MCP
+
+Подставь ID, исходный путь и редакцию из `portal_preflight` при `target.can_manage: true` и согласованный новый путь в `location`. Пример аргументов `portal_set_location`
+
+```json
+{"targetId":42,"expectedTimeUpdate":"2026-12-01T09:00:00.123456Z","expectedLocation":"/U","location":"/U/Дипломы/DEMO001"}
+```
+
 ## Публикация КС через MCP
 
 Для существующей КС с ID `123` проверь `portal_preflight` с `{ "operation": "publish", "audience": "protected", "kind": "schema", "targetId": 123 }`. Затем вызови `portal_prepare_publication` с `{ "targetId": 123 }` и покажи его сводку. После согласия передай возвращённые `publicationId` и `digest` в `portal_apply_publication` из того же рабочего пространства. Если ответ потерян, передай `publicationId` в `portal_get_publication_status` и сверь объект. [Порядок подготовки и проверки](../rs-portal/SKILL.md#замена-существующей-кс)

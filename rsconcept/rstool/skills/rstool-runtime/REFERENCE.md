@@ -69,6 +69,7 @@
 | `synthesize`        | `synthesize`          |
 
 В HTTP MCP инструмент `portal_update_item` принимает `targetId`, `expectedTimeUpdate` и изменяемые [поля карточки](../../docs/PORTAL-PUBLISH.md#карточка-элемента-библиотеки).
+Для [переноса](../../docs/PORTAL-PUBLISH.md#расположение-и-политика-доступа) инструмент `portal_set_location` принимает `targetId`, `expectedTimeUpdate`, `expectedLocation` и `location`. Он возвращает `id`, новый путь `location` и прежнюю редакцию `time_update`.
 
 ## `applySchemaPatch`
 

@@ -901,6 +901,41 @@ it('bounds a partial account body and does not start a Portal operation after it
   expect(app.publisher.connection('alice')).toMatchObject({ connected: false });
 });
 
+it('moves a library item with a personal write credential, no session and no unguarded retries', async () => {
+  const app = await start();
+  const name = 'portal_set_location';
+  const tool = (await app.client.listTools()).tools.find(entry => entry.name === name);
+  expect(tool?.annotations?.destructiveHint).toBe(true);
+  const args = { targetId: 7, expectedTimeUpdate: '2026-11-06T01:00:00.123456Z', expectedLocation: '/S', location: '/U/Новая' };
+  expect(tool?.inputSchema.required).toEqual(Object.keys(args));
+  const move = (fields: Record<string, unknown> = {}) => app.client.callTool({ name, arguments: { ...args, ...fields } });
+  await app.account('connection', 'PUT', { key: READ_KEY });
+  expect((await move()).isError).toBe(true);
+  expect(app.remote.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
+  await app.account('connection', 'PUT', { key: KEY });
+  const before = app.remote.mock.calls.length;
+  for (const invalid of [{ subject: 'bob' }, { key: 'override' }, { owner: 8 }, { expectedLocation: undefined },
+    { location: 'bad' }, { targetId: -1 }, { expectedTimeUpdate: undefined }])
+    expect((await move(invalid)).isError).toBe(true);
+  expect(app.remote.mock.calls).toHaveLength(before);
+  const receipt = { id: 7, time_update: args.expectedTimeUpdate, location: args.location };
+  app.remote.mockResolvedValueOnce(Response.json({ ...receipt, description: 'private' }));
+  expect((await move()).structuredContent).toEqual(receipt);
+  const [url, init] = app.remote.mock.lastCall!;
+  expect(String(url)).toMatch(/\/api\/agents\/library\/7\/set-location$/);
+  expect(init?.method).toBe('PATCH');
+  expect(JSON.parse(String(init?.body))).toEqual({ expected_time_update: args.expectedTimeUpdate,
+    expected_location: args.expectedLocation, location: args.location });
+  for (const status of [403, 409]) {
+    app.remote.mockResolvedValueOnce(Response.json({ detail: KEY }, { status }));
+    const failure = await move();
+    expect(failure.isError).toBe(true);
+    expect(JSON.stringify(failure)).not.toContain(KEY);
+  }
+  expect(app.remote.mock.calls).toHaveLength(before + 3);
+  expect((await app.client.callTool({ name: 'get_current_session', arguments: {} })).structuredContent).toBeUndefined();
+});
+
 it('edits a library card in one request without a model, credential overrides or automatic retries', async () => {
   const app = await start();
   await app.account('connection', 'PUT', { key: KEY });

@@ -5,10 +5,11 @@ from django.db.models import F
 from django.db.models.functions import Greatest
 from django.utils import timezone
 
-from apps.oss.models import Operation, OperationSchema
+from apps.oss.models import Operation
 from shared import permissions
 
 from ..models import LibraryItem, LibraryItemType
+from .item_attributes import lock_owned_schema_ids
 
 TEXT_FIELDS = {'alias', 'title', 'description'}
 
@@ -43,9 +44,7 @@ def apply_card_changes(item: LibraryItem, graphs: list[LibraryItem], changes: di
     cascade = {key: delta[key] for key in ('owner_id', 'read_only') if key in delta}
     count = 0
     if cascade and item.item_type == LibraryItemType.OPERATION_SCHEMA:
-        # Two graphs may share multiple results. Lock them in the same order.
-        children = OperationSchema.owned_schemasQ(item)
-        ids = list(children.select_for_update(of=('self',)).order_by('pk').values_list('pk', flat=True))
+        ids = lock_owned_schema_ids(item)
         count = LibraryItem.objects.filter(pk__in=ids).update(**cascade, time_update=_next_revision())
 
     LibraryItem.objects.filter(pk=item.pk).update(**delta, time_update=_next_revision())

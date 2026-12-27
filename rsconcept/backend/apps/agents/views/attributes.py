@@ -4,7 +4,7 @@ from __future__ import annotations
 from django.db import transaction
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
-from rest_framework import status as c
+from rest_framework import serializers, status as c
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,6 +13,7 @@ from apps.library import serializers as lib_serializers
 from apps.library.models import LibraryItem
 from apps.library.services.item_attributes import set_item_access_policy, set_item_location
 from apps.library.services.location_access import assert_can_write_location
+from shared.concurrency import Conflict
 
 from .base import AgentItemView
 
@@ -42,11 +43,17 @@ class AgentLibraryAttributeView(AgentItemView):
         return Response(lib_serializers.LibraryItemSerializer(item).data)
 
 
+class AgentLocationSerializer(lib_serializers.LocationSerializer):
+    ''' Existing REST clients can still move an item without preconditions. '''
+    expected_location = serializers.CharField(required=False, max_length=500, trim_whitespace=False)
+    expected_time_update = serializers.DateTimeField(required=False)
+
+
 @extend_schema(
     tags=['Agents'],
     summary='Set library item location (owner or staff)',
-    request=lib_serializers.LocationSerializer,
-    responses={c.HTTP_200_OK: lib_serializers.LibraryItemSerializer},
+    request=AgentLocationSerializer,
+    responses={c.HTTP_200_OK: lib_serializers.LibraryItemSerializer, c.HTTP_409_CONFLICT: dict},
 )
 class AgentSetLocationView(AgentLibraryAttributeView):
     ''' Agent: move a library item. Same folder rules as the library UI. '''
@@ -56,9 +63,14 @@ class AgentSetLocationView(AgentLibraryAttributeView):
         ''' Set ``location``. Owned OSS results in the same folder move too. '''
         with transaction.atomic():
             item = self._owned_item(pk)
-            serializer = lib_serializers.LocationSerializer(data=request.data)
+            serializer = AgentLocationSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
-            location: str = serializer.validated_data['location']
+            data = serializer.validated_data
+            # Moving the item does not advance its content revision.
+            if (data.get('expected_location', item.location) != item.location
+                    or data.get('expected_time_update', item.time_update) != item.time_update):
+                raise Conflict('Library item changed. Read its location and revision before moving it.')
+            location: str = data['location']
             if location != item.location:
                 assert_can_write_location(request.user, location)
                 set_item_location(item, location)

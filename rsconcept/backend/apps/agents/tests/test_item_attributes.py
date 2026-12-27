@@ -75,6 +75,26 @@ class TestAgentItemAttributes(EndpointTester):
 
 
     @decl_endpoint('/api/agents/library/{item}/set-location', method='patch')
+    def test_guarded_model_move(self):
+        item = LibraryItem.objects.create(item_type=LibraryItemType.RSMODEL, owner=self.user,
+                                          title='Model', location='/U/old', read_only=True)
+        data = {'location': '/U/Новое', 'expected_location': item.location,
+                'expected_time_update': item.time_update.isoformat()}
+        self.executeBadData({**data, 'expected_location': None}, item=item.pk)
+        self.executeBadData({**data, 'expected_time_update': 'bad'}, item=item.pk)
+        self.executeBadData({**data, 'owner': self.user2.pk}, item=item.pk)
+        self.executeForbidden(data, item=self.shared.model.pk)
+        self.key.scopes = ['read']
+        self.key.save()
+        self.executeForbidden(data, item=item.pk)
+        self.key.scopes = ['read', 'write']
+        self.key.save()
+        response = self.executeOK(data, item=item.pk)
+        self.assertEqual(response.data['location'], data['location'])
+        self.assertTrue(response.data['read_only'])
+        self.assertTrue(self._logged('library.set_location', item_id=item.pk))
+
+    @decl_endpoint('/api/agents/library/{item}/set-location', method='patch')
     def test_set_location_denied(self):
         data = {'location': '/S/moved'}
         self.executeBadData({'location': 'invalid'}, item=self.owned_id)
@@ -192,13 +212,25 @@ class TestAgentItemAttributes(EndpointTester):
         )
 
         target = '/S/Агентская автоматизация процессов'
-        self.executeOK({'location': target}, item=oss.model.pk)
+        data = {'location': target, 'expected_location': oss.model.location,
+                'expected_time_update': oss.model.time_update.isoformat()}
+        url = f'/api/agents/library/{oss.model.pk}/set-location'
+        stale = {**data, 'expected_time_update': '2000-01-01T00:00:00Z'}
+        self.assertEqual(self.client.patch(url, stale, format='json').status_code, 409)
+        owned_schema.refresh_from_db()
+        self.assertEqual(owned_schema.location, '/S/old')
+        self.executeOK(data, item=oss.model.pk)
+        # Same content revision, but a second writer still expects the original folder.
+        stale = {**data, 'location': '/U/another'}
+        self.assertEqual(self.client.patch(url, stale, format='json').status_code, 409)
+        self.assertTrue(self._logged('library.set_location', 409))
 
         oss.model.refresh_from_db()
         owned_schema.refresh_from_db()
         other.model.refresh_from_db()
         aside.model.refresh_from_db()
         self.assertEqual(oss.model.location, target)
+        self.assertEqual(oss.model.time_update.isoformat(), data['expected_time_update'])
         self.assertEqual(owned_schema.location, target)
         self.assertEqual(other.model.location, '/S/old')
         self.assertEqual(aside.model.location, '/U/aside')
@@ -330,6 +362,42 @@ class TestAgentItemAttributes(EndpointTester):
 @skipUnlessDBFeature('has_select_for_update_nowait')
 class TestConcurrentCardUpdate(TransactionTestCase):
     ''' A schema writer waiting for an OSS must leave its result available to the cascade. '''
+
+    def test_oss_move_skips_result_moved_while_waiting_for_lock(self):
+        cache.clear()
+        user = User.objects.create(username='Mover')
+        _, secret = ApiKey.create_for_user(user, 'Move')
+        graph = OperationSchema.create(title='Graph', owner=user, location='/U/source')
+        op = graph.create_operation(alias='Input', operation_type=OperationType.INPUT)
+        child = OperationSchema.create_input(graph.model.pk, op)
+        waiting = Event()
+
+        def observe_result_lock(execute, sql, params, many, context):
+            if 'FOR UPDATE' in sql and 'oss_operation' in sql:
+                waiting.set()
+            return execute(sql, params, many, context)
+
+        def move():
+            client = APIClient()
+            client.credentials(HTTP_AUTHORIZATION=f'Bearer {secret}')
+            try:
+                with connection.execute_wrapper(observe_result_lock):
+                    return client.patch(f'/api/agents/library/{graph.model.pk}/set-location', {
+                        'expected_location': '/U/source', 'location': '/U/target',
+                        'expected_time_update': graph.model.time_update.isoformat(),
+                    }, format='json')
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with transaction.atomic():
+                LibraryItem.objects.filter(pk=child.pk).update(location='/U/elsewhere')
+                future = executor.submit(move)
+                self.assertTrue(waiting.wait(timeout=10), 'Move did not attempt to lock the result.')
+            self.assertEqual(future.result(timeout=15).status_code, 200)
+        graph.model.refresh_from_db()
+        child.refresh_from_db()
+        self.assertEqual((graph.model.location, child.location), ('/U/target', '/U/elsewhere'))
 
     def test_graph_lock_precedes_result_and_permissions_are_rechecked(self):
         cache.clear()

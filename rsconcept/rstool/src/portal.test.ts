@@ -27,6 +27,32 @@ it('reports TLS and rate-limit diagnostics without leaking the remote error cont
   expect(JSON.stringify(limit)).not.toContain('private remote');
 });
 
+it('moves an item only with a fixed target, revision and source folder, and checks the response', async () => {
+  const now = '2026-12-01T01:00:00.123456Z';
+  const request = vi.fn<typeof fetch>();
+  const portal = new PortalClient('https://portal.example', { fetch: request, credential: () => 'fixture' });
+  const location = '/L/06 Дипломы';
+  const receipt = { id: 7, time_update: now, location };
+  const move = () => portal.setLocation(7, now, '/U/Дипломы/DEMO', location);
+  for (const invalid of ['', 'U', '/U/', '/U/../L', '/U/ABC ', '/S//test', '/X', '/U/' + 'a'.repeat(498)]) {
+    await expect(portal.setLocation(7, now, invalid, location)).rejects.toThrow();
+    await expect(portal.setLocation(7, now, '/P', invalid)).rejects.toThrow();
+  }
+  await expect(portal.setLocation(0, now, '/U', location)).rejects.toThrow();
+  await expect(portal.setLocation(7, 'invalid', '/U', location)).rejects.toThrow();
+  expect(request).not.toHaveBeenCalled();
+  request.mockResolvedValueOnce(Response.json({ ...receipt, description: 'sensitive' }));
+  expect(await move()).toEqual(receipt);
+  expect(request).toHaveBeenCalledWith('https://portal.example/api/agents/library/7/set-location',
+    expect.objectContaining({ method: 'PATCH', redirect: 'error', headers: expect.objectContaining({ Authorization: 'Bearer fixture' }),
+      body: JSON.stringify({ expected_time_update: now, expected_location: '/U/Дипломы/DEMO', location }) }));
+  for (const mismatch of [{ id: 8 }, { location: '/U' }, { time_update: null }]) {
+    request.mockResolvedValueOnce(Response.json({ ...receipt, ...mismatch }));
+    await expect(move()).rejects.toThrow('inspect Portal');
+  }
+  expect(request).toHaveBeenCalledTimes(4);
+});
+
 it('patches one library card with a required revision, preserving explicit false and empty values', async () => {
   const now = '2026-12-01T01:00:00Z';
   const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ id: 7, time_update: now, cascaded: 2 }));
