@@ -94,6 +94,7 @@ Only configured HTTP hosts expose:
 | `portal_update_constituent` | Edit the supplied fields of one own constituent by ID |
 | `portal_get_description` | Accepts only `targetId`; reads description and `time_update` through the bound key, publicly without a key, or privately with a bound read-capable key, without a local session |
 | `portal_update_item` | [Edit a library card](#library-card-edits) with an exact revision and personal write access |
+| `portal_set_location` | [Move an item](#moving-a-library-item) with an exact source folder and revision |
 | `portal_update_description` | Accepts `targetId`, `expectedTimeUpdate`, `description`; updates only the description with CAS and independent readback, without a local rstool session or approval page |
 | `portal_connection_status` | Safe account and status for the authenticated personal or project connection |
 | `portal_set_model_values` | Set interpretation values on an existing Portal model using a revision guard and independent readback |
@@ -339,6 +340,22 @@ and only the approved fields. A personal write credential is required.
 One PATCH returns `id`, `time_update` and `cascaded` (affected child count).
 A transfer may revoke access. Recheck state after conflicts or uncertain writes.
 Use `portal_update_description` for schema comments requiring independent readback.
+
+## Moving a library item
+
+Use a personal connection with read and write scopes. Run `portal_preflight` with
+`operation: read`, `audience: protected`, the item kind and ID. Check `target.can_manage`.
+Copy `target.location` and `target.time_update` into the arguments of `portal_set_location`.
+
+```json
+{"targetId":42,"expectedLocation":"/U/Inbox","expectedTimeUpdate":"2026-12-01T09:00:00.123456Z","location":"/U/Project"}
+```
+
+Owners and staff can move a schema, OSS or model even when locked. Only staff may
+move into `/L`. An OSS moves its result schemas with the same owner and source folder.
+The tool returns only `id`, `location` and `time_update`. Access policy and revision stay unchanged.
+After a conflict or lost response, inspect the current folder before deciding whether to retry.
+Deploy the backend with both checks first. Older backends reject the extra fields.
 
 ## Description-only edits
 

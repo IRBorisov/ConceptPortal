@@ -238,6 +238,13 @@ export class PortalPublisher {
     });
   }
 
+  public setLocation(subject: PortalOwner, targetId: number, expectedTimeUpdate: string, expectedLocation: string, location: string) {
+    return this.exclusive(subject, async () => {
+      const credential = this.personalCredential(subject, 'write');
+      return this.#api.setLocation(targetId, expectedTimeUpdate, expectedLocation, location, credential.token);
+    });
+  }
+
   /** Use the Portal revision guard and independently verify each stored interpretation. */
   public setModelValues(subject: PortalOwner, targetId: number, expectedTimeUpdate: string, values: unknown) {
     return this.exclusive(subject, async () => {

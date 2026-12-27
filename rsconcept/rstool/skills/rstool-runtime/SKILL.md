@@ -14,6 +14,7 @@ description: Запуск rstool, работа с сессиями, формул
 - Для новой работы вызови `ensureSession` или `createSession`, для загрузки КС или сессии — [importData](REFERENCE.md#importdatapayload-kind). Сессия не создаёт объект Portal.
 
 Для правки карточки на портале используй [portal_update_item](../rs-portal/SKILL.md#правка-карточки-кс-осс-или-модели) без сессии.
+Для переноса в другую папку используй [portal_set_location](../rs-portal/SKILL.md#перенос-в-другую-папку).
 
 ## Работа с сессией
 

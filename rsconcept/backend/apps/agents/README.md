@@ -84,3 +84,14 @@ All checks use the original item. A stale revision returns 409 without changes.
 An OSS propagates ownership and lock changes to its own schemas in the same folder.
 Visibility affects only the target's catalog listing. See the
 [client guide](../../../rstool/docs/PORTAL-PUBLISH.md#карточка-элемента-библиотеки).
+
+## Moving an item
+
+`PATCH /api/agents/library/:id/set-location` accepts `location` for a schema, OSS or model.
+Send both `expected_location` and `expected_time_update` from the access response.
+Each supplied condition is checked under lock. A mismatch returns 409 before any move.
+Older clients can omit both. Moves preserve the content revision and access policy.
+
+The owner or staff with write scope can move a locked item. Only staff may move items
+into `/L`. An OSS move also locks its result schemas in ID order and moves those still
+in the original folder with the same owner. Deploy the backend before the MCP adapter.

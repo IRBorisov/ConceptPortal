@@ -22,6 +22,12 @@ def set_item_access_policy(item: LibraryItem, access_policy: str) -> None:
     _set_cascaded_field(item, 'access_policy', access_policy)
 
 
+def lock_owned_schema_ids(item: LibraryItem) -> list[int]:
+    ''' Lock results in ID order after locking the OSS. Two graphs can share results. '''
+    children = OperationSchema.owned_schemasQ(item)
+    return list(children.select_for_update(of=('self',)).order_by('pk').values_list('pk', flat=True))
+
+
 def _set_cascaded_field(item: LibraryItem, field: str, value: str) -> None:
     ''' Write one field, cascading it across an OSS and its owned results.
 
@@ -38,9 +44,7 @@ def _set_cascaded_field(item: LibraryItem, field: str, value: str) -> None:
             setattr(item, field, value)
             return
         if locked.item_type == LibraryItemType.OPERATION_SCHEMA:
-            owned_schemas = OperationSchema.owned_schemasQ(locked).only(field)
-            for schema in owned_schemas:
-                setattr(schema, field, value)
-            LibraryItem.objects.bulk_update(owned_schemas, [field])
+            ids = lock_owned_schema_ids(locked)
+            LibraryItem.objects.filter(pk__in=ids).update(**{field: value})
         setattr(item, field, value)
         LibraryItem.objects.filter(pk=item.pk).update(**{field: value})

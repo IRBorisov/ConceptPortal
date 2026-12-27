@@ -29,7 +29,7 @@
 | GET   | `/api/agents/library/active`                   | Метаданные доступных объектов                    |
 | GET   | `/api/agents/library/context-search`           | Поиск (те же query-параметры)                    |
 | GET   | `/api/agents/library/by-ids`                   | Метаданные по id                                 |
-| PATCH | `/api/agents/library/:id/set-location`         | Расположение (владелец или staff)                |
+| PATCH | `/api/agents/library/:id/set-location`         | [Перенос с проверкой папки и редакции](PORTAL-PUBLISH.md#расположение-и-политика-доступа) |
 | PATCH | `/api/agents/library/:id/set-access-policy`    | Политика доступа (владелец или staff)            |
 | POST  | `/api/agents/rsforms`                          | Создать КС с `location` и необязательным содержимым в `schema` |
 | GET   | `/api/agents/rsforms/:id/details`              | Полная КС                                        |

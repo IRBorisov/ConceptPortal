@@ -174,6 +174,25 @@ export class PortalClient {
     return { id: targetId, time_update: result.time_update, cascaded: result.cascaded };
   }
 
+  /** A move leaves time_update unchanged, so compare the source folder as well. */
+  public async setLocation(targetId: number, expectedTimeUpdate: string, expectedLocation: string, location: string,
+    token?: string): Promise<Pick<PortalItemDetails, 'id' | 'location' | 'time_update'>> {
+    if (!Number.isSafeInteger(targetId) || targetId <= 0) throw new Error('Invalid Portal item ID');
+    if (typeof expectedTimeUpdate !== 'string' || !Number.isFinite(Date.parse(expectedTimeUpdate)))
+      throw new Error('A valid expectedTimeUpdate is required');
+    for (const path of [expectedLocation, location]) {
+      if (typeof path !== 'string' || [...path].length > 500 ||
+          !/^\/[PLUS](?:\/[!\p{L}\p{N}_](?:[!\p{L}\p{N}_ -]*[!\p{L}\p{N}_])?)*$/u.test(path))
+        throw new Error('Expected Portal locations such as /U/Project');
+    }
+    const result = await this.send(token ?? await this.#credential?.(), `/api/agents/library/${targetId}/set-location`, 'PATCH',
+      { expected_time_update: expectedTimeUpdate, expected_location: expectedLocation, location }, undefined, 'library item');
+    if (result.id !== targetId || result.location !== location ||
+        typeof result.time_update !== 'string' || !Number.isFinite(Date.parse(result.time_update)))
+      throw new Error('Invalid location update receipt; inspect Portal before retrying');
+    return { id: targetId, location, time_update: result.time_update };
+  }
+
   public async getAccess(id: number, options: { token?: string; anonymous?: boolean } = {}): Promise<PortalItemAccess> {
     const token = options.anonymous ? undefined : options.token ?? await this.#credential?.();
     return await this.request(token, `/api/agents/library/${id}/access`) as PortalItemAccess;
