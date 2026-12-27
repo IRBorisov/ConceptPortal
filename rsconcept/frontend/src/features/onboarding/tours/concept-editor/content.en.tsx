@@ -16,7 +16,8 @@ export const conceptEditorContentEn: Record<string, TourStepContent> = {
       <p>
         The Concept tab is where you edit one constituent in the{' '}
         <TourHelpLink text='concept editor' topic={HelpTopic.UI_SCHEMA_EDITOR} />. Select a row in the list on the left
-        to open another constituent.
+        to open another constituent. For a saved constituent in an OSS, use the magnifier to analyze placement. For
+        inherited constituents, follow the link to the defining schema.
       </p>
     )
   },
@@ -41,8 +42,8 @@ export const conceptEditorContentEn: Record<string, TourStepContent> = {
         </p>
         <p>
           On errors, a list appears below the editor — click a message to jump to the fragment. A{' '}
-          <IconStatusOK className='inline-icon' /> green "valid" status means the definition is verified and
-          computable; green "non-measurable" means it is verified but only as a membership check.
+          <IconStatusOK className='inline-icon' /> green "valid" status means the definition is verified and computable;
+          green "non-measurable" means it is verified but only as a membership check.
         </p>
       </>
     )

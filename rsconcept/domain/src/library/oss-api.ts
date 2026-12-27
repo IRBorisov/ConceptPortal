@@ -13,6 +13,14 @@ import { NodeType, type OperationSchema, type SubstitutionErrorDescription, Subs
 import { type Constituenta, CstClass, CstType, type RSForm, type Substitution } from './rsform';
 import { type FormalOrderFields } from './rsform-api';
 
+export {
+  analyzeConnectivity,
+  analyzePlacement,
+  type Placement,
+  type PlacementLimit,
+  placementOperations
+} from './oss-analysis';
+
 const STARTING_SUB_INDEX = 900; // max semantic index for starting substitution
 
 export function constructNodeID(type: NodeType, itemID: number): string {

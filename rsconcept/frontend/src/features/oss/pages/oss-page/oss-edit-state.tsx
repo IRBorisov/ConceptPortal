@@ -15,6 +15,7 @@ import { UserRole } from '@/features/users';
 import { useRoleStore } from '@/features/users/stores/role';
 import { useAdjustRole } from '@/features/users/stores/use-adjust-role';
 
+import { useQueryStrings } from '@/hooks/use-query-strings';
 import { usePreferencesStore } from '@/stores/preferences';
 
 import { useOss } from '../../backend/use-oss';
@@ -48,7 +49,12 @@ export const OssEditState = ({ itemID, children }: React.PropsWithChildren<OssEd
   const isMutable = role > UserRole.READER && !schema.read_only;
   const isEditor = !!user.id && schema.editors.includes(user.id);
 
-  const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
+  const query = useQueryStrings();
+  const [selectedNodes, setSelectedNodes] = useState<string[]>(() => {
+    const id = Number(query.get('analysis'));
+    const op = schema.operations.find(item => item.result === id && item.operation_type !== OperationType.REPLICA);
+    return op ? [op.nodeID] : [];
+  });
   const selectedItems = selectedNodes.map(id => schema.itemByNodeID.get(id)).filter(item => !!item);
   const [selectedEdges, setSelectedEdges] = useState<string[]>([]);
 
@@ -142,25 +148,25 @@ export const OssEditState = ({ itemID, children }: React.PropsWithChildren<OssEd
       <OssDialogHost />
       <RsformDialogHost />
       <OssEditContext
-      value={{
-        schema,
-        selectedNodes,
-        selectedEdges,
-        selectedItems,
-        canDeleteSelected,
+        value={{
+          schema,
+          selectedNodes,
+          selectedEdges,
+          selectedItems,
+          canDeleteSelected,
 
-        isOwned,
-        isMutable,
+          isOwned,
+          isMutable,
 
-        canDeleteOperation,
-        deleteSchema,
-        setSelectedNodes,
-        setSelectedEdges,
-        deselectAll
-      }}
-    >
-      {children}
-    </OssEditContext>
+          canDeleteOperation,
+          deleteSchema,
+          setSelectedNodes,
+          setSelectedEdges,
+          deselectAll
+        }}
+      >
+        {children}
+      </OssEditContext>
     </>
   );
 };

@@ -15,6 +15,7 @@ import { type GraphFilterParams, TGEdgeType } from '../../../stores/term-graph';
 export interface TGNodeState extends Record<string, unknown> {
   cst: Constituenta;
   focused: boolean;
+  component?: number;
 }
 
 /** Represents graph node. */

@@ -13,15 +13,18 @@ import { ModalView } from '@/components/modal';
 
 import { useRsformDialogsStore } from '../rsform-dialog-store';
 
+import { ConnectivityGraph } from './connectivity-graph';
 import { TGReadonlyFlow } from './tg-readonly-flow';
 
 export interface DlgShowTermGraphProps {
   schema: RSForm;
+  connectivity?: boolean;
+  origins?: Record<number, string>;
 }
 
 export function DlgShowTermGraph() {
   const tx = useTx();
-  const { schema } = useRsformDialogsStore(state => state.props as DlgShowTermGraphProps);
+  const { schema, connectivity, origins } = useRsformDialogsStore(state => state.props as DlgShowTermGraphProps);
   const hideDialog = useRsformDialogsStore(state => state.hideDialog);
   const router = useConceptNavigation();
 
@@ -33,7 +36,11 @@ export function DlgShowTermGraph() {
   }
 
   return (
-    <ModalView className='relative w-[calc(100dvw-3rem)] h-[calc(100dvh-3rem)]' fullScreen header={tx('tx.termGraph')}>
+    <ModalView
+      className='relative w-[calc(100dvw-3rem)] h-[calc(100dvh-3rem)]'
+      fullScreen
+      header={tx(connectivity ? 'tx.placement.connectivity' : 'tx.termGraph')}
+    >
       <MiniButton
         title={tx('tx.schema.goto')}
         noPadding
@@ -42,7 +49,7 @@ export function DlgShowTermGraph() {
         onClick={handleOpenSchema}
       />
       <ReactFlowProvider>
-        <TGReadonlyFlow schema={schema} />
+        {connectivity ? <ConnectivityGraph schema={schema} origins={origins} /> : <TGReadonlyFlow schema={schema} />}
       </ReactFlowProvider>
     </ModalView>
   );

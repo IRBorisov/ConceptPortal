@@ -22,6 +22,7 @@ const LONG_LABEL_CHARS = 14;
 export function NodeCoreComponent({ node }: { node: NodeProps<OGOperationNode> }) {
   const tx = useTx();
   const { selectedItems, schema } = useOssEdit();
+  const role = node.data.analysisRole;
   const opType = node.data.operation.operation_type;
 
   const focus = selectedItems.length === 1 ? selectedItems[0] : null;
@@ -65,10 +66,30 @@ export function NodeCoreComponent({ node }: { node: NodeProps<OGOperationNode> }
         'cc-node-operation h-[40px] w-[150px]',
         'relative flex items-center justify-center p-[2px]',
         opType === OperationType.REPLICA && 'border-dashed',
+        role === 'first' && 'ring-2 ring-accent-green-foreground',
+        role === 'source' && 'ring-2 ring-accent-blue-foreground',
+        role === 'current' && 'ring-2 ring-accent-orange-foreground',
+        role === 'other' && 'opacity-50',
         !isChild && opType === OperationType.SYNTHESIS && !node.data.operation.has_additions && 'destructive',
         isChild && 'border-accent-orange'
       )}
     >
+      {role && role !== 'path' && role !== 'other' ? (
+        <span
+          className={cn(
+            'absolute -top-6 text-xs rounded px-1 bg-background font-medium whitespace-nowrap',
+            role === 'first'
+              ? 'text-accent-green-foreground'
+              : role === 'source'
+                ? 'text-accent-blue-foreground'
+                : 'text-[#974600] dark:text-accent-orange-foreground'
+          )}
+        >
+          {tx(
+            role === 'source' ? 'tx.placement.source' : role === 'first' ? 'tx.placement.first' : 'tx.placement.current'
+          )}
+        </span>
+      ) : null}
       <div className='absolute z-pop top-0 right-0 flex flex-col gap-[4px] p-[2px]'>
         <Indicator noPadding title={attachmentTitle()} icon={attachmentIcon()} />
         {opType === OperationType.SYNTHESIS && node.data.operation.is_consolidation ? (

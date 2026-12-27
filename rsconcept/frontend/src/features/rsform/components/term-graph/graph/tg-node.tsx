@@ -23,14 +23,23 @@ export function TGNodeComponent(node: NodeProps<TGNode>) {
   const isConnecting = connectionStart !== null;
 
   const label = node.data.cst.alias;
-  const description = filter.noText ? '' : node.data.cst.term_resolved || node.data.cst.definition_resolved;
+  const description =
+    filter.noText && !node.data.component ? '' : node.data.cst.term_resolved || node.data.cst.definition_resolved;
 
   return (
     <>
       <div
-        className='relative h-full w-full pointer-events-auto! border rounded-full cc-fade-in duration-transform delay-move'
+        className={cn(
+          'relative h-full w-full pointer-events-auto! border rounded-full',
+          !node.data.component && 'cc-fade-in duration-transform delay-move'
+        )}
         {...tooltipAnchor}
       >
+        {node.data.component ? (
+          <span className='absolute z-pop -top-4 -right-2 rounded-full bg-background px-1 text-xs border'>
+            {node.data.component}
+          </span>
+        ) : null}
         {connectionStart !== node.id ? (
           <Handle
             type='target'
@@ -70,7 +79,7 @@ export function TGNodeComponent(node: NodeProps<TGNode>) {
             node.data.cst.crucial && 'text-primary',
             'mt-[4px] w-[150px] px-[4px] text-center translate-x-[calc(-50%+20px)]',
             'pointer-events-none',
-            'cc-fade-in duration-transform delay-move',
+            !node.data.component && 'cc-fade-in duration-transform delay-move',
             description.length > DESCRIPTION_THRESHOLD ? 'text-[10px]/[12px]' : 'text-[12px]/[16px]'
           )}
         >

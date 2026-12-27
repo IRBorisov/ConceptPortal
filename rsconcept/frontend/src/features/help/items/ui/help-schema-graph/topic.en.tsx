@@ -41,6 +41,11 @@ export function HelpSchemaGraphEn() {
   return (
     <>
       <h1>{tx('tx.termGraph')}</h1>
+      <p>
+        Schema connectivity checks all formal links, including axioms, types and hidden nodes. Select a component to
+        highlight it. Close to return. For a single selected constituent in an OSS, the magnifier opens placement
+        analysis.
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>
           <h2>Graph settings</h2>

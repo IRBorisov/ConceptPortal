@@ -16,6 +16,7 @@ import { useModificationStore } from '@/stores/modification';
 import { prepareTooltip } from '@/utils/format';
 import { isMac } from '@/utils/utils';
 
+import { PlacementButton } from '../../../components/placement-button';
 import { useSchemaEdit } from '../schema-edit-context';
 
 interface ToolbarConstituentaProps {
@@ -60,6 +61,7 @@ export function ToolbarConstituenta({
           onSelect={(event, value) => router.gotoOss(value.id, event.ctrlKey || event.metaKey)}
         />
       ) : null}
+      {activeCst && !isModified ? <PlacementButton schema={schema} id={activeCst.id} /> : null}
       {activeCst && hasInheritance ? (
         <MiniButton
           title={activeCst.is_inherited ? tx('tx.cst.origin.goto.hint') : tx('tx.cst.origin.null')}

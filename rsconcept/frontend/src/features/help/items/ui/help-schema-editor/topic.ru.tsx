@@ -32,6 +32,10 @@ export function HelpSchemaEditorRu() {
   return (
     <>
       <h1>{tx('tx.cst.edit.ui')}</h1>
+      <p>
+        Для сохранённой конституенты из ОСС кнопка с лупой открывает анализ размещения. Для наследованной конституенты
+        можно перейти к месту её введения.
+      </p>
 
       <div className='flex flex-col sm:flex-row sm:gap-3'>
         <div>

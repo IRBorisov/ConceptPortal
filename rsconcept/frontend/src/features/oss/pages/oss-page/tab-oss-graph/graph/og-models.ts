@@ -7,6 +7,7 @@ export type OperationNodeType = 'input' | 'synthesis' | 'relativization' | 'repl
 /** Represents graph OSS {@link Operation} node data. */
 interface OperationNodeData extends Record<string, unknown> {
   label: string;
+  analysisRole?: 'source' | 'first' | 'path' | 'other' | 'current';
   operation: Operation;
 }
 

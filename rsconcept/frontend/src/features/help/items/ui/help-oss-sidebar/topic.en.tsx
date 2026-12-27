@@ -23,6 +23,10 @@ export function HelpOssSidebarEn() {
   return (
     <>
       <h1>{tx('tx.oss.sidebar.contents')}</h1>
+      <p>
+        Open placement analysis in the contents panel. The counters filter local constituents. Select a row to see the
+        earliest possible definition and its full dependency chain. Choose Contents to return to editing.
+      </p>
       <p className='m-0'>
         <IconLeftOpen className='inline-icon' />
         {'\u2009'} The OSS sidebar allows you to quickly edit the contents of a{' '}
