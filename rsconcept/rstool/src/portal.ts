@@ -180,11 +180,12 @@ export class PortalClient {
     if (!Number.isSafeInteger(targetId) || targetId <= 0) throw new Error('Invalid Portal item ID');
     if (typeof expectedTimeUpdate !== 'string' || !Number.isFinite(Date.parse(expectedTimeUpdate)))
       throw new Error('A valid expectedTimeUpdate is required');
-    for (const path of [expectedLocation, location]) {
-      if (typeof path !== 'string' || [...path].length > 500 ||
-          !/^\/[PLUS](?:\/[!\p{L}\p{N}_](?:[!\p{L}\p{N}_ -]*[!\p{L}\p{N}_])?)*$/u.test(path))
-        throw new Error('Expected Portal locations such as /U/Project');
-    }
+    // The stored folder can predate the current destination rules.
+    if (typeof expectedLocation !== 'string' || !expectedLocation || [...expectedLocation].length > 500)
+      throw new Error('The exact expectedLocation from Portal is required');
+    if (typeof location !== 'string' || [...location].length > 500 ||
+        !/^\/[PLUS](?:\/[!\p{L}\p{N}_](?:[!\p{L}\p{N}_ -]*[!\p{L}\p{N}_])?)*$/u.test(location))
+      throw new Error('Expected a Portal location such as /U/Project');
     const result = await this.send(token ?? await this.#credential?.(), `/api/agents/library/${targetId}/set-location`, 'PATCH',
       { expected_time_update: expectedTimeUpdate, expected_location: expectedLocation, location }, undefined, 'library item');
     if (result.id !== targetId || result.location !== location ||

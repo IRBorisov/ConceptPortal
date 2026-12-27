@@ -33,9 +33,10 @@ it('moves an item only with a fixed target, revision and source folder, and chec
   const portal = new PortalClient('https://portal.example', { fetch: request, credential: () => 'fixture' });
   const location = '/L/06 Дипломы';
   const receipt = { id: 7, time_update: now, location };
-  const move = () => portal.setLocation(7, now, '/U/Дипломы/DEMO', location);
-  for (const invalid of ['', 'U', '/U/', '/U/../L', '/U/ABC ', '/S//test', '/X', '/U/' + 'a'.repeat(498)]) {
+  const move = () => portal.setLocation(7, now, '/U/Дипломы/DEMO.v1', location);
+  for (const invalid of ['', 'a'.repeat(501)])
     await expect(portal.setLocation(7, now, invalid, location)).rejects.toThrow();
+  for (const invalid of ['', 'U', '/U/', '/U/../L', '/U/ABC ', '/S//test', '/X', '/U/Дипломы/DEMO.v1', '/U/' + 'a'.repeat(498)]) {
     await expect(portal.setLocation(7, now, '/P', invalid)).rejects.toThrow();
   }
   await expect(portal.setLocation(0, now, '/U', location)).rejects.toThrow();
@@ -45,7 +46,7 @@ it('moves an item only with a fixed target, revision and source folder, and chec
   expect(await move()).toEqual(receipt);
   expect(request).toHaveBeenCalledWith('https://portal.example/api/agents/library/7/set-location',
     expect.objectContaining({ method: 'PATCH', redirect: 'error', headers: expect.objectContaining({ Authorization: 'Bearer fixture' }),
-      body: JSON.stringify({ expected_time_update: now, expected_location: '/U/Дипломы/DEMO', location }) }));
+      body: JSON.stringify({ expected_time_update: now, expected_location: '/U/Дипломы/DEMO.v1', location }) }));
   for (const mismatch of [{ id: 8 }, { location: '/U' }, { time_update: null }]) {
     request.mockResolvedValueOnce(Response.json({ ...receipt, ...mismatch }));
     await expect(move()).rejects.toThrow('inspect Portal');
