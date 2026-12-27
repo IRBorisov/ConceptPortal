@@ -100,6 +100,12 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await operation('KS_454').click();
   await expect(panel.getByText('KS_454', { exact: true })).toBeVisible();
   await expect(filter).toContainText('Все · 2');
+  const tooltip = page.locator('#cst_tooltip');
+  await panel.getByText('D2', { exact: true }).hover();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText('card(D1)');
+  await panel.getByText('D1', { exact: true }).hover();
+  await expect(tooltip).toContainText('X1×X1');
   await expect(panel.getByRole('article')).toBeHidden();
   await panel.getByText('D1', { exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
