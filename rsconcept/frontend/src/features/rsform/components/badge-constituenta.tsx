@@ -25,10 +25,10 @@ export function BadgeConstituenta({ value, prefixID }: BadgeConstituentaProps) {
   const setActiveCst = useCstTooltipStore(state => state.setActiveCst);
 
   return (
-    <div
+    <span
       id={prefixID ? `${prefixID}${value.id}` : undefined}
       className={cn(
-        'w-12',
+        'block w-12 shrink-0',
         'px-1 text-center border rounded-lg',
         'font-medium whitespace-nowrap',
         isManagedConstituenta(value) && 'border-dashed',
@@ -43,6 +43,6 @@ export function BadgeConstituenta({ value, prefixID }: BadgeConstituentaProps) {
       onMouseEnter={() => setActiveCst(value)}
     >
       {value.alias}
-    </div>
+    </span>
   );
 }

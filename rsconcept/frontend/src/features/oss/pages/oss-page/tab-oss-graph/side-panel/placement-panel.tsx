@@ -8,6 +8,7 @@ import { analyzeConnectivity, type Placement, type PlacementLimit } from '@rscon
 import { isBaseSet } from '@rsconcept/domain/library/rsform-api';
 
 import { useConceptNavigation } from '@/app';
+import { BadgeConstituenta } from '@/features/rsform/components/badge-constituenta';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 import { labelCstType } from '@/features/rsform/labels';
 
@@ -175,7 +176,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
               )}
               onClick={() => select({ schema: schema.id, item: r.item.id })}
             >
-              <span className='text-primary font-math w-10 shrink-0'>{r.item.alias}</span>
+              <BadgeConstituenta value={r.item} />
               <span
                 className='flex-1 wrap-break-word min-w-0 line-clamp-2'
                 title={r.item.term_resolved || r.item.definition_formal}
