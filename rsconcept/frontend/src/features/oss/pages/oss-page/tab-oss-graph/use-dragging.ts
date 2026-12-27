@@ -25,7 +25,7 @@ export function useDragging({ hideContextMenu }: DraggingProps) {
   const setIsDragging = useDraggingStore(state => state.setIsDragging);
   const isDragging = useDraggingStore(state => state.isDragging);
   const getLayout = useGetLayout();
-  const { selectedNodes: selected, schema } = useOssEdit();
+  const { selectedNodes: selected, schema, isMutable } = useOssEdit();
   const dropTarget = useDropTarget();
   const { moveItems } = useMoveItems();
 
@@ -49,7 +49,7 @@ export function useDragging({ hideContextMenu }: DraggingProps) {
       applyContainMovement([target.id, ...selected], true);
     } else {
       setContainMovement(false);
-      dropTarget.update(event);
+      if (isMutable) dropTarget.update(event);
     }
     hideContextMenu();
   }
@@ -58,6 +58,7 @@ export function useDragging({ hideContextMenu }: DraggingProps) {
     if (containMovement || 'touches' in event) {
       return;
     }
+    if (!isMutable) return;
     setIsDragging(true);
     dropTarget.update(event);
   }, DRAG_THROTTLE_DELAY);
@@ -73,8 +74,8 @@ export function useDragging({ hideContextMenu }: DraggingProps) {
         event.stopPropagation();
       }
 
-      if (isDragging) {
-        setIsDragging(false);
+      if (isDragging) setIsDragging(false);
+      if (isDragging && isMutable) {
         const new_parent = dropTarget.evaluate(event);
         const allSelected = [...selected.filter(id => id != target.id), target.id].map(id =>
           schema.itemByNodeID.get(id)

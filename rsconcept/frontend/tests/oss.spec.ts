@@ -126,6 +126,61 @@ test('OSS placement checks the full chain and returns from connectivity without 
   expect(writes).toEqual([]);
 });
 
+test('OSS analysis cancels a pending request, restarts and keeps read-only drag local', async ({ page, api }) => {
+  const oss = createOssMock(457);
+  oss.read_only = true;
+  const schema = createRSFormMock(458);
+  schema.items.push(createCstMock(41, 'X1', CstType.BASE));
+  api.dataRSForms.set(schema.id, schema);
+  oss.operations.push({
+    id: 1,
+    oss: oss.id,
+    operation_type: OperationType.INPUT,
+    alias: schema.alias,
+    title: schema.title,
+    description: '',
+    parent: null,
+    is_import: false,
+    has_additions: false,
+    result: schema.id
+  });
+  oss.blocks.push({ id: 2, oss: oss.id, title: 'Блок', parent: null, description: '' });
+  oss.layout.push(
+    { nodeID: 'o1', x: 0, y: 0, width: 150, height: 40 },
+    { nodeID: 'b2', x: 0, y: 140, width: 300, height: 150 }
+  );
+  api.dataOss.set(oss.id, oss);
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (request.method() !== 'GET' && request.url().includes('/api/oss/')) writes.push(request.url());
+  });
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  await page.route('**/api/rsforms/458/details', async route => {
+    await delayed;
+    await route.fallback();
+  });
+  await page.goto('/oss/457?analysis=458&constituent=41', { waitUntil: 'domcontentloaded' });
+  const panel = page.locator('aside');
+  await panel.getByRole('button', { name: 'Отмена', exact: true }).click();
+  release();
+  await expect(panel.getByRole('status')).toHaveText('Анализ отменён');
+  await panel.getByRole('button', { name: 'Запустить заново' }).click();
+  await expect(panel.getByRole('article')).toContainText('X1');
+  const node = page.locator('.react-flow__node[data-id="o1"]');
+  const block = page.locator('.react-flow__node[data-id="b2"]');
+  const from = (await node.boundingBox())!;
+  const to = (await block.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 16 });
+  await page.mouse.up();
+  await expect.poll(async () => (await node.boundingBox())!.y).toBeGreaterThan(to.y);
+  expect(writes).toEqual([]);
+});
+
 test('OSS analysis keeps the graph tools, layout and sidebar shortcut', async ({ page, api }) => {
   const oss = createOssMock(455);
   const schema = createRSFormMock(456);
@@ -198,9 +253,20 @@ test('a standalone schema shows definition support and keeps connectivity inside
   const base = page.locator('.react-flow__node[data-id="11"]');
   await base.click();
   await expect(base).toHaveClass(/selected/);
-  await chain.click();
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (request.method() !== 'GET' && request.url().includes('/api/rsforms/')) writes.push(request.url());
+  });
+  await chain.focus();
+  await chain.press('Enter');
   await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await expect(dialog.locator(':focus')).toHaveCount(1);
+  await expect(page.locator('[inert] main')).toHaveCount(1);
+  await page.keyboard.press('f');
   await page.keyboard.press('Escape');
+  await expect(chain).toBeFocused();
+  await expect(base).toHaveClass(/selected/);
+  expect(writes).toEqual([]);
   await page.getByRole('button', { name: 'Связность КС', exact: true }).click();
   await expect(dialog).toContainText('Дефект связности КС');
   const sidebar = dialog.locator('aside');

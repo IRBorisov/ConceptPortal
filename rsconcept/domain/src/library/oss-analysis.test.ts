@@ -86,13 +86,12 @@ describe('definition analysis without an OSS', () => {
     expect(analyzeDefinition(schema, schema.items[6]).errors).toEqual([schema.items[6]]);
   });
   it('includes manual types and does not count the target as its own support', () => {
-    const schema = form(1, ['X1', 'S1:ℬ(X1)', 'X2']);
-    schema.items[1].typification_manual = 'ℬ(X1×X2)';
-    expect(
-      analyzeDefinition(schema, schema.items[1])
-        .support.map(c => c.alias)
-        .sort()
-    ).toEqual(['X1', 'X2']);
+    const schema = form(1, ['X2', 'X1', 'S1:ℬ(X1)']);
+    schema.items[2].typification_manual = 'ℬ(X1×X2)';
+    const { chain, support } = analyzeDefinition(schema, schema.items[2]);
+    expect(support.map(c => c.alias).sort()).toEqual(['X1', 'X2']);
+    expect(chain.at(-1)?.alias).toBe('S1');
+    expect(schema.graph.at(schema.items[2].id)?.inputs).toEqual([schema.items[1].id]);
     expect(analyzeDefinition(schema, schema.items[0]).support).toEqual([]);
   });
 });

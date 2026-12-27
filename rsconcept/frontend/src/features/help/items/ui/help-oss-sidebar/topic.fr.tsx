@@ -25,10 +25,11 @@ export function HelpOssSidebarFr() {
       <h1>{tx('tx.oss.sidebar.contents')}</h1>
       <p>
         Sélectionnez un résultat de synthèse sur le graphe et ouvrez l’onglet « Analyse ». La liste suit la sélection
-        sur le graphe. Filtrez les constituantes propres par résultat d’analyse. Cliquez sur une ligne pour voir la
-        chaîne de dépendances et le premier lieu de définition possible ou la raison pour laquelle il est impossible de
-        le déterminer. Les outils du graphe restent disponibles dans les deux onglets. Pour modifier une constituante,
-        ouvrez « Contenu ».
+        sur le graphe. Cliquez sur « Annuler » pendant le chargement ou le calcul pour arrêter l’analyse. Cliquez sur «
+        Relancer l’analyse » pour vérifier à nouveau le schéma sélectionné. Filtrez les constituantes propres par
+        résultat d’analyse. Cliquez sur une ligne pour voir la chaîne de dépendances et le premier lieu de définition
+        possible ou la raison pour laquelle il est impossible de le déterminer. Les outils du graphe restent disponibles
+        dans les deux onglets. Pour modifier une constituante, ouvrez « Contenu ».
       </p>
       <p>
         Survolez un identifiant pour voir la formule. Développez « Appui et chaîne de définition » puis sélectionnez une

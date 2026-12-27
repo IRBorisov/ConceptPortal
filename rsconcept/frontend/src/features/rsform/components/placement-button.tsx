@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { useTx } from '@/i18n';
 import { type RSForm } from '@rsconcept/domain/library';
 
@@ -9,15 +7,14 @@ import { MiniSelectorOSS } from '@/features/library/components/mini-selector-oss
 import { MiniButton } from '@/components/control';
 import { IconGraphInputs, IconSearch } from '@/components/icons';
 
+import { useRsformDialogsStore } from '../dialogs/rsform-dialog-store';
 import { useSchemaEdit } from '../pages/rsform-page/schema-edit-context';
-
-import { DefinitionChain } from './definition-chain';
 
 export function PlacementButton({ schema, id }: { schema: RSForm; id: number }) {
   const tx = useTx();
   const router = useConceptNavigation();
   const { activeVersion } = useSchemaEdit();
-  const [showChain, setShowChain] = useState(false);
+  const showChain = useRsformDialogsStore(state => state.showDefinitionChain);
   const item = schema.cstByID.get(id);
   if (!item) return null;
   return (
@@ -27,9 +24,8 @@ export function PlacementButton({ schema, id }: { schema: RSForm; id: number }) 
         className='focus-outline'
         title={tx('tx.placement.chain')}
         icon={<IconGraphInputs size='1.25rem' className='icon-primary' />}
-        onClick={() => setShowChain(true)}
+        onClick={event => showChain({ schema, item, trigger: event.currentTarget })}
       />
-      {showChain ? <DefinitionChain schema={schema} item={item} onHide={() => setShowChain(false)} /> : null}
       {schema.oss.length && !activeVersion ? (
         <MiniSelectorOSS
           items={schema.oss}

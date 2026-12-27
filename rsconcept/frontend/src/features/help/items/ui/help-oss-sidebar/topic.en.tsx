@@ -25,9 +25,10 @@ export function HelpOssSidebarEn() {
       <h1>{tx('tx.oss.sidebar.contents')}</h1>
       <p>
         Select a synthesis result on the graph and open the Analysis tab. The list follows your selection on the graph.
-        Filter the schema’s own constituents by analysis result. Select a row to see the dependency chain and the
-        earliest possible place of definition, or why it could not be determined. Graph tools are available on both
-        tabs. To edit a constituent, open Contents.
+        Choose Cancel during loading or calculation to stop the analysis. Choose Restart analysis to check the selected
+        schema again. Filter the schema’s own constituents by analysis result. Select a row to see the dependency chain
+        and the earliest possible place of definition, or why it could not be determined. Graph tools are available on
+        both tabs. To edit a constituent, open Contents.
       </p>
       <p>
         Hover over an alias to see its formula. Expand Support and definition chain and select a dependency to highlight
