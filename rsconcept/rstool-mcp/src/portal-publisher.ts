@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { RSToolError, type RSToolAgent } from '@rsconcept/rstool';
 
 import { PORTAL_CREATE_OPERATIONS, PORTAL_ITEM_TYPES, portalFailure, PortalClient, PortalHttpError,
-  type PortalItemKind, type PortalOssAction } from '@rsconcept/rstool/portal';
+  type PortalItemKind, type PortalItemPatch, type PortalOssAction } from '@rsconcept/rstool/portal';
 import { PortalCreations } from './portal-creations';
 import { isPortalKeyScope, PortalVault, type PortalCredential, type PortalKeyPolicy, type PortalOwner } from './portal-vault';
 
@@ -228,6 +228,13 @@ export class PortalPublisher {
       const credential = anonymous ? undefined : this.credential(subject, targetId);
       if (credential?.keyPolicy && !credential.keyPolicy.scopes.includes('read')) throw new Error('Portal key does not allow read');
       return this.readItem(credential, kind, targetId);
+    });
+  }
+
+  public updateItem(subject: PortalOwner, targetId: number, expectedTimeUpdate: string, patch: PortalItemPatch) {
+    return this.exclusive(subject, async () => {
+      const credential = this.personalCredential(subject, 'write');
+      return this.#api.updateItem(targetId, expectedTimeUpdate, patch, credential.token);
     });
   }
 

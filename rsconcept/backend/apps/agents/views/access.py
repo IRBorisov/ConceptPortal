@@ -23,6 +23,9 @@ class ItemAccessSerializer(serializers.Serializer):
     access_policy = serializers.CharField()
     owner = serializers.IntegerField(allow_null=True)
     time_update = serializers.DateTimeField()
+    visible = serializers.BooleanField()
+    read_only = serializers.BooleanField()  # type: ignore[assignment]
+    can_manage = serializers.BooleanField()
     can_write = serializers.BooleanField()
     can_publish_schema = serializers.BooleanField()
 
@@ -35,8 +38,9 @@ class AgentItemAccessView(AgentItemView):
         item = LibraryItem.objects.filter(pk=pk).first()
         if item is None or not permissions.can_read_library_item(request.user, item):
             raise NotFound()
-        can_write = (isinstance(request.auth, AGENT_CREDENTIAL_TYPES) and request.auth.allows_scope('write')
-                     and permissions.can_edit_item(request.user, item))
+        scoped = isinstance(request.auth, AGENT_CREDENTIAL_TYPES) and request.auth.allows_scope('write')
+        can_write = scoped and permissions.can_edit_item(request.user, item)
+        can_manage = scoped and (request.user.pk == item.owner_id or request.user.is_staff)
         can_publish = (can_write and item.item_type == LibraryItemType.RSFORM
                        and (request.user.pk == item.owner_id or request.user.is_staff)
                        and not Inheritance.objects.filter(child__schema_id=pk).exists()
@@ -45,6 +49,7 @@ class AgentItemAccessView(AgentItemView):
             'id': item.pk, 'item_type': item.item_type, 'time_update': item.time_update,
             'title': item.title, 'alias': item.alias, 'location': item.location,
             'access_policy': item.access_policy, 'owner': item.owner_id,
+            'visible': item.visible, 'read_only': item.read_only, 'can_manage': can_manage,
             'can_write': can_write, 'can_publish_schema': can_publish,
         }).data)
 

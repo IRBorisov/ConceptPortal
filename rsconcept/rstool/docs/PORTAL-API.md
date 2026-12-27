@@ -22,6 +22,7 @@
 | POST  | `/api/agents/rsforms/:id/description`           | Только описание с CAS по `expected_time_update`   |
 | GET   | `/api/agents/me`                               | ID и имя владельца, права и срок действия        |
 | GET   | `/api/agents/capabilities`                     | Поддержка серверных квитанций (`mutation_receipts: 1`) |
+| PATCH | `/api/agents/library/:id` | [Правка карточки, владельца и флагов](PORTAL-PUBLISH.md#карточка-элемента-библиотеки) |
 | GET   | `/api/agents/library/:id/access`               | Метаданные доступного объекта, право правки и публикации |
 | GET   | `/api/agents/receipts/:operation`               | Квитанция по `Idempotency-Key` и текущим правам чтения |
 | POST  | `/api/agents/rsforms/:id/publish`               | Замена по редакции с атомарным снимком, owner/staff |

@@ -61,6 +61,8 @@ await client.close();
 
 ## HTTP and Portal REST
 
+Use `PortalClient.updateItem` from `@rsconcept/rstool/portal` for [library card edits](docs/PORTAL-PUBLISH.md#карточка-элемента-библиотеки) with an exact revision.
+
 ### Start the rstool RPC service
 
 The package includes the `rstool-http` command. From a project with the package installed, set `RSTOOL_RPC_TOKEN_FILE` to a private file containing a random bearer token of 32–4096 non-whitespace characters and `RSTOOL_RPC_PROJECT` to a project ID. The ID starts with an ASCII letter or digit and can contain up to 64 letters, digits, dots, underscores or hyphens. Then run `npx --no-install rstool-http`. It listens on `127.0.0.1:8788`, with the port configurable via `RSTOOL_RPC_PORT`.
