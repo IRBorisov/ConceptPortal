@@ -24,8 +24,9 @@ export function HelpOssSidebarEn() {
     <>
       <h1>{tx('tx.oss.sidebar.contents')}</h1>
       <p>
-        Open placement analysis in the contents panel. The counters filter local constituents. Select a row to see the
-        earliest possible definition and its full dependency chain. Choose Contents to return to editing.
+        Select a synthesis result on the graph and open the Analysis tab. The list follows your selection on the graph.
+        Filter the schema’s own constituents by analysis result. Select a row to see the dependency chain and the
+        earliest possible place of definition, or why it could not be determined. Return to Contents to edit.
       </p>
       <p className='m-0'>
         <IconLeftOpen className='inline-icon' />

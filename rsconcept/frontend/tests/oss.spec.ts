@@ -87,6 +87,20 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await search.press('Escape');
   await expect(search).toHaveValue('');
   await expect(filter).toContainText('Поздно · 2');
+  const operation = (alias: string) =>
+    page.locator('[data-tooltip-id="operation_tooltip"]').filter({ hasText: alias }).first();
+  await operation('KS_452').click();
+  await expect(panel.getByRole('button', { name: 'Анализ', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByText('KS_452', { exact: true })).toBeVisible();
+  await expect(filter).toContainText('Все · 1');
+  await expect(panel.getByText('Базисное множество', { exact: true })).toBeVisible();
+  await expect(panel.getByText('D1', { exact: true })).toBeHidden();
+  await panel.getByText('X1', { exact: true }).click();
+  await expect(panel.getByRole('article')).toContainText('X1');
+  await operation('KS_454').click();
+  await expect(panel.getByText('KS_454', { exact: true })).toBeVisible();
+  await expect(filter).toContainText('Все · 2');
+  await expect(panel.getByRole('article')).toBeHidden();
   await panel.getByText('D1', { exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel.getByText('Поздно введённая', { exact: true })).toBeInViewport();

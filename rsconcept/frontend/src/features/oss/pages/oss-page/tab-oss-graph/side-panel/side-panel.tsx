@@ -4,7 +4,7 @@ import { Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 
 import { useTx } from '@/i18n';
-import { NodeType, OperationType } from '@rsconcept/domain/library';
+import { OperationType } from '@rsconcept/domain/library';
 
 import { MiniButton } from '@/components/control';
 import { IconClose } from '@/components/icons';
@@ -24,21 +24,18 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
   const tx = useTx();
   const setToastBottom = useAppLayoutStore(state => state.setToastBottom);
   const onSetToastBottom = useEffectEvent(setToastBottom);
-  const { isMutable, selectedItems } = useOssEdit();
-  const selectedOperation =
-    selectedItems.length === 1 && selectedItems[0].nodeType === NodeType.OPERATION ? selectedItems[0] : null;
+  const { isMutable } = useOssEdit();
+  const { selectedOperation, analyzing } = placement;
 
   const closePanel = usePreferencesStore(state => state.toggleShowOssSidePanel);
   const showPanel = usePreferencesStore(state => state.showOssSidePanel);
   const [active, setActive] = useState<{ schema: number; item: number | null } | null>(null);
-  const analyzed = placement.target;
-  const open = showPanel || !!analyzed;
+  const open = showPanel || analyzing;
   const [wasOpen] = useDebounce(open, PARAMETER.moveDuration);
-  const operation = placement.root || selectedOperation;
-  const result = operation?.result;
+  const result = selectedOperation?.result;
   const currentID = active?.schema === result ? (active?.item ?? null) : null;
   function contents() {
-    if (analyzed) setActive(analyzed);
+    if (placement.target) setActive(placement.target);
     placement.select(null);
     if (!showPanel) closePanel();
   }
@@ -65,31 +62,31 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
           type='button'
           className={cn(
             'focus-outline px-2 h-10 text-sm border-b-2',
-            !analyzed ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground'
+            !analyzing ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground'
           )}
-          aria-pressed={!analyzed}
+          aria-pressed={!analyzing}
           onClick={contents}
         >
           {tx('tx.lib.contents')}
         </button>
-        {result ? (
+        {result || analyzing ? (
           <button
             type='button'
             className={cn(
               'focus-outline px-2 h-10 text-sm border-b-2',
-              analyzed ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground'
+              analyzing ? 'border-primary text-primary font-medium' : 'border-transparent text-muted-foreground'
             )}
-            aria-pressed={!!analyzed}
+            aria-pressed={analyzing}
             title={tx('tx.placement.open')}
             onClick={() => {
-              if (!analyzed) placement.select({ schema: result, item: currentID });
+              if (!analyzing && result) placement.select({ schema: result, item: currentID });
             }}
           >
             {tx('tx.placement.analysis')}
           </button>
         ) : null}
-        <span className='ml-auto truncate text-sm font-medium' title={operation?.title}>
-          {operation?.alias}
+        <span className='ml-auto truncate text-sm font-medium' title={selectedOperation?.title}>
+          {selectedOperation?.alias}
         </span>
         <MiniButton
           tabIndex={0}
@@ -99,12 +96,12 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
           onClick={close}
         />
       </div>
-      {!open && !wasOpen ? null : analyzed ? (
-        <PlacementPanel state={placement} />
-      ) : !selectedOperation ? (
+      {!open && !wasOpen ? null : !selectedOperation ? (
         <div className='text-center text-sm p-4'>{tx('tx.oss.sidebar.empty.hint')}</div>
       ) : !result ? (
         <div className='text-center text-sm p-4'>{tx('tx.operation.attachment.none')}</div>
+      ) : analyzing ? (
+        <PlacementPanel key={result} state={placement} />
       ) : (
         <Suspense fallback={<Loader />}>
           <ViewSchema
