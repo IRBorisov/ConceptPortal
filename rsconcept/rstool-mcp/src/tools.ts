@@ -45,7 +45,7 @@ export function portalToolDefinitions(publisher: PortalPublisher, subject: Porta
       if (Object.keys(args).length !== 1) throw new Error('Only publicationId is accepted');
       return publisher.publicationStatus(subject, args.publicationId as string);
     },
-  }, { name: 'portal_preflight', sessionActivity: 'none', description: 'Check an item and the required read, edit or full publication capability, with safe connection diagnostics. Choose public for anonymous reads. Protected checks use the trusted binding of the current project.',
+  }, { name: 'portal_preflight', sessionActivity: 'none', description: 'Check item revision, flags and permissions (can_write for text, can_manage for owner/flags). Use read for inspection, public for anonymous access.',
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: { type: 'object', properties: { operation: { type: 'string', enum: ['read', 'write', 'publish'] },
       audience: { type: 'string', enum: ['public', 'protected'] }, kind: { type: 'string', enum: ['schema', 'model', 'oss'] },
@@ -60,7 +60,7 @@ export function portalToolDefinitions(publisher: PortalPublisher, subject: Porta
         ...(status.nextAction === 'connect_portal' ? { connectionPage: `${publicOrigin}/portal/account${
           typeof subject === 'string' ? '' : `?project=${encodeURIComponent(subject[1])}`}` } : {}) };
     },
-  }, { name: 'portal_connection_status', sessionActivity: 'none', description: 'Get safe Portal connection status for the authenticated identity, without any credential.',
+  }, { name: 'portal_connection_status', sessionActivity: 'none', description: 'Check the current Portal binding without exposing credentials.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     invoke: async (_tool, args) => {
       if (Object.keys(args).length) throw new Error('This tool accepts no arguments');
@@ -69,7 +69,7 @@ export function portalToolDefinitions(publisher: PortalPublisher, subject: Porta
       if ('authentication' in status && status.authentication === 'oauth') return status;
       return { ...status, connectionPage: `${publicOrigin}/portal/account?project=${encodeURIComponent(subject[1])}` };
     } }, { name: 'portal_get_description', sessionActivity: 'none',
-    description: 'Read an existing Portal schema description and time_update. Public data needs no Portal key; a bound key can authorize private schemas. Returns the revision needed by portal_update_description. Creates no local session and reveals no credential.',
+    description: 'Read schema description and time_update for portal_update_description. Public schemas need no key.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     inputSchema: { type: 'object', properties: { targetId: { type: 'integer', minimum: 1 } },
       required: ['targetId'], additionalProperties: false },
@@ -77,7 +77,7 @@ export function portalToolDefinitions(publisher: PortalPublisher, subject: Porta
       if (Object.keys(args).some(key => key !== 'targetId')) throw new Error('Only targetId is accepted');
       return publisher.getDescription(subject, args.targetId as number);
     } }, { name: 'portal_update_description', sessionActivity: 'none',
-    description: 'Update only an existing Portal schema description with compare-and-set and readback. Requires targetId, expectedTimeUpdate from portal_get_description time_update, and description. Uses the bound credential. No rstool session or full publication approval is needed. Never retries uncertain writes.',
+    description: 'Update only a schema comment with independent readback. Use time_update from portal_get_description. No session or automatic retry.',
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     inputSchema: { type: 'object', properties: { targetId: { type: 'integer', minimum: 1 },
       expectedTimeUpdate: { type: 'string' }, description: { type: 'string', maxLength: 100000 } },
@@ -96,11 +96,11 @@ function portalLibraryTools(publisher: PortalPublisher, subject: PortalOwner): T
   const itemKinds: PortalItemKind[] = ['schema', 'model', 'oss'];
   const tools: ToolDefinition[] = itemKinds.map(kind => ({
     name: `portal_create_${kind}`, sessionActivity: 'none',
-    description: `Create an empty Portal ${kind} using the bound key, with explicit location and accessPolicy. ${kind === 'model' ? 'Requires schemaId of a readable Portal schema. ' : ''}Reuse the same requestId and arguments after an uncertain response.`,
+    description: `Create an empty Portal ${kind}. ${kind === 'model' ? 'Requires schemaId of a readable Portal schema. ' : ''}Reuse the same requestId and arguments after an uncertain response.`,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     inputSchema: { type: 'object', properties: {
       requestId, title: { type: 'string', minLength: 1 }, alias: { type: 'string' },
-      description: { type: 'string' }, location: { type: 'string', description: 'Virtual library path, e.g. /U/Дипломы/DEMO001; no folder creation is needed.' },
+      description: { type: 'string' }, location: { type: 'string', description: 'Virtual path, e.g. /U/Дипломы/DEMO001.' },
       accessPolicy: { type: 'string', enum: ['private', 'protected', 'public'] },
       ...(kind === 'model' ? { schemaId: { type: 'integer', minimum: 1 } } : {}),
     }, required: ['requestId', 'title', 'alias', 'location', 'accessPolicy', ...(kind === 'model' ? ['schemaId'] : [])], additionalProperties: false },
@@ -108,25 +108,25 @@ function portalLibraryTools(publisher: PortalPublisher, subject: PortalOwner): T
   }));
   const schemaCreation = tools[0];
   tools.push({ ...schemaCreation, name: 'portal_create_schema_from_session', sessionActivity: undefined,
-    description: 'Create a new Portal schema with its contents in one transaction from the current session. Provide the same explicit library metadata as portal_create_schema. After an uncertain response read portal_get_creation_status using the original requestId.',
+    description: 'Create a schema atomically from this session. If uncertain, call portal_get_creation_status with the original requestId.',
     invoke: (tool, args) => publisher.createItem(subject, 'schema', args, tool),
   });
   tools.push({ name: 'portal_get_creation_status', sessionActivity: 'none',
-    description: 'Recover the committed creation receipt and its target ID, including after a lost response. This tool only reads.',
+    description: 'Read the creation receipt and target ID after a lost response.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     inputSchema: { type: 'object', properties: { requestId }, required: ['requestId'], additionalProperties: false },
     invoke: (_tool, args) => {
       if (Object.keys(args).some(key => key !== 'requestId')) throw new Error('Only requestId is accepted');
       return publisher.creationStatus(subject, args.requestId as string);
     } }, { name: 'portal_search_library', sessionActivity: 'none',
-    description: 'Search the accessible Portal library using the bound personal key, including private items. Returns all matching IDs; read selected IDs with portal_get_details. Check existing items before creation.',
+    description: 'Search accessible IDs, including private items, before creating. Use portal_get_details for content.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     inputSchema: { type: 'object', properties: { query: { type: 'string', minLength: 1, maxLength: 1000 }, location: { type: 'string' } }, required: ['query'], additionalProperties: false },
     invoke: (_tool, args) => {
       if (Object.keys(args).some(key => !['query', 'location'].includes(key))) throw new Error('Only query and location are accepted');
       return publisher.searchLibrary(subject, args.query as string, args.location as string | undefined);
     } }, { name: 'portal_get_details', sessionActivity: 'none',
-    description: 'Read full Portal schema, model or OSS details. Set audience to public for an anonymous read. Protected reads use the current binding.',
+    description: 'Read a full schema, model or OSS. Use public for anonymous access.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     inputSchema: { type: 'object', properties: { kind: { type: 'string', enum: itemKinds }, targetId: { type: 'integer', minimum: 1 },
       audience: { type: 'string', enum: ['public', 'protected'] } }, required: ['kind', 'targetId'], additionalProperties: false },
@@ -135,8 +135,20 @@ function portalLibraryTools(publisher: PortalPublisher, subject: PortalOwner): T
           (args.audience !== undefined && !['public', 'protected'].includes(args.audience as string))) throw new Error('Invalid read arguments');
       return publisher.getDetails(subject, args.kind as PortalItemKind, args.targetId as number, args.audience === 'public');
     } });
+  tools.push({ name: 'portal_update_item', sessionActivity: 'none',
+    description: 'Patch approved schema, OSS or model fields with a personal key. Use exact time_update from portal_preflight. Owner ID and read_only cascade to owned OSS schemas. Visibility is local. Unlock separately before editing text.',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    inputSchema: { type: 'object', properties: {
+      targetId: { type: 'integer', minimum: 1 }, expectedTimeUpdate: { type: 'string' },
+      alias: { type: 'string', maxLength: 255 }, title: { type: 'string', minLength: 1 },
+      description: { type: 'string', maxLength: 100000 }, owner: { type: 'integer', minimum: 1 },
+      visible: { type: 'boolean' }, read_only: { type: 'boolean' },
+    }, required: ['targetId', 'expectedTimeUpdate'], additionalProperties: false },
+    invoke: (_tool, { targetId, expectedTimeUpdate, ...patch }) =>
+      publisher.updateItem(subject, targetId as number, expectedTimeUpdate as string, patch),
+  });
   tools.push({ name: 'portal_set_model_values', sessionActivity: 'none',
-    description: 'Set interpretation values on an existing Portal model, using its exact time_update from portal_get_details. Use constituent IDs from the linked Portal schema. Independently reads back and verifies all written values. Does not retry a failed or uncertain write.',
+    description: 'Set and verify model values by linked Portal constituent IDs. Use exact time_update from portal_get_details. No automatic retry.',
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     inputSchema: { type: 'object', properties: {
       targetId: { type: 'integer', minimum: 1 }, expectedTimeUpdate: { type: 'string' },
@@ -178,7 +190,7 @@ function portalConstituentTools(publisher: PortalPublisher, subject: PortalOwner
       description: (update
         ? 'Edit the supplied fields of one own constituent by its Portal ID. For an inherited constituent, edit its source in the originating schema.'
         : 'Append one own constituent, such as a term, to an editable Portal schema, including a synthesis result.') +
-        ' Uses the bound key and the schema revision. Obtain explicit user permission for the change. Read the schema after an uncertain outcome before retrying.',
+        ' Requires user consent. If uncertain, reread the schema before retrying.',
       annotations: { readOnlyHint: false, destructiveHint: update, idempotentHint: false, openWorldHint: true },
       inputSchema: { type: 'object', properties, required, additionalProperties: false },
       invoke: (_tool, args) => {
@@ -222,11 +234,11 @@ function portalOssTools(publisher: PortalPublisher, subject: PortalOwner): ToolD
   function mutation(action: PortalOssAction, description: string, bodyFields: Record<string, unknown>,
     requiredFields: string[], destructiveHint = false): ToolDefinition {
     const properties = { targetId: id, expectedTimeUpdate: { type: 'string',
-      description: 'Exact time_update from portal_get_details for the target OSS.' }, ...bodyFields };
+      description: 'OSS time_update from portal_get_details.' }, ...bodyFields };
     const required = ['targetId', 'expectedTimeUpdate', ...requiredFields];
     return {
       name: `portal_oss_${action.replaceAll('-', '_')}`, sessionActivity: 'none',
-      description: `${description} Writes with the bound personal key. Obtain explicit user permission for the graph change. Read the graph after an uncertain outcome before retrying.`,
+      description: `${description} Requires user consent and a personal key. If uncertain, reread the graph before retrying.`,
       annotations: { readOnlyHint: false, destructiveHint, idempotentHint: false, openWorldHint: true },
       inputSchema: { type: 'object', properties, required, additionalProperties: false },
       invoke: (_tool, args) => {

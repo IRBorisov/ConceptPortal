@@ -13,6 +13,8 @@ description: Запуск rstool, работа с сессиями, формул
 - В stdio используй `createSession`, в MCP — `create_session`. [Имена методов](REFERENCE.md#library--stdio--mcp) сверяй с каталогом и версией контракта. Передавай параметры и `sessionId` на одном уровне. В [HTTP RPC](REFERENCE.md#http-api-rstool) состояние задаёт `state.session` или `state.sessionId`.
 - Для новой работы вызови `ensureSession` или `createSession`, для загрузки КС или сессии — [importData](REFERENCE.md#importdatapayload-kind). Сессия не создаёт объект Portal.
 
+Для правки карточки на портале используй [portal_update_item](../rs-portal/SKILL.md#правка-карточки-кс-осс-или-модели) без сессии.
+
 ## Работа с сессией
 
 1. Бери ID из `getSessionState()`. Проверяй формулы через `analyzeExpression`. Применяй `applySchemaPatch({ items })` атомарно. После `best_effort` разбери `failed`, после синтеза сверь `aliasMapping`.

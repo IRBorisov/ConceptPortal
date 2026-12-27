@@ -73,11 +73,14 @@ the active-key quota. Expired or revoked presented keys return 401. Requests
 without a key can read public library data and have a per-address read limit.
 The identity and key-management endpoints require authentication.
 
-## Locked items
+## Library cards and locked items
 
-An item with `read_only` set rejects every content change, including staff and
-owner keys and including MCP routes (`shared.permissions.can_edit_item`).
-The flag is cleared by a separate Portal call (`PATCH /api/library/:id/set-read-only`,
-owner or staff, session auth); only then can content be changed. Agent routes do
-not expose that call. Metadata routes (`set-location`, `set-access-policy`) are
-not content changes and stay available to the owner or staff.
+`PATCH /api/agents/library/:id` accepts a write credential, the exact
+`expected_time_update` and a nonempty subset of `alias`, `title`, `description`,
+`owner` (active user ID), `visible` and `read_only`. Check `GET /api/agents/library/:id/access`
+for the flags and separate `can_write` (text) and `can_manage` (owner and flags).
+A locked item rejects text changes even for staff. Unlock separately.
+All checks use the original item. A stale revision returns 409 without changes.
+An OSS propagates ownership and lock changes to its own schemas in the same folder.
+Visibility affects only the target's catalog listing. See the
+[client guide](../../../rstool/docs/PORTAL-PUBLISH.md#карточка-элемента-библиотеки).

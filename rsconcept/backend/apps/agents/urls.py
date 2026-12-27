@@ -4,6 +4,7 @@ from rest_framework.routers import SimpleRouter
 
 from . import views
 from .views.access import AgentCapabilitiesView, AgentItemAccessView, AgentMutationReceiptView
+from .views.library_update import AgentLibraryUpdateView
 from .views.description import AgentRsformDescriptionView
 from .views import oauth
 from .views.publication import AgentIdentityView, AgentRsformPublishView
@@ -20,6 +21,7 @@ urlpatterns = [
     path('agents/rsforms/<int:pk>/description', AgentRsformDescriptionView.as_view()),
     path('agents/me', AgentIdentityView.as_view()),
     path('agents/capabilities', AgentCapabilitiesView.as_view()),
+    path('agents/library/<int:pk>', AgentLibraryUpdateView.as_view()),
     path('agents/library/<int:pk>/access', AgentItemAccessView.as_view()),
     path('agents/receipts/<str:operation>', AgentMutationReceiptView.as_view()),
     path('agents/rsforms/<int:pk>/publish', AgentRsformPublishView.as_view()),

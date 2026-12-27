@@ -68,6 +68,8 @@
 | `restoreOrder`      | `restore_order`       |
 | `synthesize`        | `synthesize`          |
 
+В HTTP MCP инструмент `portal_update_item` принимает `targetId`, `expectedTimeUpdate` и изменяемые [поля карточки](../../docs/PORTAL-PUBLISH.md#карточка-элемента-библиотеки).
+
 ## `applySchemaPatch`
 
 [Пример пакетной правки](EXAMPLES.md#схема-batch-patch)

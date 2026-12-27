@@ -18,6 +18,21 @@ export interface PortalAccount {
   expires_at?: string | null;
 }
 
+export interface PortalItemPatch {
+  alias?: string;
+  title?: string;
+  description?: string;
+  visible?: boolean;
+  read_only?: boolean;
+  owner?: number;
+}
+
+export interface PortalItemUpdate {
+  id: number;
+  time_update: string;
+  cascaded: number;
+}
+
 export interface PortalItemDetails {
   id: number;
   time_update: string;
@@ -32,6 +47,9 @@ export interface PortalItemDetails {
 
 export interface PortalItemAccess extends Pick<PortalItemDetails, 'id' | 'title' | 'alias' | 'location' | 'access_policy' | 'owner' | 'time_update'> {
   item_type: typeof PORTAL_ITEM_TYPES[PortalItemKind];
+  visible?: boolean;
+  read_only?: boolean;
+  can_manage?: boolean;
   can_write: boolean;
   can_publish_schema: boolean;
 }
@@ -128,6 +146,32 @@ export class PortalClient {
   public async getDetails(kind: PortalItemKind, id: number, options: { token?: string; anonymous?: boolean } = {}): Promise<PortalItemDetails> {
     const token = options.anonymous ? undefined : options.token ?? await this.#credential?.();
     return await this.request(token, `/api/agents/${PORTAL_ITEM_ROUTES[kind]}/${id}/details`) as PortalItemDetails;
+  }
+
+  /** Apply one atomic card edit. A transfer can revoke the caller's access immediately. */
+  public async updateItem(targetId: number, expectedTimeUpdate: string, patch: PortalItemPatch,
+    token?: string): Promise<PortalItemUpdate> {
+    if (!Number.isSafeInteger(targetId) || targetId <= 0) throw new Error('Invalid Portal item ID');
+    if (typeof expectedTimeUpdate !== 'string' || !Number.isFinite(Date.parse(expectedTimeUpdate)))
+      throw new Error('A valid expectedTimeUpdate is required');
+    const fields = Object.entries(patch);
+    if (!fields.length) throw new Error('At least one library field is required');
+    for (const [key, value] of fields) {
+      if (key === 'owner' && typeof value === 'number' && Number.isSafeInteger(value) && value > 0) continue;
+      if ((key === 'visible' || key === 'read_only') && typeof value === 'boolean') continue;
+      if (typeof value === 'string' && (
+        (key === 'alias' && [...value].length <= 255) ||
+        (key === 'title' && value.trim()) ||
+        (key === 'description' && [...value].length <= 100000)
+      )) continue;
+      throw new Error('Invalid library item patch');
+    }
+    const result = await this.send(token ?? await this.#credential?.(), `/api/agents/library/${targetId}`, 'PATCH',
+      { expected_time_update: expectedTimeUpdate, ...Object.fromEntries(fields) }, undefined, 'library item');
+    if (result.id !== targetId || typeof result.time_update !== 'string' || !Number.isFinite(Date.parse(result.time_update)) ||
+      !Number.isSafeInteger(result.cascaded) || result.cascaded < 0)
+      throw new Error('Invalid library update receipt; inspect Portal before retrying');
+    return { id: targetId, time_update: result.time_update, cascaded: result.cascaded };
   }
 
   public async getAccess(id: number, options: { token?: string; anonymous?: boolean } = {}): Promise<PortalItemAccess> {

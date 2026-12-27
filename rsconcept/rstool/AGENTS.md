@@ -32,7 +32,7 @@ When the goal is a conceptual schema, Portal export, or analysis — **do not cr
 - `src/mappers/` — bridge to `@rsconcept/domain`: `schema-adapter.ts` (analysis), `model-adapter.ts` (evaluation/modeling)
 - `src/wrapper/` — stdio dispatcher in `stdio-handler.ts`, executable in `stdio-wrapper.ts` and `RSToolWrapperClient` in `client.ts`
 - `src/http.ts`, `src/rpc-contract.ts`, `src/bin/http.ts` — authenticated HTTP RPC, envelope schema and CLI
-- `src/portal.ts` — fixed-origin Portal REST client exported as `@rsconcept/rstool/portal`
+- `src/portal.ts` — fixed-origin Portal REST client exported as `@rsconcept/rstool/portal`. For library metadata use [revision-guarded card edits](skills/rs-portal/SKILL.md#правка-карточки-кс-осс-или-модели).
 - `src/index.ts` — package barrel
 - `examples/` — runnable workflows + sample session JSON; teaching examples with `brief.json` and anti-examples (`subordination/`, `kinship-subordination/`)
 - `docs/` — language reference, method (`METHOD.md`), brief (`BRIEF.md`, `brief.schema.json`)

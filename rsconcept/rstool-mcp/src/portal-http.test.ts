@@ -900,3 +900,28 @@ it('bounds a partial account body and does not start a Portal operation after it
   expect(app.remote).not.toHaveBeenCalled();
   expect(app.publisher.connection('alice')).toMatchObject({ connected: false });
 });
+
+it('edits a library card in one request without a model, credential overrides or automatic retries', async () => {
+  const app = await start();
+  await app.account('connection', 'PUT', { key: KEY });
+  const tools = (await app.client.listTools()).tools.filter(tool => tool.name === 'portal_update_item');
+  expect(tools).toHaveLength(1);
+  expect(tools[0].annotations?.destructiveHint).toBe(true);
+  const invoke = (fields: Record<string, unknown>) => app.client.callTool({
+    name: 'portal_update_item', arguments: { targetId: 7, expectedTimeUpdate: '2026-11-06T01:00:00Z', ...fields },
+  });
+  const before = app.remote.mock.calls.length;
+  for (const fields of [{}, { subject: 'bob', visible: false }, { key: 'override' }, { owner: true }, { items: [] }])
+    expect((await invoke(fields)).isError).toBe(true);
+  expect(app.remote.mock.calls).toHaveLength(before);
+  const receipt = { id: 7, time_update: '2026-11-06T02:00:00Z', cascaded: 3 };
+  app.remote.mockResolvedValueOnce(Response.json(receipt));
+  const changes = { owner: 8, alias: 'Rights', visible: false, read_only: true };
+  expect((await invoke(changes)).structuredContent).toEqual(receipt);
+  expect(app.remote.mock.calls).toHaveLength(before + 1);
+  const [url, init] = app.remote.mock.lastCall!;
+  expect(String(url)).toMatch(/\/api\/agents\/library\/7$/);
+  expect(init?.method).toBe('PATCH');
+  expect(JSON.parse(String(init?.body))).toEqual({ expected_time_update: '2026-11-06T01:00:00Z', ...changes });
+  expect((await app.client.callTool({ name: 'get_current_session', arguments: {} })).structuredContent).toBeUndefined();
+});

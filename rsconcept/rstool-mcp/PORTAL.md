@@ -93,6 +93,7 @@ Only configured HTTP hosts expose:
 | `portal_create_constituent` | Append a constituent to an editable schema, including a synthesis result |
 | `portal_update_constituent` | Edit the supplied fields of one own constituent by ID |
 | `portal_get_description` | Accepts only `targetId`; reads description and `time_update` through the bound key, publicly without a key, or privately with a bound read-capable key, without a local session |
+| `portal_update_item` | [Edit a library card](#library-card-edits) with an exact revision and personal write access |
 | `portal_update_description` | Accepts `targetId`, `expectedTimeUpdate`, `description`; updates only the description with CAS and independent readback, without a local rstool session or approval page |
 | `portal_connection_status` | Safe account and status for the authenticated personal or project connection |
 | `portal_set_model_values` | Set interpretation values on an existing Portal model using a revision guard and independent readback |
@@ -324,6 +325,20 @@ Portal data requests use a fixed HTTPS origin, normal certificate validation, de
 
 Use isolated test accounts/schemas: verify cross-user isolation, missing-key behavior, secret-free responses/logs/session exports, revocation on open connections, stale-base rejection, duplicate approval, correct service target restrictions, proxy routing and restoration of both encrypted data and the separately protected master key. No production Portal writes are needed for the local test suite.
 
+
+## Library card edits
+
+Use `portal_preflight` with `operation: read`, `audience: protected`, `kind` and `targetId` to inspect the target, flags and revision.
+Call `portal_update_item` with `targetId`, the unchanged `time_update` as `expectedTimeUpdate`
+and only the approved fields. A personal write credential is required.
+
+- `can_write` covers `alias`, `title` and `description`. Unlock separately before editing text.
+- `can_manage` covers `owner` (active account ID), `visible` (catalog listing only)
+  and `read_only`. OSS ownership and lock changes propagate to schemas with the same owner and folder.
+
+One PATCH returns `id`, `time_update` and `cascaded` (affected child count).
+A transfer may revoke access. Recheck state after conflicts or uncertain writes.
+Use `portal_update_description` for schema comments requiring independent readback.
 
 ## Description-only edits
 

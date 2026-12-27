@@ -105,6 +105,8 @@ Session tools accept optional `sessionId` (flat params, no `input` wrapper). Wit
 
 Configured HTTP hosts also expose the [Portal tool catalog](PORTAL.md#portal-tools), including tools to add input operations and build or update synthesis operations.
 
+With Portal configured, [`portal_update_item`](PORTAL.md#library-card-edits) edits a schema, OSS or model card without a local session.
+
 ## Programmatic use
 
 For a hosted HTTP service with a trusted identity verifier:
