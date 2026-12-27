@@ -84,7 +84,12 @@ export function SidePanel({ placement }: { placement: PlacementState }) {
         <span className='ml-auto truncate text-sm font-medium' title={operation?.title}>
           {operation?.alias}
         </span>
-        <MiniButton title={tx('tx.general.close')} icon={<IconClose size='1.25rem' />} onClick={close} />
+        <MiniButton
+          className='md:mr-(--navigation-inset)'
+          title={tx('tx.general.close')}
+          icon={<IconClose size='1.25rem' />}
+          onClick={close}
+        />
       </div>
       {analyzed ? (
         <PlacementPanel state={placement} />
