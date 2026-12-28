@@ -146,12 +146,15 @@ export function placementOperations(oss: OperationSchema, root: number) {
 
 /** Walk each branch separately. A common ancestor in a diamond cannot supply two different copies at once. */
 function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map<number, RSForm>) {
-  const routes: Route[] = [{ op: root, path: [root.id], copies: new Map(schema.items.map(c => [c.id, [c]])) }];
+  // Specialized bases still translate references in inherited formulas, but cannot supply the structure.
+  const routes: (Route & { bindings: Map<number, number> })[] = [
+    { op: root, path: [root.id], copies: new Map(schema.items.map(c => [c.id, [c]])), bindings: new Map() }
+  ];
   const blocked = new Map<number, PlacementLimit>();
   let failure: PlacementLimit | undefined;
   for (const route of routes) {
     yield;
-    const { op, copies, path } = route;
+    const { op, copies, path, bindings } = route;
     if (op.operation_type !== OperationType.SYNTHESIS) continue;
     if (!op.arguments.length) failure = 'missing';
     const current = forms.get(op.result!)!;
@@ -165,6 +168,15 @@ function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Ma
       originals.set(sub.substitution, group);
     }
     const children = new Map<number, number>();
+    const specialized = new Set<number>();
+    for (const [child, id] of bindings) {
+      const parent = parentByChild.get(child);
+      if (parent === undefined) continue;
+      for (const base of [parent, ...(originals.get(parent) ?? [])]) {
+        children.set(base, id);
+        specialized.add(base);
+      }
+    }
     for (const [id, items] of copies) {
       for (const c of items) {
         const parent = parentByChild.get(c.id);
@@ -173,7 +185,10 @@ function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Ma
           continue;
         }
         children.set(parent, id);
-        for (const original of originals.get(parent) ?? []) children.set(original, id);
+        for (const original of originals.get(parent) ?? []) {
+          children.set(original, id);
+          if (c.cst_type === CstType.STRUCTURED) specialized.add(original);
+        }
       }
     }
     for (const arg of op.arguments) {
@@ -191,6 +206,7 @@ function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Ma
         if (id !== undefined) aliases[c.alias] = schema.cstByID.get(id)!.alias;
       }
       const mapped = new Map<number, Constituenta[]>();
+      const nextBindings = new Map<number, number>();
       for (const c of source.items) {
         const id = children.get(c.id);
         if (id === undefined) continue;
@@ -199,7 +215,10 @@ function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Ma
           blocked.set(id, 'invalid');
           continue;
         }
-        // An identification can specialize a primitive. Only invert type-preserving renamings.
+        if (specialized.has(c.id) && c.cst_type === CstType.BASE && target.cst_type === CstType.STRUCTURED) {
+          nextBindings.set(c.id, id);
+          continue;
+        }
         const refs = source.graph.at(c.id)!.inputs;
         if (
           c.cst_type !== target.cst_type ||
@@ -218,7 +237,7 @@ function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Ma
       }
       // Keep the displayed argument node as well as the operation that owns its schema.
       const hops = arg === prev.id ? [prev.id] : [arg, prev.id];
-      routes.push({ op: prev, path: [...path, ...hops], copies: mapped });
+      routes.push({ op: prev, path: [...path, ...hops], copies: mapped, bindings: nextBindings });
     }
   }
   return { routes, blocked, failure };
