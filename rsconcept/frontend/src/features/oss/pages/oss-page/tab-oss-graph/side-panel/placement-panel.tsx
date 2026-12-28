@@ -27,7 +27,6 @@ const labels = {
   full: 'tx.placement.full',
   timely: 'tx.placement.timely',
   other: 'tx.placement.other',
-  invalid: 'tx.placement.invalid',
   copies: 'tx.placement.copies',
   limit: 'tx.placement.limit',
   local: 'tx.placement.local',
@@ -38,7 +37,6 @@ const labels = {
   projection: 'tx.placement.projection'
 } as const;
 const brief = {
-  invalid: 'tx.placement.brief.invalid',
   copies: 'tx.placement.brief.copies',
   limit: 'tx.placement.brief.limit',
   local: 'tx.placement.brief.local',
@@ -109,9 +107,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
     value,
     label: tx(labels[value]) + ' · ' + found.filter(r => matches(r, value)).length
   }));
-  const inherited = analysis.routes.filter(
-    r => current?.is_inherited && r.copies.get(current.id)?.some(c => !c.is_inherited)
-  );
+  const inherited = current ? analysis.origins.get(current.id) : undefined;
   return (
     <>
       <div className='flex flex-col flex-1 min-h-0 text-sm'>
@@ -219,20 +215,15 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
             {current?.is_inherited ? (
               <>
                 {current.alias} · {tx('tx.placement.origin')}
-                {inherited.length
-                  ? inherited.map(r => (
+                {inherited?.length
+                  ? inherited.map(({ op, item }) => (
                       <button
                         type='button'
-                        key={r.path.join('/')}
+                        key={item.id}
                         className={cn(link, 'block')}
-                        onClick={() =>
-                          select({
-                            schema: r.op.result!,
-                            item: r.copies.get(current.id)!.find(c => !c.is_inherited)!.id
-                          })
-                        }
+                        onClick={() => select({ schema: item.schema, item: item.id })}
                       >
-                        {r.op.alias} · {r.op.title}
+                        {op.alias} · {op.title}
                       </button>
                     ))
                   : tx('tx.placement.missing')}
@@ -254,26 +245,21 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
             schema,
             connectivity: true,
             origins: Object.fromEntries(
-              schema.items.map(c => [
-                c.id,
-                analysis.routes
-                  .filter(r => r.copies.has(c.id) && r.copies.get(c.id)!.some(p => !p.is_inherited))
-                  .map(r => r.op.alias)
-                  .join(', ') || undefined
+              Array.from(analysis.origins, ([id, origins]) => [
+                id,
+                [...new Set(origins.map(o => o.op.alias))].join(', ')
               ])
-            ) as Record<number, string>
+            )
           })
         }
       >
         <IconLinkAll size='1.1rem' />{' '}
         {tx(
-          connectivity.errors.length
-            ? 'tx.placement.invalid'
-            : !connectivity.components.length
-              ? 'tx.placement.none'
-              : connectivity.defect
-                ? 'tx.placement.defect'
-                : 'tx.placement.connected'
+          !connectivity.components.length
+            ? 'tx.placement.none'
+            : connectivity.defect
+              ? 'tx.placement.defect'
+              : 'tx.placement.connected'
         )}{' '}
         · {connectivity.components.length}
         <span className='ml-auto'>→</span>

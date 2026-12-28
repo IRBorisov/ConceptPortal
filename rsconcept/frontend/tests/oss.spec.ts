@@ -13,13 +13,13 @@ test('OSS placement checks the full chain and returns from connectivity without 
   const oss = createOssMock(451);
   const schemas = [452, 453, 454].map(id => createRSFormMock(id));
   const [a, b, result] = schemas;
-  a.items.push(createCstMock(11, 'X1', CstType.BASE));
+  a.items.push({ ...createCstMock(11, 'X1', CstType.BASE), value_is_property: true });
   b.items.push(createCstMock(21, 'X1', CstType.BASE));
   result.items.push(
     createCstMock(31, 'X1', CstType.BASE),
     createCstMock(32, 'X2', CstType.BASE),
     createCstMock(33, 'D1', CstType.TERM, 'X1×X1'),
-    createCstMock(34, 'D2', CstType.TERM, 'card(D1)')
+    { ...createCstMock(34, 'D2', CstType.TERM, 'card(D1)'), typification_manual: 'ℬ(X2)' }
   );
   result.inheritance.push(
     { child: 31, child_source: 454, parent: 11, parent_source: 452 },
@@ -66,6 +66,7 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await expect(panel.getByRole('article').getByText('X1×X1', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: /Дефект связности/ }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Связность КС' });
+  await expect(dialog.locator('aside')).toContainText('KS_452');
   await expect(dialog.locator('.react-flow__node')).toHaveCount(2);
   await dialog.getByRole('checkbox', { name: 'Показать все термы компонент' }).check();
   await expect(dialog.locator('.react-flow__node')).toHaveCount(4);
@@ -235,7 +236,7 @@ test('a standalone schema shows definition support and keeps connectivity inside
     createCstMock(11, 'X1', CstType.BASE),
     createCstMock(12, 'X2', CstType.BASE),
     createCstMock(13, 'D1', CstType.TERM, 'X1×X1'),
-    createCstMock(14, 'D2', CstType.TERM, 'card(D1)')
+    createCstMock(14, 'D2', CstType.TERM, 'card(D1)+')
   );
   api.dataRSForms.set(schema.id, schema);
   await page.goto('/rsforms/457?tab=2&active=14');
@@ -244,6 +245,7 @@ test('a standalone schema shows definition support and keeps connectivity inside
   await chain.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('listitem')).toHaveCount(3);
+  await expect(dialog).toContainText('Опора конституенты');
   await expect(dialog).toContainText('D2 ← D1');
   await expect(dialog).toContainText('D1 ← X1');
   await expect(dialog).not.toContainText('X2');
