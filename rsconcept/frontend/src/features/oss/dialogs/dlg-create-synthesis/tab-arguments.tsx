@@ -5,7 +5,7 @@ import { type ReactNode } from 'react';
 import { useTx } from '@/i18n';
 import { type OperationSchema } from '@rsconcept/domain/library';
 
-import { Label, TextArea, TextInput } from '@/components/input';
+import { TextArea, TextInput } from '@/components/input';
 import { type CreateFieldProps } from '@/utils/forms';
 
 import { PickMultiOperation } from '../../components/pick-multi-operation';
@@ -94,19 +94,16 @@ export function TabArguments({ oss, inputs, fields }: TabArgumentsProps) {
         </DescriptionField>
       </div>
 
-      <div className='cc-column'>
-        <Label text={`${tx('tx.operation.argument.select.short')}${tx('tx.general.colon')}[${inputs.length}]`} />
-        <ArgumentsField>
-          {field => (
-            <PickMultiOperation
-              items={filtered}
-              value={field.state.value ?? []}
-              onChange={field.handleChange}
-              rows={6}
-            />
-          )}
-        </ArgumentsField>
-      </div>
+      <ArgumentsField>
+        {field => (
+          <PickMultiOperation
+            items={filtered}
+            value={field.state.value ?? []}
+            onChange={field.handleChange}
+            rows={6}
+          />
+        )}
+      </ArgumentsField>
     </div>
   );
 }

@@ -114,6 +114,7 @@ export function PickMultiOperation({ rows, items, value, onChange, className, ..
       <SelectOperation
         className='text-sm z-pop'
         noBorder
+        placeholder={tx('tx.operation.argument.select.short')}
         items={nonSelectedItems}
         value={lastSelected}
         onChange={handleSelect}

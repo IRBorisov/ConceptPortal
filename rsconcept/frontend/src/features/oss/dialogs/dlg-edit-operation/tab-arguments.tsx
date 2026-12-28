@@ -1,9 +1,6 @@
 'use client';
 
-import { useTx } from '@/i18n';
 import { type OperationInput, type OperationSchema, type OperationSynthesis } from '@rsconcept/domain/library';
-
-import { Label } from '@/components/input';
 
 import { PickMultiOperation } from '../../components/pick-multi-operation';
 
@@ -16,7 +13,6 @@ interface TabArgumentsProps {
 }
 
 export function TabArguments({ oss, target, args, onChangeArguments, onResetSubstitutions }: TabArgumentsProps) {
-  const tx = useTx();
   const replicas = oss.replicas
     .filter(item => args.includes(item.original) || item.original === target.id)
     .map(item => item.replica)
@@ -33,10 +29,7 @@ export function TabArguments({ oss, target, args, onChangeArguments, onResetSubs
 
   return (
     <div className='cc-fade-in cc-column'>
-      <>
-        <Label text={`${tx('tx.operation.argument.select.short')}${tx('tx.general.colon')}[${args.length}]`} />
-        <PickMultiOperation items={filtered} value={args} onChange={handleChangeArguments} rows={8} />
-      </>
+      <PickMultiOperation items={filtered} value={args} onChange={handleChangeArguments} rows={8} />
     </div>
   );
 }

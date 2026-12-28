@@ -178,7 +178,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
                 if (node && r === row) node.scrollIntoView({ block: 'nearest' });
               }}
               className={cn(
-                'focus-outline -outline-offset-2 w-full flex items-center text-left gap-2 px-3 py-1.5 border-b border-l-[3px] border-l-transparent hover:bg-accent',
+                'focus-outline -outline-offset-2 w-full flex items-center text-left gap-2 pl-[calc(0.5rem-3px)] pr-3 py-1.5 border-b border-l-[3px] border-l-transparent hover:bg-accent',
                 r === row && 'bg-primary/10 border-l-primary'
               )}
               onClick={() => select({ schema: schema.id, item: r.item.id })}
