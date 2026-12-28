@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Graph } from '../graph';
 
 import { type Operation, type OperationSchema, OperationType } from './oss';
-import { analyzeConnectivity, analyzeDefinition, analyzePlacement } from './oss-analysis';
+import { analyzeConnectivity, analyzeDefinition, analyzeInheritance, analyzePlacement } from './oss-analysis';
 import { type Constituenta, CstType, type RSForm } from './rsform';
 import { buildFormalDependencyGraph } from './rsform-api';
 
@@ -82,16 +82,14 @@ describe('definition analysis without an OSS', () => {
     const result = analyzeDefinition(schema, schema.items[5]);
     expect(result.chain.map(c => c.alias)).toEqual(['X1', 'D1', 'D2', 'D3']);
     expect(result.support.map(c => c.alias)).toEqual(['X1', 'D1']);
-    expect(result.errors).toEqual([]);
-    expect(analyzeDefinition(schema, schema.items[6]).errors).toEqual([schema.items[6]]);
+    expect(analyzeDefinition(schema, schema.items[6]).support).toEqual([schema.items[1]]);
   });
-  it('includes manual types and does not count the target as its own support', () => {
+  it('ignores manual types and does not count the target as its own support', () => {
     const schema = form(1, ['X2', 'X1', 'S1:ℬ(X1)']);
     schema.items[2].typification_manual = 'ℬ(X1×X2)';
     const { chain, support } = analyzeDefinition(schema, schema.items[2]);
-    expect(support.map(c => c.alias).sort()).toEqual(['X1', 'X2']);
-    expect(chain.at(-1)?.alias).toBe('S1');
-    expect(schema.graph.at(schema.items[2].id)?.inputs).toEqual([schema.items[1].id]);
+    expect(support.map(c => c.alias)).toEqual(['X1']);
+    expect(chain.map(c => c.alias)).toEqual(['X1', 'S1']);
     expect(analyzeDefinition(schema, schema.items[0]).support).toEqual([]);
   });
 });
@@ -109,14 +107,48 @@ describe('formal connectivity', () => {
   it.each(['A1:card(X1)=card(X2)', 'S1:ℬ(X1×X2)'])('accepts a single formal bridge %s', bridge => {
     expect(analyzeConnectivity(form(1, ['X1', 'X2', bridge])).defect).toBe(false);
   });
-  it('does not infer a defect from invalid expressions', () => {
+  it('keeps components separate despite a syntax error and a manual type referencing both', () => {
     const schema = form(1, ['X1', 'X2', 'D1:X1×']);
     schema.items[2].analysis.success = false;
-    expect(analyzeConnectivity(schema).defect).toBeNull();
+    schema.items[2].typification_manual = 'ℬ(X1×X2)';
+    schema.items[2].is_type_mismatch = true;
+    const result = analyzeConnectivity(schema);
+    expect(result.defect).toBe(true);
+    expect(result.components.map(c => c.members)).toEqual([[11, 13], [12]]);
+  });
+  it('uses both references in a malformed bridge', () => {
+    const schema = form(1, ['X1', 'X2', 'D1:(X1×X2']);
+    schema.items[2].analysis.success = false;
+    expect(analyzeConnectivity(schema).defect).toBe(false);
+  });
+});
+
+describe('inheritance', () => {
+  it('traces an item through a changed intermediate definition to its own source', () => {
+    const { forms, ops, oss } = setup();
+    forms[0] = form(1, ['X1', 'D1:X1×']);
+    forms[0].items[1].analysis.success = false;
+    forms[3] = form(4, ['D2:other text'], [12]);
+    forms[3].items[0].is_type_mismatch = true;
+    const schema = form(5, ['D3:different text'], [41]);
+    const { origins } = analyzeInheritance(oss, ops[4], schema, forms);
+    expect(origins.get(51)).toEqual([{ op: ops[0], item: forms[0].items[1] }]);
+    expect(analyzePlacement(oss, ops[4], schema, forms).origins).toEqual(origins);
   });
 });
 
 describe('first expressibility', () => {
+  it('uses graph edges regardless of syntax errors, properties and manual types', () => {
+    const { run, forms } = setup();
+    forms[0].items[0].analysis.success = false;
+    forms[0].items[0].value_is_property = true;
+    const schema = form(4, ['X1', 'X2', 'D1:opaque text', 'D2:D1+'], [11, 21]);
+    schema.graph.addEdge(41, 43);
+    schema.items[2].typification_manual = 'ℬ(X2)';
+    schema.items[2].is_type_mismatch = true;
+    schema.items[3].analysis.success = false;
+    expect(run(schema)[1]).toMatchObject({ places: [1], sources: [[1]], late: true });
+  });
   it.each([
     ['X1', 1, false, false],
     ['X1×X2', 4, false, false],
@@ -158,8 +190,8 @@ describe('first expressibility', () => {
       late: true
     });
   });
-  it('translates specialized bases across intermediate schemas without treating them as suppliers', () => {
-    const { run, forms, ops } = setup();
+  it('follows identifications across categories and requires the full dependency chain', () => {
+    const { forms, ops, oss } = setup();
     const root = ops[4];
     if (root.operation_type !== OperationType.SYNTHESIS) throw new Error();
     forms[0] = form(1, ['X1', 'S1:ℬ(X1)']);
@@ -181,12 +213,17 @@ describe('first expressibility', () => {
       ['X1', 'X2', 'S1:ℬ(X1)', 'S2:ℬ(S1)', 'D1:card(S1)', 'D2:card(S2)', 'D3:D2+card(X2)'],
       [31, 42, 32, 43]
     );
-    const [direct, dependent, complete] = run(schema);
+    const { origins, rows } = analyzePlacement(oss, root, schema, forms);
+    expect(
+      origins
+        .get(53)
+        ?.map(o => o.item.id)
+        .sort()
+    ).toEqual([11, 32]);
+    const [direct, dependent, complete] = rows;
     expect(direct).toMatchObject({ places: [3], sources: [[3]], late: true });
-    expect(dependent).toMatchObject({ places: [5], sources: [[1, 3]], reason: 'mapping', order: false });
+    expect(dependent).toMatchObject({ places: [5], sources: [[1, 3]], order: true });
     expect(complete).toMatchObject({ places: [5], sources: [[1, 2, 3]], full: true });
-    schema.items[3].definition_formal = 'ℬ(X1)';
-    expect(run(schema)[1]).toMatchObject({ places: [], reason: 'mapping' });
   });
   it('keeps copies in distinct branches separate', () => {
     const { run, ops, forms, oss } = setup();

@@ -256,6 +256,11 @@ export function HelpThesaurusFr() {
 
       <h2>Analyse des constituants</h2>
       <p>Un constituant ajouté est un constituant propre introduit dans le résultat d’une synthèse.</p>
+      <p>
+        L’analyse utilise les références des définitions formelles, même si une expression contient des erreurs. Les
+        typages manuels n’ajoutent aucun lien. Les liens d’héritage et les identifications du schéma des opérations
+        déterminent l’origine des constituants hérités.
+      </p>
       <ul>
         <li>
           <b>{tx('tx.placement.support')}</b> — Les constituants du noyau dont dépend la définition, directement ou
@@ -292,12 +297,11 @@ export function HelpThesaurusFr() {
         </li>
         <li>
           <b>{tx('tx.placement.connectivity')}</b> — Les concepts primitifs X, C et S appartiennent à une même
-          composante lorsqu’un chemin de relations formelles les relie, quel que soit le sens des liens. Un axiome ou un
-          typage commun suffit. Les nœuds masqués comptent aussi.
+          composante lorsqu’un chemin de relations formelles les relie, quel que soit le sens des liens. Les nœuds
+          masqués comptent aussi.
         </li>
         <li>
-          <b>{tx('tx.placement.defect')}</b> — Les concepts primitifs se répartissent entre plusieurs composantes. Il
-          faut corriger les erreurs de définition ou de typage avant de conclure.
+          <b>{tx('tx.placement.defect')}</b> — Les concepts primitifs se répartissent entre plusieurs composantes.
         </li>
       </ul>
       <p>

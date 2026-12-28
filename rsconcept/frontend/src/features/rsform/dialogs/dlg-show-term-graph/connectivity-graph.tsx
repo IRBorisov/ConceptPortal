@@ -48,7 +48,7 @@ function ConnectivityView({
   const { fitView } = useReactFlow();
   const [focus, setFocus] = useState<number | null>(null);
   const [full, setFull] = useState(false);
-  const { components, inputs, overview, errors, defect } = analysis;
+  const { components, inputs, overview, defect } = analysis;
   const canvas = useRef<HTMLDivElement>(null);
   function fit(index: number | null, duration: number) {
     void fitView({
@@ -71,13 +71,12 @@ function ConnectivityView({
       cancelAnimationFrame(frame);
     };
   }, []);
-  if (errors.length || !components.length)
+  if (!components.length)
     return (
       <div className='grid place-content-center h-full overflow-auto p-6'>
         <div className='max-w-lg space-y-3 text-center'>
           <IconAlert className='mx-auto text-muted-foreground' size='2rem' />
-          <p>{tx(errors.length ? 'tx.placement.invalid' : 'tx.placement.none')}</p>
-          <p className='text-destructive wrap-anywhere'>{errors.map(c => c.alias).join(', ')}</p>
+          <p>{tx('tx.placement.none')}</p>
         </div>
       </div>
     );

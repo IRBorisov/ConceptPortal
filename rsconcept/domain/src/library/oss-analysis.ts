@@ -1,15 +1,9 @@
-import { applyAliasMapping, extractGlobals } from '../rslang/api';
-
 import { isBaseSet } from './rsform-api/cst-type';
 import { type Operation, type OperationSchema, OperationType } from './oss';
 import { type Constituenta, CstType, type RSForm } from './rsform';
 
 function primitive(c: Constituenta) {
   return isBaseSet(c.cst_type) || c.cst_type === CstType.STRUCTURED;
-}
-
-function invalid(c: Constituenta) {
-  return c.cst_type !== CstType.NOMINAL && (!c.analysis.success || c.is_type_mismatch);
 }
 
 /** Synchronous entry points exhaust the same steps as interruptible clients. */
@@ -19,18 +13,11 @@ function complete<T>(steps: Generator<unknown, T>) {
   return step.value;
 }
 
-/** Include explicit type references without changing the graph used for evaluation. */
+/** Use the same formal edges as the term graph, independent of expression analysis. */
 function* dependencies(schema: RSForm) {
   const inputs = new Map<number, number[]>();
   for (const c of schema.items) {
-    const ids = new Set(schema.graph.at(c.id)?.inputs);
-    if (c.typification_manual) {
-      for (const alias of extractGlobals(c.typification_manual)) {
-        const id = schema.cstByAlias.get(alias)?.id;
-        if (id !== undefined && id !== c.id) ids.add(id);
-      }
-    }
-    inputs.set(c.id, Array.from(ids));
+    inputs.set(c.id, [...(schema.graph.at(c.id)?.inputs ?? [])]);
     if (inputs.size % 128 === 0) yield;
   }
   return inputs;
@@ -48,9 +35,6 @@ export function analyzeConnectivity(schema: RSForm) {
 /** Yield at traversal checkpoints so the UI can interrupt large schemas. */
 export function* connectivitySteps(schema: RSForm) {
   const inputs = yield* dependencies(schema);
-  const neighbors = new Map<number, number[]>();
-  for (const [id, ids] of inputs) neighbors.set(id, [...ids]);
-  for (const [id, ids] of inputs) for (const input of ids) neighbors.get(input)?.push(id);
   const components: FormalComponent[] = [];
   // Keep one formal path from every primitive to the component root for a readable overview.
   const overview = new Set<number>();
@@ -73,7 +57,9 @@ export function* connectivitySteps(schema: RSForm) {
           step = parent.get(step);
         }
       }
-      for (const other of neighbors.get(id) ?? []) {
+      const node = schema.graph.at(id);
+      if (!node) continue;
+      for (const other of [...node.inputs, ...node.outputs]) {
         if (seen.has(other)) continue;
         parent.set(other, id);
         seen.add(other);
@@ -82,12 +68,11 @@ export function* connectivitySteps(schema: RSForm) {
     }
     components.push({ members, concepts });
   }
-  const errors = schema.items.filter(invalid);
-  return { components, inputs, overview, errors, defect: errors.length ? null : components.length > 1 };
+  return { components, inputs, overview, defect: components.length > 1 };
 }
 
 export type PlacementLimit =
-  'copies' | 'missing' | 'invalid' | 'local' | 'projection' | 'limit' | 'mapping' | 'noFormula' | 'noSources';
+  'copies' | 'missing' | 'local' | 'projection' | 'limit' | 'mapping' | 'noFormula' | 'noSources';
 export interface Placement {
   item: Constituenta;
   chain: Constituenta[];
@@ -144,17 +129,15 @@ export function placementOperations(oss: OperationSchema, root: number) {
     .filter(op => op.operation_type !== OperationType.REPLICA);
 }
 
-/** Walk each branch separately. A common ancestor in a diamond cannot supply two different copies at once. */
-function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map<number, RSForm>) {
-  // Specialized bases still translate references in inherited formulas, but cannot supply the structure.
-  const routes: (Route & { bindings: Map<number, number> })[] = [
-    { op: root, path: [root.id], copies: new Map(schema.items.map(c => [c.id, [c]])), bindings: new Map() }
-  ];
-  const blocked = new Map<number, PlacementLimit>();
-  let failure: PlacementLimit | undefined;
+/** Follow recorded links only. Each branch keeps its own copies even in a diamond. */
+function* traceInheritance(oss: OperationSchema, root: Operation, schema: RSForm, forms: Map<number, RSForm>) {
+  const routes: Route[] = [{ op: root, path: [root.id], copies: new Map(schema.items.map(c => [c.id, [c]])) }];
+  const origins = new Map<number, { op: Operation; item: Constituenta }[]>();
+  const missing = new Set<number>();
+  let failure: 'missing' | 'limit' | undefined;
   for (const route of routes) {
     yield;
-    const { op, copies, path, bindings } = route;
+    const { op, copies, path } = route;
     if (op.operation_type !== OperationType.SYNTHESIS) continue;
     if (!op.arguments.length) failure = 'missing';
     const current = forms.get(op.result!)!;
@@ -168,27 +151,15 @@ function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Ma
       originals.set(sub.substitution, group);
     }
     const children = new Map<number, number>();
-    const specialized = new Set<number>();
-    for (const [child, id] of bindings) {
-      const parent = parentByChild.get(child);
-      if (parent === undefined) continue;
-      for (const base of [parent, ...(originals.get(parent) ?? [])]) {
-        children.set(base, id);
-        specialized.add(base);
-      }
-    }
     for (const [id, items] of copies) {
       for (const c of items) {
         const parent = parentByChild.get(c.id);
         if (parent === undefined) {
-          if (c.is_inherited) blocked.set(id, 'missing');
+          if (c.is_inherited) missing.add(id);
           continue;
         }
         children.set(parent, id);
-        for (const original of originals.get(parent) ?? []) {
-          children.set(original, id);
-          if (c.cst_type === CstType.STRUCTURED) specialized.add(original);
-        }
+        for (const original of originals.get(parent) ?? []) children.set(original, id);
       }
     }
     for (const arg of op.arguments) {
@@ -199,58 +170,36 @@ function* trace(oss: OperationSchema, root: Operation, schema: RSForm, forms: Ma
         failure = 'missing';
         continue;
       }
-      if (routes.length >= maxAlternatives) return { routes, blocked, failure: 'limit' as const };
-      const aliases: Record<string, string> = {};
-      for (const c of source.items) {
-        const id = children.get(c.id);
-        if (id !== undefined) aliases[c.alias] = schema.cstByID.get(id)!.alias;
-      }
+      if (routes.length >= maxAlternatives) return { routes, origins, missing, failure: 'limit' as const };
       const mapped = new Map<number, Constituenta[]>();
-      const nextBindings = new Map<number, number>();
       for (const c of source.items) {
         const id = children.get(c.id);
         if (id === undefined) continue;
-        const target = schema.cstByID.get(id)!;
-        if (invalid(c)) {
-          blocked.set(id, 'invalid');
-          continue;
-        }
-        if (specialized.has(c.id) && c.cst_type === CstType.BASE && target.cst_type === CstType.STRUCTURED) {
-          nextBindings.set(c.id, id);
-          continue;
-        }
-        const refs = source.graph.at(c.id)!.inputs;
-        if (
-          c.cst_type !== target.cst_type ||
-          c.value_is_property !== target.value_is_property ||
-          refs.some(ref => !children.has(ref)) ||
-          applyAliasMapping(c.definition_formal, aliases).replace(/\s+/g, '') !==
-            target.definition_formal.replace(/\s+/g, '')
-        ) {
-          blocked.set(id, 'mapping');
-          continue;
-        }
         const group = mapped.get(id) ?? [];
-        if (group.length && primitive(c)) blocked.set(id, 'mapping');
         group.push(c);
         mapped.set(id, group);
+        if (!c.is_inherited) {
+          const found = origins.get(id) ?? [];
+          if (!found.some(origin => origin.item.id === c.id)) found.push({ op: prev, item: c });
+          origins.set(id, found);
+        }
       }
       // Keep the displayed argument node as well as the operation that owns its schema.
       const hops = arg === prev.id ? [prev.id] : [arg, prev.id];
-      routes.push({ op: prev, path: [...path, ...hops], copies: mapped, bindings: nextBindings });
+      routes.push({ op: prev, path: [...path, ...hops], copies: mapped });
     }
   }
-  return { routes, blocked, failure };
+  return { routes, origins, missing, failure };
+}
+
+/** Resolve origins without computing definition chains or placement alternatives. */
+export function analyzeInheritance(oss: OperationSchema, root: Operation, schema: RSForm, ancestors: RSForm[]) {
+  const forms = new Map([...ancestors, schema].map(form => [form.id, form]));
+  return complete(traceInheritance(oss, root, schema, forms));
 }
 
 function definitionIndex(schema: RSForm, inputs = complete(dependencies(schema))) {
-  let graph = schema.graph;
-  for (const c of schema.items) {
-    if (!c.typification_manual) continue;
-    if (graph === schema.graph) graph = schema.graph.clone();
-    for (const parent of inputs.get(c.id) ?? []) graph.addEdge(parent, c.id);
-  }
-  const rank = new Map(graph.topologicalOrder().map((id, i) => [id, i]));
+  const rank = new Map(schema.graph.topologicalOrder().map((id, i) => [id, i]));
   function closure(ids: number[]) {
     const visited = new Set(ids);
     for (const id of visited) for (const parent of inputs.get(id) ?? []) visited.add(parent);
@@ -266,11 +215,11 @@ function definitionIndex(schema: RSForm, inputs = complete(dependencies(schema))
   return { inputs, definition };
 }
 
-/** Follow formal dependencies within a single schema, including explicit types. */
+/** Follow formal dependencies within a single schema. */
 export function analyzeDefinition(schema: RSForm, item: Constituenta) {
   const { inputs, definition } = definitionIndex(schema);
   const { chain, support } = definition(item);
-  return { chain, support, inputs, errors: chain.filter(invalid) };
+  return { chain, support, inputs };
 }
 
 export function analyzePlacement(oss: OperationSchema, root: Operation, schema: RSForm, ancestors: RSForm[]) {
@@ -280,7 +229,7 @@ export function analyzePlacement(oss: OperationSchema, root: Operation, schema: 
 /** Yield completed row counts and checkpoints within expensive branch searches. */
 export function* placementSteps(oss: OperationSchema, root: Operation, schema: RSForm, ancestors: RSForm[]) {
   const forms = new Map([...ancestors, schema].map(form => [form.id, form]));
-  const { routes, blocked, failure } = yield* trace(oss, root, schema, forms);
+  const { routes, origins, missing, failure } = yield* traceInheritance(oss, root, schema, forms);
   const { inputs, definition } = definitionIndex(schema, yield* dependencies(schema));
   const sources = routes.filter(r => r.op.operation_type === OperationType.INPUT);
   const allSources = new Set(sources.map(r => r.op.id));
@@ -304,14 +253,10 @@ export function* placementSteps(oss: OperationSchema, root: Operation, schema: R
       return result;
     }
     if (primitive(item) || item.cst_type === CstType.NOMINAL || !item.definition_formal) return stop('noFormula');
-    if (chain.some(invalid)) return stop('invalid');
     if (!needs.length) return stop('noSources');
     if (failure) return stop(failure);
-    // Reintroducing derived suppliers in topological order is safe under an injective
-    // renaming of the entire primitive signature. The definition is never rewritten.
-    const issue = chain.map(c => blocked.get(c.id)).find(Boolean);
-    if (issue) return stop(issue);
-    const candidates = routes.filter(r => needs.every(c => r.copies.get(c.id)?.length === 1));
+    if (chain.some(c => missing.has(c.id))) return stop('missing');
+    const candidates = routes.filter(r => needs.every(c => r.copies.has(c.id)));
     const places = new Set(candidates.map(r => r.op.id));
     result.places = [...places].filter(id => !predecessors.get(id)!.some(parent => places.has(parent)));
     result.late = result.places.some(id => id !== root.id);
@@ -349,7 +294,7 @@ export function* placementSteps(oss: OperationSchema, root: Operation, schema: R
       return result;
     }
     // A proper subset of the inputs of the *first* feasible operation is required.
-    // Only reassociate independent branches with simple base identifications.
+    // Only reassociate independent branches without intermediate additions.
     for (const id of result.places) {
       const before = predecessors.get(id)!;
       const leaves = before.filter(op => allSources.has(op));
@@ -362,9 +307,6 @@ export function* placementSteps(oss: OperationSchema, root: Operation, schema: R
             op.operation_type === OperationType.INPUT ||
             (op.operation_type === OperationType.SYNTHESIS &&
               !op.is_consolidation &&
-              op.substitutions.every(
-                s => /^[XC]\d+$/.test(s.original_alias) && s.substitution_alias.startsWith(s.original_alias[0])
-              ) &&
               (op.id === id || forms.get(op.result!)!.items.every(c => c.is_inherited)))
         );
       if (!safe) return stop('mapping');
@@ -378,5 +320,5 @@ export function* placementSteps(oss: OperationSchema, root: Operation, schema: R
     yield { done: rows.length, total: items.length };
     rows.push(yield* evaluate(item));
   }
-  return { rows, routes, inputs };
+  return { rows, routes, origins, inputs };
 }

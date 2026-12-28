@@ -254,6 +254,10 @@ export function HelpThesaurusEn() {
 
       <h2>Constituent analysis</h2>
       <p>An added constituent is a constituent introduced directly in a synthesis result.</p>
+      <p>
+        The analysis uses references in formal definitions, even when an expression contains errors. Manual types add no
+        links. Inheritance links and identifications in the OSS determine the origins of inherited constituents.
+      </p>
       <ul>
         <li>
           <b>{tx('tx.placement.support')}</b> — The members of the schema core referenced directly or indirectly by a
@@ -290,12 +294,10 @@ export function HelpThesaurusEn() {
         </li>
         <li>
           <b>{tx('tx.placement.connectivity')}</b> — Primitive concepts X, C and S belong to the same component if
-          formal links connect them in either direction. A shared axiom or type declaration suffices. Hidden nodes count
-          too.
+          formal links connect them in either direction. Hidden nodes count too.
         </li>
         <li>
-          <b>{tx('tx.placement.defect')}</b> — Primitive concepts fall into two or more components. Errors in
-          definitions or types must be resolved before a conclusion is possible.
+          <b>{tx('tx.placement.defect')}</b> — Primitive concepts fall into two or more components.
         </li>
       </ul>
       <p>

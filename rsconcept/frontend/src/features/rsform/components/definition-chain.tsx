@@ -29,7 +29,7 @@ export function DefinitionChain() {
     [trigger]
   );
   const tx = useTx();
-  const { chain, inputs, support, errors } = analyzeDefinition(schema, item);
+  const { chain, inputs, support } = analyzeDefinition(schema, item);
   return (
     <ModalView
       flush
@@ -42,16 +42,10 @@ export function DefinitionChain() {
           <BadgeConstituenta value={item} />
           <span className='wrap-anywhere'>{item.term_resolved || labelCstType(item.cst_type)}</span>
         </div>
-        {errors.length ? (
-          <p className='text-destructive' role='alert'>
-            {tx('tx.placement.invalid')} {errors.map(c => c.alias).join(', ')}
-          </p>
-        ) : (
-          <div className='flex items-center gap-2 flex-wrap'>
-            <span className='text-muted-foreground'>{tx('tx.placement.support')}</span>
-            {support.length ? support.map(c => <BadgeConstituenta key={c.id} value={c} />) : '—'}
-          </div>
-        )}
+        <div className='flex items-center gap-2 flex-wrap'>
+          <span className='text-muted-foreground'>{tx('tx.placement.support')}</span>
+          {support.length ? support.map(c => <BadgeConstituenta key={c.id} value={c} />) : '—'}
+        </div>
       </div>
       <ol className='divide-y'>
         {chain.map(c => {
