@@ -90,6 +90,12 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await search.press('Escape');
   await expect(search).toHaveValue('');
   await expect(filter).toContainText('Поздно · 2');
+  await search.fill('X1×X1');
+  const reset = panel.getByRole('button', { name: 'Сбросить фильтр' });
+  await reset.click();
+  await expect(search).toHaveValue('');
+  await expect(filter).toContainText('Все · 2');
+  await expect(reset).toBeDisabled();
   const operation = (alias: string) =>
     page.locator('[data-tooltip-id="operation_tooltip"]').filter({ hasText: alias }).first();
   await operation('KS_452').click();

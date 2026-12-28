@@ -9,11 +9,11 @@ import { type Placement, type PlacementLimit } from '@rsconcept/domain/library/o
 import { useConceptNavigation } from '@/app';
 import { AnalysisProgress } from '@/features/rsform/components/analysis-progress';
 import { BadgeConstituenta } from '@/features/rsform/components/badge-constituenta';
+import { ConstituentsSearchRow } from '@/features/rsform/components/view-constituents/constituents-search';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 import { describeConstituenta, labelCstType } from '@/features/rsform/labels';
 
 import { IconExternalLink, IconLinkAll } from '@/components/icons';
-import { SearchBar } from '@/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/input/select';
 import { cn } from '@/components/utils';
 
@@ -108,7 +108,10 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
   const rows = found.filter(r => matches(r, filter));
   const options = filters.map(value => ({
     value,
-    label: tx(labels[value]) + ' · ' + found.filter(r => matches(r, value)).length
+    label:
+      tx(value === 'timely' ? 'tx.placement.brief.timely' : labels[value]) +
+      ' · ' +
+      found.filter(r => matches(r, value)).length
   }));
   const inherited = current ? analysis.origins.get(current.id) : undefined;
   return (
@@ -120,28 +123,31 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
           </button>
         ) : null}
         {analysis.rows.length ? (
-          <div className='flex items-center gap-2 px-1 py-1 border-b bg-background'>
+          <ConstituentsSearchRow
+            id='oss-placement-search'
+            stopSearchKeyPropagation
+            query={query}
+            hasActiveFilter={!!query || filter !== 'all'}
+            onReset={() => {
+              setFilter('all');
+              setQuery('');
+              select({ schema: schema.id, item: null });
+            }}
+            onSearchKeyDown={event => {
+              if (event.key === 'Escape' && query) {
+                event.stopPropagation();
+                event.preventDefault();
+                setQuery('');
+              }
+            }}
+            onChangeQuery={value => {
+              setQuery(value);
+              select({ schema: schema.id, item: null });
+            }}
+          >
             <label className='sr-only' htmlFor='oss-placement-search'>
               {tx('tx.general.search')}
             </label>
-            <SearchBar
-              id='oss-placement-search'
-              noBorder
-              stopKeyPropagation
-              className='min-w-0 flex-1'
-              query={query}
-              onKeyDown={event => {
-                if (event.key === 'Escape' && query) {
-                  event.stopPropagation();
-                  event.preventDefault();
-                  setQuery('');
-                }
-              }}
-              onChangeQuery={value => {
-                setQuery(value);
-                select({ schema: schema.id, item: null });
-              }}
-            />
             <Select
               items={options}
               value={filter}
@@ -151,7 +157,11 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
                 select({ schema: schema.id, item: null });
               }}
             >
-              <SelectTrigger className='max-w-[55%] px-2 h-8 rounded text-sm' aria-label={tx('tx.general.filter')}>
+              <SelectTrigger
+                noBorder
+                className='max-w-[55%] h-8 pl-2 pr-0 gap-1 font-controls text-sm opacity-50 hover:opacity-100 focus-visible:opacity-100 data-open:opacity-100 transition-opacity select-none'
+                aria-label={tx('tx.general.filter')}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align='end'>
@@ -162,7 +172,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </ConstituentsSearchRow>
         ) : null}
         <div className='min-h-14 flex-1 overflow-y-auto overscroll-contain'>
           <div className='grid grid-cols-[4rem_minmax(0,1fr)_auto]'>

@@ -24,41 +24,60 @@ interface ConstituentsSearchProps {
   onSearchKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
 }
 
-export function ConstituentsSearch({
+export function ConstituentsSearch({ showModelFilter, actions, ...props }: ConstituentsSearchProps) {
+  const query = useCstSearchStore(state => state.query);
+  const setQuery = useCstSearchStore(state => state.setQuery);
+  const filter = useCstSearchStore(state => state.filter);
+
+  return (
+    <ConstituentsSearchRow
+      {...props}
+      query={query}
+      onChangeQuery={setQuery}
+      hasActiveFilter={hasActiveCstFilter(query, filter)}
+      onReset={() => useCstSearchStore.getState().reset()}
+    >
+      <SelectorCstFilter showModelFilter={showModelFilter} className={props.compact ? 'shrink-0' : undefined} />
+      {actions}
+    </ConstituentsSearchRow>
+  );
+}
+
+interface SearchRowProps extends Omit<ConstituentsSearchProps, 'showModelFilter' | 'actions'> {
+  query: string;
+  onChangeQuery: (value: string) => void;
+  hasActiveFilter: boolean;
+  onReset: () => void;
+  children: ReactNode;
+}
+
+export function ConstituentsSearchRow({
   id,
-  actions,
-  showModelFilter,
+  query,
+  onChangeQuery,
+  hasActiveFilter,
+  onReset,
+  children,
   stopSearchKeyPropagation,
   compact,
   className,
   onSearchBlur,
   onSearchKeyDown
-}: ConstituentsSearchProps) {
+}: SearchRowProps) {
   const tx = useTx();
-  const query = useCstSearchStore(state => state.query);
-  const setQuery = useCstSearchStore(state => state.setQuery);
-  const filter = useCstSearchStore(state => state.filter);
-
-  const hasActiveFilter = hasActiveCstFilter(query, filter);
-
-  function handleReset() {
-    useCstSearchStore.getState().reset();
-  }
 
   return (
     <div
       className={cn(
         'flex items-center pl-2 pr-1',
-        compact
-          ? 'h-8 max-w-70 shrink-0 overflow-hidden'
-          : 'bg-input border-b rounded-t-md',
+        compact ? 'h-8 max-w-70 shrink-0 overflow-hidden' : 'bg-input border-b rounded-t-md',
         className
       )}
     >
       <MiniButton
         title={tx('tx.general.filter.reset')}
         icon={<IconFilterReset size='1.25rem' className='icon-primary -mr-1' />}
-        onClick={handleReset}
+        onClick={onReset}
         disabled={!hasActiveFilter}
         className={compact ? 'shrink-0' : undefined}
       />
@@ -67,13 +86,12 @@ export function ConstituentsSearch({
         noBorder
         className={cn(compact ? 'min-w-0 w-28' : 'min-w-24 grow')}
         query={query}
-        onChangeQuery={setQuery}
+        onChangeQuery={onChangeQuery}
         onBlur={onSearchBlur}
         onKeyDown={onSearchKeyDown}
         stopKeyPropagation={stopSearchKeyPropagation}
       />
-      <SelectorCstFilter showModelFilter={showModelFilter} className={compact ? 'shrink-0' : undefined} />
-      {actions ? actions : null}
+      {children}
     </div>
   );
 }
