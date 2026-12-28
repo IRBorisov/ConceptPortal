@@ -158,6 +158,36 @@ describe('first expressibility', () => {
       late: true
     });
   });
+  it('translates specialized bases across intermediate schemas without treating them as suppliers', () => {
+    const { run, forms, ops } = setup();
+    const root = ops[4];
+    if (root.operation_type !== OperationType.SYNTHESIS) throw new Error();
+    forms[0] = form(1, ['X1', 'S1:ℬ(X1)']);
+    forms[2] = form(3, ['X1', 'S1:ℬ(X1)']);
+    forms[3] = form(4, ['X1', 'X2', 'S1:ℬ(X1)'], [11, 21, 12]);
+    root.substitutions.push({
+      operation: 5,
+      original: 41,
+      substitution: 32,
+      original_schema: 4,
+      original_alias: 'X1',
+      original_term: '',
+      substitution_schema: 3,
+      substitution_alias: 'S1',
+      substitution_term: ''
+    });
+    const schema = form(
+      5,
+      ['X1', 'X2', 'S1:ℬ(X1)', 'S2:ℬ(S1)', 'D1:card(S1)', 'D2:card(S2)', 'D3:D2+card(X2)'],
+      [31, 42, 32, 43]
+    );
+    const [direct, dependent, complete] = run(schema);
+    expect(direct).toMatchObject({ places: [3], sources: [[3]], late: true });
+    expect(dependent).toMatchObject({ places: [5], sources: [[1, 3]], reason: 'mapping', order: false });
+    expect(complete).toMatchObject({ places: [5], sources: [[1, 2, 3]], full: true });
+    schema.items[3].definition_formal = 'ℬ(X1)';
+    expect(run(schema)[1]).toMatchObject({ places: [], reason: 'mapping' });
+  });
   it('keeps copies in distinct branches separate', () => {
     const { run, ops, forms, oss } = setup();
     const branch = ops[3];
