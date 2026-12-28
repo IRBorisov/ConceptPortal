@@ -3,15 +3,14 @@ import { useReactFlow } from '@xyflow/react';
 
 import { useTx } from '@/i18n';
 import { filterConstituentaByQuery } from '@/services/search';
-import { CstType, OperationType } from '@rsconcept/domain/library';
+import { CstType } from '@rsconcept/domain/library';
 import { type Placement, type PlacementLimit } from '@rsconcept/domain/library/oss-api';
-import { isBaseSet } from '@rsconcept/domain/library/rsform-api';
 
 import { useConceptNavigation } from '@/app';
 import { AnalysisProgress } from '@/features/rsform/components/analysis-progress';
 import { BadgeConstituenta } from '@/features/rsform/components/badge-constituenta';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
-import { labelCstType } from '@/features/rsform/labels';
+import { describeConstituenta, labelCstType } from '@/features/rsform/labels';
 
 import { IconExternalLink, IconLinkAll } from '@/components/icons';
 import { SearchBar } from '@/components/input';
@@ -46,6 +45,12 @@ const brief = {
   missing: 'tx.placement.brief.missing',
   projection: 'tx.oss.relativization'
 } as const satisfies Record<PlacementLimit, string>;
+const shortTypes: Partial<Record<CstType, `tx.${string}`>> = {
+  [CstType.BASE]: 'tx.placement.brief.basic',
+  [CstType.CONSTANT]: 'tx.placement.brief.constant',
+  [CstType.STRUCTURED]: 'tx.placement.brief.structure',
+  [CstType.NOMINAL]: 'tx.cst.type.nominal'
+};
 const filters = ['all', 'late', 'order', 'full', 'timely', 'other'] as const;
 type Filter = (typeof filters)[number];
 function matches(row: Placement, filter: Filter) {
@@ -91,12 +96,10 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
       </div>
     );
   function status(r: Placement, key: Filter) {
+    if (key === 'timely') return tx('tx.placement.brief.timely');
     if (key !== 'other' || !r.reason) return tx(labels[key]);
-    const type = r.item.cst_type;
-    if (r.reason === 'noFormula' && (isBaseSet(type) || type === CstType.STRUCTURED || type === CstType.NOMINAL)) {
-      return labelCstType(type);
-    }
-    return tx(brief[r.reason]);
+    const typeLabel = shortTypes[r.item.cst_type];
+    return tx(r.reason === 'noFormula' && typeLabel ? typeLabel : brief[r.reason]);
   }
   const { connectivity } = analysis;
   const current = target?.item ? schema.cstByID.get(target.item) : null;
@@ -115,9 +118,6 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
           <button type='button' className={cn(link, 'p-2')} onClick={state.retry}>
             {tx('tx.placement.missing')} · {tx('tx.placement.retry')}
           </button>
-        ) : null}
-        {root.operation_type === OperationType.INPUT ? (
-          <p className='px-3 py-2 border-b text-muted-foreground'>{tx('tx.placement.inputHint')}</p>
         ) : null}
         {analysis.rows.length ? (
           <div className='flex items-center gap-2 px-1 py-1 border-b bg-background'>
@@ -164,44 +164,55 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
             </Select>
           </div>
         ) : null}
-        <div className='min-h-14 flex-1 overflow-auto'>
-          {rows.map(r => (
-            <button
-              type='button'
-              key={r.item.id}
-              aria-pressed={r === row}
-              ref={node => {
-                if (node && r === row) node.scrollIntoView({ block: 'nearest' });
-              }}
-              className={cn(
-                'focus-outline -outline-offset-2 w-full flex items-center text-left gap-2 pl-[calc(0.5rem-3px)] pr-3 py-1.5 border-b border-l-[3px] border-l-transparent hover:bg-accent',
-                r === row && 'bg-primary/10 border-l-primary'
-              )}
-              onClick={() => select({ schema: schema.id, item: r.item.id })}
-            >
-              <BadgeConstituenta value={r.item} />
-              <span
-                className='flex-1 wrap-break-word min-w-0 line-clamp-2'
-                title={r.item.term_resolved || r.item.definition_formal}
+        <div className='min-h-14 flex-1 overflow-y-auto overscroll-contain'>
+          <div className='grid grid-cols-[4rem_minmax(0,1fr)_auto]'>
+            <div className='sticky top-0 z-1 col-span-full grid grid-cols-subgrid cc-table-header cc-shadow-border text-xs font-medium py-1'>
+              <span className='pl-5'>{tx('tx.lib.alias.short')}</span>
+              <span className='px-2'>{tx('tx.lib.description')}</span>
+              <span className='px-2 text-right'>{tx('tx.agents.log.status')}</span>
+            </div>
+            {rows.map(r => (
+              <button
+                type='button'
+                key={r.item.id}
+                aria-pressed={r === row}
+                ref={node => {
+                  if (node && r === row) node.scrollIntoView({ block: 'nearest' });
+                }}
+                className={cn(
+                  'col-span-full grid grid-cols-subgrid items-center text-left border-b py-1 scroll-mt-6',
+                  'focus-outline -outline-offset-2 cc-hover-bg cc-animate-background duration-fade',
+                  r === row ? 'bg-selected cc-row-marker' : 'even:bg-secondary odd:bg-background'
+                )}
+                onClick={() => select({ schema: schema.id, item: r.item.id })}
               >
-                {r.item.term_resolved || r.item.definition_formal}
-              </span>
-              <span className='text-xs text-right shrink-0 max-w-28'>
-                {filters
-                  .slice(1)
-                  .filter(k => matches(r, k))
-                  .map(k => (
-                    <span
-                      key={k}
-                      className={cn('block', color[k])}
-                      title={k === 'other' && r.reason ? tx(labels[r.reason]) : undefined}
-                    >
-                      {status(r, k)}
-                    </span>
-                  ))}
-              </span>
-            </button>
-          ))}
+                <span className='px-2'>
+                  <BadgeConstituenta value={r.item} />
+                </span>
+                <span className='px-2 wrap-break-word min-w-0 line-clamp-2' title={describeConstituenta(r.item)}>
+                  {describeConstituenta(r.item)}
+                </span>
+                <span className='px-2 text-xs text-right'>
+                  {filters
+                    .slice(1)
+                    .filter(k => matches(r, k))
+                    .map(k => (
+                      <span
+                        key={k}
+                        className={cn('block whitespace-nowrap', color[k])}
+                        title={
+                          r.reason === 'noFormula' && shortTypes[r.item.cst_type]
+                            ? labelCstType(r.item.cst_type)
+                            : tx(labels[k === 'other' && r.reason ? r.reason : k])
+                        }
+                      >
+                        {status(r, k)}
+                      </span>
+                    ))}
+                </span>
+              </button>
+            ))}
+          </div>
           {!rows.length ? (
             <p className='p-3 text-muted-foreground'>
               {tx(analysis.rows.length ? 'tx.placement.empty' : 'tx.placement.noAdditions')}
@@ -211,7 +222,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
         {row ? (
           <PlacementDetails key={row.item.id} state={state} row={row} />
         ) : current || rows.length ? (
-          <div className='p-2 border-t text-muted-foreground text-xs text-center'>
+          <div className='basis-2/5 overflow-auto p-2 border-t text-muted-foreground text-xs text-center'>
             {current?.is_inherited ? (
               <>
                 {current.alias} · {tx('tx.placement.origin')}
@@ -229,7 +240,7 @@ export function PlacementPanel({ state }: { state: PlacementState }) {
                   : tx('tx.placement.missing')}
               </>
             ) : (
-              tx(current?.is_projected ? 'tx.placement.projection' : 'tx.placement.pick')
+              tx(current?.is_projected ? 'tx.placement.projection' : 'tx.cst.select')
             )}
           </div>
         ) : null}
@@ -283,7 +294,7 @@ function PlacementDetails({ state, row }: { state: PlacementState; row: Placemen
   }
   return (
     <article
-      className='max-h-[53%] wrap-anywhere overflow-auto px-3 py-2 border-t-2 bg-background text-sm space-y-1.5'
+      className='basis-2/5 wrap-anywhere overflow-auto px-3 py-2 border-t-2 bg-background text-sm space-y-1.5'
       aria-live='polite'
     >
       <div className='flex gap-2 items-center justify-between'>

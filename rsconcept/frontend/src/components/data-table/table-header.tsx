@@ -1,7 +1,5 @@
 'use no memo';
 
-import { usePreferencesStore } from '@/stores/preferences';
-
 import { cn } from '../utils';
 
 import { SelectAll } from './select-all';
@@ -21,15 +19,8 @@ interface TableHeaderProps<TData> {
 
 /** Sticky table header with sort controls and optional select-all checkbox. */
 export function TableHeader<TData>({ table, skipWidthCalculation, resetLastSelected }: TableHeaderProps<TData>) {
-  const { darkMode } = usePreferencesStore();
-  const backgroundColor = darkMode
-    ? 'color-mix(in oklab,  var(--clr-prim-100), var(--clr-sec-600) 15%)'
-    : 'color-mix(in oklab,  var(--clr-prim-100), var(--clr-sec-600) 4%)';
   return (
-    <thead
-      className='sticky top-0 border-b border-primary/20 bg-background cc-shadow-border'
-      style={{ backgroundColor: backgroundColor }}
-    >
+    <thead className='sticky top-0 border-b border-primary/20 cc-table-header cc-shadow-border'>
       {table.getHeaderGroups().map((headerGroup: DataTableHeaderGroup<TData>) => (
         <tr key={headerGroup.id}>
           {table.options.enableRowSelection ? (

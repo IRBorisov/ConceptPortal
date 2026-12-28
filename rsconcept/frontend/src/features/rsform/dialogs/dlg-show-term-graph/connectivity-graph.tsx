@@ -6,7 +6,7 @@ import { type RSForm } from '@rsconcept/domain/library';
 import { type analyzeConnectivity, connectivitySteps } from '@rsconcept/domain/library/oss-api';
 
 import { DiagramFlow } from '@/components/flow/diagram-flow';
-import { IconAlert, IconFitImage, IconLinkAll } from '@/components/icons';
+import { IconAlert, IconFitImage } from '@/components/icons';
 import { Checkbox } from '@/components/input';
 import { cn } from '@/components/utils';
 
@@ -136,15 +136,9 @@ function ConnectivityView({
       </div>
       <aside className='min-h-0 min-w-0 overflow-auto border-t md:border-t-0 md:border-l max-md:max-h-[41svh] bg-card text-sm wrap-anywhere'>
         <div className='px-4 py-3 space-y-2 border-b'>
-          <div className='flex gap-2 items-center font-medium leading-snug'>
-            {defect ? (
-              <IconAlert className='text-destructive shrink-0' size='1.25rem' />
-            ) : (
-              <IconLinkAll className='text-constructive shrink-0' size='1.25rem' />
-            )}
-            <span>{tx(defect ? 'tx.placement.defect' : 'tx.placement.connected')}</span>
-          </div>
-          <p className='text-muted-foreground text-xs leading-relaxed'>{tx('tx.placement.formal')}</p>
+          <h3 className={cn('font-medium', defect ? 'text-destructive' : 'text-constructive')}>
+            {tx(defect ? 'tx.placement.defect' : 'tx.placement.connected')}
+          </h3>
           <Checkbox
             role='checkbox'
             aria-checked={full}
@@ -173,7 +167,7 @@ function ConnectivityView({
             <button
               type='button'
               aria-pressed={index === focus}
-              className='focus-outline -outline-offset-2 flex gap-2 items-center px-4 py-2 w-full text-left font-medium bg-muted/50 hover:bg-accent'
+              className='focus-outline -outline-offset-2 flex gap-2 items-center px-4 py-2 w-full text-left font-medium bg-muted/50 hover:bg-accent aria-pressed:cc-row-marker aria-pressed:bg-selected'
               onClick={() => select(index === focus ? null : index)}
             >
               <span className='size-2.5 rounded-full shrink-0' style={{ backgroundColor: hues[index] }} />

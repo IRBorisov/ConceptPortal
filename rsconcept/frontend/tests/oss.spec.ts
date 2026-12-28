@@ -96,10 +96,13 @@ test('OSS placement checks the full chain and returns from connectivity without 
   await expect(panel.getByRole('button', { name: 'Анализ', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.getByText('KS_452', { exact: true })).toBeVisible();
   await expect(filter).toContainText('Все · 1');
-  await expect(panel.getByText('Базисное множество', { exact: true })).toBeVisible();
+  await expect(panel.getByTitle('Базисное множество', { exact: true })).toBeVisible();
   await expect(panel.getByText('D1', { exact: true })).toBeHidden();
+  const base = panel.getByTitle('Базисное множество', { exact: true });
+  const top = await base.evaluate(el => el.getBoundingClientRect().top);
   await panel.getByText('X1', { exact: true }).click();
   await expect(panel.getByRole('article')).toContainText('X1');
+  expect(await base.evaluate(el => el.getBoundingClientRect().top)).toBe(top);
   await operation('KS_454').click();
   await expect(panel.getByText('KS_454', { exact: true })).toBeVisible();
   await expect(filter).toContainText('Все · 2');

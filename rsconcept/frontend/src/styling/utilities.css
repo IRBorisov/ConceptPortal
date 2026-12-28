@@ -127,7 +127,23 @@
   gap: 0.25rem;
 }
 
+@utility cc-table-header {
+  background-color: color-mix(in oklab, var(--clr-prim-100), var(--clr-sec-600) 4%);
+
+  @variant dark {
+    background-color: color-mix(in oklab, var(--clr-prim-100), var(--clr-sec-600) 15%);
+  }
+}
+
+@utility cc-row-marker {
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+
 @utility cc-scroll-row {
+  &:is(.cc-selected, .bg-selected) > td:first-child {
+    box-shadow: inset 3px 0 var(--color-primary);
+  }
+
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
