@@ -122,17 +122,19 @@ test(
               const main = document.querySelector('main')!.getBoundingClientRect();
               const footer = document.querySelector('footer')!;
               const links = footer.querySelector('nav')!.getBoundingClientRect();
-              const copyright = footer.querySelector('p')!.getBoundingClientRect();
+              const copyright = footer.querySelector('p')!;
+              const copyrightBox = copyright.getBoundingClientRect();
               return (
                 document.documentElement.scrollWidth === innerWidth &&
                 header.scrollWidth === header.clientWidth &&
                 header.getBoundingClientRect().bottom === main.top &&
                 main.bottom === footer.getBoundingClientRect().top &&
                 footer.getBoundingClientRect().bottom === innerHeight &&
-                links.right < copyright.left &&
-                copyright.right <= innerWidth &&
-                links.top <= copyright.top &&
-                links.bottom >= copyright.bottom
+                (copyright.offsetParent === null ||
+                  (links.right < copyrightBox.left &&
+                    copyrightBox.right <= innerWidth &&
+                    links.top <= copyrightBox.top &&
+                    links.bottom >= copyrightBox.bottom))
               );
             })
           )
@@ -156,8 +158,8 @@ test(
       .toBe(page.viewportSize()!.height);
     await nav.getByRole('button', { name: 'Показать навигацию' }).click();
     await expect(page.getByRole('contentinfo')).toBeVisible();
-    await nav.getByRole('button', { name: 'Справка' }).click();
-    await expect(nav.getByRole('button', { name: 'Справка' })).toHaveAttribute('aria-current', 'page');
+    await nav.getByRole('button', { name: 'Руководства' }).click();
+    await expect(nav.getByRole('button', { name: 'Руководства' })).toHaveAttribute('aria-current', 'page');
   }
 );
 
@@ -315,7 +317,7 @@ test(
     await footer.getByRole('link', { name: 'Библиотека' }).click();
     await dialog.getByRole('button', { name: 'Назад', exact: true }).click();
     await expect(alias).toHaveValue('KS_EDIT');
-    await footer.getByRole('link', { name: 'Справка' }).focus();
+    await footer.getByRole('link', { name: 'Руководства' }).focus();
     await page.keyboard.press('Enter');
     await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
     await expect(page).toHaveURL(/\/manuals$/);

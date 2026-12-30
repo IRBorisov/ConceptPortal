@@ -96,6 +96,11 @@ function SelectContent({
   );
 }
 
+/** Groups related {@link SelectItem} options under a {@link SelectLabel}. */
+function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
+  return <SelectPrimitive.Group data-slot='select-group' className={className} {...props} />;
+}
+
 /** Non-interactive label for a group of {@link SelectItem} options. */
 function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) {
   return (
@@ -158,4 +163,4 @@ function SelectScrollDownButton({ className, ...props }: React.ComponentProps<ty
   );
 }
 
-export { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue };
+export { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue };

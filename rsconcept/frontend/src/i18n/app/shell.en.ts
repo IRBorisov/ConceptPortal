@@ -15,10 +15,12 @@ export const txShellEn: Record<string, string> = {
   'tx.shell.seo.sandbox.title': 'Sandbox - Concept Portal',
   'tx.shell.seo.sandbox.description':
     'Try Concept Portal in a demo sandbox and run local experiments without registration.',
+  'tx.shell.seo.create.title': 'Create - Concept Portal',
+  'tx.shell.seo.login.title': 'Login - Concept Portal',
+  'tx.shell.seo.signup.title': 'Sign up - Concept Portal',
+  'tx.shell.seo.schema.title': 'Conceptual schema - Concept Portal',
+  'tx.shell.seo.oss.title': 'Operational schema - Concept Portal',
 
-  'tx.shell.theme': 'Theme',
-  'tx.shell.theme.dark': 'Theme: Dark',
-  'tx.shell.theme.light': 'Theme: Light',
   'tx.shell.theme.toggle.hint': 'Toggle color theme',
 
   'tx.shell.help.on': 'Help: On',
@@ -27,6 +29,7 @@ export const txShellEn: Record<string, string> = {
   'tx.shell.admin.on': 'Admin: On',
   'tx.shell.admin.off': 'Admin: Off',
   'tx.shell.admin.toggle.hint': 'Toggle admin mode',
+  'tx.shell.admin.tools': 'Admin tools',
 
   'tx.shell.language': 'Interface language',
   'tx.shell.language.hint': 'Change interface language',
@@ -129,17 +132,18 @@ export const txShellEn: Record<string, string> = {
   'tx.shell.footer.copyright': '© 2026 CIHT CONCEPT',
 
   'tx.shell.auth.username': 'Username or email',
+  'tx.shell.auth.username.validate.required': 'Enter a username or email',
   'tx.shell.auth.required': 'Accessible only to registered users',
   'tx.shell.auth.validation.password': 'This username and password combination is not known on the portal.',
   'tx.shell.auth.signedInAs': 'You are signed in as {username}',
 
-  'tx.shell.auth.restore.hint': 'Reset password…',
+  'tx.shell.auth.restore.hint': 'Reset password',
   'tx.shell.auth.restore.submit': 'Request password reset',
   'tx.shell.auth.restore.done': 'If an account exists for that address, password reset instructions were sent.',
   'tx.shell.auth.restore.token.validation': 'This link is no longer valid.',
 
   'tx.shell.signup': 'Sign up',
-  'tx.shell.signup.hint': 'No account? Sign up…',
+  'tx.shell.signup.hint': 'No account? Sign up',
   'tx.shell.signup.login.legend': 'Login data',
   'tx.shell.signup.profile.legend': 'User information',
   'tx.shell.privacy': 'Data processing',
@@ -167,6 +171,12 @@ export const txShellEn: Record<string, string> = {
   'tx.home.cta.learn.hint': 'Open the manuals',
   'tx.home.cta.trySandbox': 'Open sandbox',
   'tx.home.cta.trySandbox.hint': 'Open the sandbox and explore the portal',
+  'tx.home.sample.caption': 'A schema fragment',
+  'tx.home.sample.base': 'base set of Boolean values',
+  'tx.home.feature.schema.intro.anon': 'Sign in to create a conceptual schema, or open the sandbox to try one.',
+  'tx.home.feature.model.intro.anon': 'Sign in to create a model, or open the sandbox to compute values.',
+  'tx.home.feature.oss.intro.anon': 'Sign in to create an operational schema, or browse public items in the library.',
+  'tx.home.recent': 'Recently opened',
 
   'tx.sandbox': 'Sandbox',
   'tx.sandbox.hint': 'Demo environment for guests and local experiments',

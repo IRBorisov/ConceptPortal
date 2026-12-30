@@ -34,12 +34,11 @@ export function TabLabel({
         'cc-animate-color duration-select text-muted-foreground',
         'text-sm whitespace-nowrap font-controls',
         'select-none',
-        'outline-hidden',
+        'focus-outline',
         !disabled && 'hover:cursor-pointer cc-hover-text',
         disabled && 'bg-secondary',
         className
       )}
-      tabIndex='-1'
       data-tooltip-id={!!title ? globalIDs.tooltip : undefined}
       data-tooltip-content={title}
       data-tooltip-hidden={hideTitle}

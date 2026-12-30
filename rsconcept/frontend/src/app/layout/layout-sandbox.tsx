@@ -17,8 +17,7 @@ import { useAppLayoutStore, useMainHeight, useViewportHeight } from '@/stores/ap
 import { AppShellDialogHosts } from '../app-shell-dialog-hosts';
 import { GlobalLoader } from '../global-loader';
 import { GlobalTooltips } from '../global-tooltips';
-import { RouteTransition } from '../navigation';
-import { NavigationBar } from '../navigation/navigation-bar';
+import { Navigation, RouteTransition } from '../navigation';
 import { PdfExportOverlay } from '../pdf-export-overlay';
 
 export function LayoutSandbox() {
@@ -52,7 +51,7 @@ export function LayoutSandbox() {
       <TourHost />
       <PdfExportOverlay />
 
-      <NavigationBar />
+      <Navigation />
 
       <div className='overflow-x-auto max-w-dvw' style={{ maxHeight: viewportHeight }} inert={dialogInert}>
         <main className='cc-scroll-y overflow-y-auto' style={{ height: mainHeight }}>

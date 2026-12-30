@@ -108,6 +108,7 @@ export function FormCreateItem({ modelFrom, initialType = LibraryItemType.RSFORM
         {field => (
           <TextInput
             id='schema_title'
+            label={tx('tx.lib.title')}
             placeholder={tx('tx.lib.title')}
             value={field.state.value ?? ''}
             onChange={event => field.handleChange(event.target.value)}

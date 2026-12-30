@@ -179,12 +179,12 @@ export function SandboxTabs({ activeID, activeTab }: SandboxTabsProps) {
       selectedIndex={activeTab}
       onSelect={onSelectTab}
       defaultFocus
-      className='relative flex flex-col min-w-fit items-center'
+      className='relative flex w-full min-w-0 flex-col items-center'
     >
-      <TabList className='cc-editor-tab-list absolute z-sticky flex border-b-2 border-x-2 divide-x-2 bg-background'>
+      <TabList className='cc-editor-tab-list absolute z-sticky flex max-w-[calc(100vw-1rem)] overflow-x-auto border-b-2 border-x-2 divide-x-2 bg-background'>
         {countProblematic > 0 ? (
           <IndicatorPill
-            className='absolute top-1.5 -left-1.5 -translate-x-full hidden xs:inline-flex'
+            className='sticky left-0 z-10 m-1 inline-flex shrink-0 bg-background'
             icon={<IconStatusError size='0.8rem' />}
             value={countProblematic}
             color='destructive'
@@ -194,7 +194,7 @@ export function SandboxTabs({ activeID, activeTab }: SandboxTabsProps) {
         ) : null}
         {countModelIssues > 0 ? (
           <IndicatorPill
-            className='absolute top-1.5 -right-1.5 translate-x-full hidden xs:inline-flex'
+            className='sticky left-8 z-10 m-1 inline-flex shrink-0 bg-background'
             icon={<IconStatusIncalculable size='0.8rem' />}
             value={countModelIssues}
             color='orange'
@@ -216,7 +216,7 @@ export function SandboxTabs({ activeID, activeTab }: SandboxTabsProps) {
         <TabLabel label={tx('tx.general.evaluation')} data-tour='tab-evaluation' />
       </TabList>
 
-      <div ref={containerRef} className='overflow-x-hidden'>
+      <div ref={containerRef} className='w-full min-w-0 overflow-x-hidden'>
         <TabPanel>
           <TabItemCard />
         </TabPanel>

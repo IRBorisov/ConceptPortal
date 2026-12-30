@@ -11,16 +11,16 @@ interface TextButtonProps extends ButtonStyle {
 /**
  * Customizable `button` with text, transparent background and no additional styling.
  */
-export function TextButton({ text, title, hideTitle, className, ...restProps }: TextButtonProps) {
+export function TextButton({ text, title, hideTitle, className, tabIndex, ...restProps }: TextButtonProps) {
   return (
     <button
-      tabIndex={-1}
       type='button'
+      tabIndex={tabIndex ?? -1}
       className={cn(
         'cc-label cc-hover-underline',
         'font-medium text-primary select-none disabled:text-foreground',
         'cursor-pointer disabled:cursor-default',
-        'outline-hidden whitespace-nowrap',
+        'focus-outline rounded-sm whitespace-nowrap',
         className
       )}
       data-tooltip-id={!!title ? globalIDs.tooltip : undefined}

@@ -60,7 +60,7 @@ export function TGNodeComponent(node: NodeProps<TGNode>) {
             'w-full h-full flex items-center justify-center rounded-full rf-node-outline',
             node.data.cst.crucial && 'text-primary',
             node.data.focused && 'border-2 border-selected',
-            label.length > LABEL_THRESHOLD ? 'text-[12px]/[16px]' : 'text-[14px]/[20px]'
+            label.length > LABEL_THRESHOLD ? 'text-[13px]/[16px]' : 'text-[15px]/[20px]'
           )}
           style={{
             backgroundColor: node.selected
@@ -80,7 +80,7 @@ export function TGNodeComponent(node: NodeProps<TGNode>) {
             'mt-[4px] w-[150px] px-[4px] text-center translate-x-[calc(-50%+20px)]',
             'pointer-events-none',
             !node.data.component && 'cc-fade-in duration-transform delay-move',
-            description.length > DESCRIPTION_THRESHOLD ? 'text-[10px]/[12px]' : 'text-[12px]/[16px]'
+            description.length > DESCRIPTION_THRESHOLD ? 'text-[15px]/[18px]' : 'text-[16px]/[20px]'
           )}
         >
           <div className='absolute top-0 px-[4px] left-0 text-center w-full line-clamp-3 hover:line-clamp-none'>

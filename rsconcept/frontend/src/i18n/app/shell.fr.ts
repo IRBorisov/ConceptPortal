@@ -16,10 +16,12 @@ export const txShellFr: Record<string, string> = {
   'tx.shell.seo.sandbox.title': 'Sandbox - Portail Concept',
   'tx.shell.seo.sandbox.description':
     'Essayez Portail Concept dans un sandbox de démonstration pour des expériences locales sans inscription.',
+  'tx.shell.seo.create.title': 'Créer - Portail Concept',
+  'tx.shell.seo.login.title': 'Connexion - Portail Concept',
+  'tx.shell.seo.signup.title': 'Inscription - Portail Concept',
+  'tx.shell.seo.schema.title': 'Schéma conceptuel - Portail Concept',
+  'tx.shell.seo.oss.title': 'Schéma opérationnel - Portail Concept',
 
-  'tx.shell.theme': 'Thème',
-  'tx.shell.theme.dark': 'Thème : sombre',
-  'tx.shell.theme.light': 'Thème : clair',
   'tx.shell.theme.toggle.hint': 'Changer le thème',
 
   'tx.shell.help.on': 'Aide : activée',
@@ -28,6 +30,7 @@ export const txShellFr: Record<string, string> = {
   'tx.shell.admin.on': 'Admin : activé',
   'tx.shell.admin.off': 'Admin : désactivé',
   'tx.shell.admin.toggle.hint': 'Mode administrateur',
+  'tx.shell.admin.tools': 'Outils d’administration',
 
   'tx.shell.language': 'Langue de l’interface',
   'tx.shell.language.hint': 'Changer la langue de l’interface',
@@ -131,18 +134,19 @@ export const txShellFr: Record<string, string> = {
   'tx.shell.hotkey.toEdit': 'pour éditer',
 
   'tx.shell.auth.username': 'Identifiant ou e-mail',
+  'tx.shell.auth.username.validate.required': 'Saisissez un identifiant ou un e-mail',
   'tx.shell.auth.required': 'Accessible uniquement aux utilisateurs enregistrés',
   'tx.shell.auth.validation.password': 'Ce couple identifiant / mot de passe est inconnu sur le portail.',
   'tx.shell.auth.signedInAs': 'Vous êtes connecté en tant que {username}',
 
-  'tx.shell.auth.restore.hint': 'Mot de passe oublié…',
+  'tx.shell.auth.restore.hint': 'Mot de passe oublié',
   'tx.shell.auth.restore.submit': 'Demander un mot de passe',
   'tx.shell.auth.restore.done':
     'Si un compte existe pour cette adresse, des instructions de réinitialisation ont été envoyées.',
   'tx.shell.auth.restore.token.validation': 'Ce lien n’est plus valide.',
 
   'tx.shell.signup': 'Créer un compte',
-  'tx.shell.signup.hint': 'Pas de compte ? Inscrivez-vous…',
+  'tx.shell.signup.hint': 'Pas de compte ? Inscrivez-vous',
   'tx.shell.signup.login.legend': 'Données d’identification',
   'tx.shell.signup.profile.legend': 'Informations sur l’utilisateur',
   'tx.shell.privacy': 'Traitement des données',
@@ -159,7 +163,7 @@ export const txShellFr: Record<string, string> = {
   'tx.home.cta': 'Actions principales sur la page d’accueil',
   'tx.home.cta.trySandbox': 'Ouvrir le bac à sable',
   'tx.home.cta.trySandbox.hint': 'Ouvrir le bac à sable et découvrir le portail',
-  'tx.home.cta.learn': 'Guides',
+  'tx.home.cta.learn': 'Manuels',
   'tx.home.cta.learn.hint': 'Ouvrir les manuels',
   'tx.home.cta.create': 'Créer',
   'tx.home.cta.create.title': 'Créer un schéma ou un modèle dans la bibliothèque',
@@ -171,6 +175,15 @@ export const txShellFr: Record<string, string> = {
   'tx.home.feature.schema.intro': 'Créez un schéma conceptuel et explorez les liens entre les concepts sur un graphe.',
   'tx.home.feature.model.intro': 'Saisissez vos données et calculez les valeurs à partir des définitions du schéma.',
   'tx.home.feature.oss.intro': 'Combinez plusieurs schémas et appliquez des modifications communes à leurs éléments.',
+  'tx.home.sample.caption': 'Fragment de schéma',
+  'tx.home.sample.base': 'ensemble de base des valeurs booléennes',
+  'tx.home.feature.schema.intro.anon':
+    'Connectez-vous pour créer un schéma conceptuel, ou ouvrez le bac à sable pour en essayer un.',
+  'tx.home.feature.model.intro.anon':
+    'Connectez-vous pour créer un modèle, ou ouvrez le bac à sable pour calculer des valeurs.',
+  'tx.home.feature.oss.intro.anon':
+    'Connectez-vous pour créer un schéma opérationnel, ou parcourez les éléments publics de la bibliothèque.',
+  'tx.home.recent': 'Ouverts récemment',
 
   'tx.sandbox': 'Sandbox',
   'tx.sandbox.hint': 'Environnement de démonstration pour les invités et les expériences locales',

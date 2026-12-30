@@ -21,16 +21,16 @@ interface TextURLProps {
  * Displays a text with a clickable link.
  */
 export function TextURL({ text, href, title, color = 'text-primary', onClick }: TextURLProps) {
-  const design = `cursor-pointer hover:underline ${color}`;
+  const design = `cursor-pointer hover:underline focus-outline rounded-sm ${color}`;
   if (href) {
     return (
-      <Link tabIndex={-1} className={design} title={title} to={href}>
+      <Link className={design} title={title} to={href}>
         {text}
       </Link>
     );
   } else if (onClick) {
     return (
-      <button type='button' tabIndex={-1} className={design} title={title} onClick={onClick}>
+      <button type='button' className={design} title={title} onClick={onClick}>
         {text}
       </button>
     );

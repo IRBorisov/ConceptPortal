@@ -16,10 +16,12 @@ export const txShellRu: Record<string, string> = {
   'tx.shell.seo.sandbox.title': 'Песочница - Концепт Портал',
   'tx.shell.seo.sandbox.description':
     'Попробуйте возможности Концепт Портала в демонстрационной песочнице без регистрации.',
+  'tx.shell.seo.create.title': 'Создание - Концепт Портал',
+  'tx.shell.seo.login.title': 'Вход - Концепт Портал',
+  'tx.shell.seo.signup.title': 'Регистрация - Концепт Портал',
+  'tx.shell.seo.schema.title': 'Концептуальная схема - Концепт Портал',
+  'tx.shell.seo.oss.title': 'Операционная схема - Концепт Портал',
 
-  'tx.shell.theme': 'Тема оформления',
-  'tx.shell.theme.dark': 'Тема: Темная',
-  'tx.shell.theme.light': 'Тема: Светлая',
   'tx.shell.theme.toggle.hint': 'Переключение темы оформления',
 
   'tx.shell.help.on': 'Помощь: Вкл',
@@ -28,6 +30,7 @@ export const txShellRu: Record<string, string> = {
   'tx.shell.admin.on': 'Админ: Вкл',
   'tx.shell.admin.off': 'Админ: Выкл',
   'tx.shell.admin.toggle.hint': 'Работа в режиме администратора',
+  'tx.shell.admin.tools': 'Инструменты администратора',
 
   'tx.shell.language': 'Язык интерфейса',
   'tx.shell.language.hint': 'Изменить язык интерфейса',
@@ -131,18 +134,19 @@ export const txShellRu: Record<string, string> = {
   'tx.shell.hotkey.toEdit': 'для редактирования',
 
   'tx.shell.auth.username': 'Логин или email',
+  'tx.shell.auth.username.validate.required': 'Введите логин или email',
   'tx.shell.auth.required': 'Доступно только зарегистрированным пользователям',
   'tx.shell.auth.validation.password': 'На Портале отсутствует такое сочетание имени пользователя и пароля',
   'tx.shell.auth.signedInAs': 'Вы вошли в систему как {username}',
 
-  'tx.shell.auth.restore.hint': 'Восстановить пароль...',
+  'tx.shell.auth.restore.hint': 'Восстановить пароль',
   'tx.shell.auth.restore.submit': 'Запросить пароль',
   'tx.shell.auth.restore.done':
     'Если аккаунт с таким адресом существует, на почту отправлены инструкции по восстановлению пароля.',
   'tx.shell.auth.restore.token.validation': 'Данная ссылка не действительна',
 
   'tx.shell.signup': 'Зарегистрироваться',
-  'tx.shell.signup.hint': 'Нет аккаунта? Зарегистрируйтесь...',
+  'tx.shell.signup.hint': 'Нет аккаунта? Зарегистрируйтесь',
   'tx.shell.signup.login.legend': 'Данные для входа',
   'tx.shell.signup.profile.legend': 'Информация о пользователе',
   'tx.shell.privacy': 'Обработка данных',
@@ -171,6 +175,15 @@ export const txShellRu: Record<string, string> = {
   'tx.home.feature.schema.intro': 'Создайте концептуальную схему и проследите связи между понятиями на графе.',
   'tx.home.feature.model.intro': 'Задайте исходные данные и вычислите значения по определениям схемы.',
   'tx.home.feature.oss.intro': 'Объедините несколько схем и примените общие изменения к их элементам.',
+  'tx.home.sample.caption': 'Фрагмент схемы',
+  'tx.home.sample.base': 'базисное множество булевых значений',
+  'tx.home.feature.schema.intro.anon':
+    'Войдите, чтобы создать концептуальную схему, или откройте песочницу, чтобы попробовать.',
+  'tx.home.feature.model.intro.anon':
+    'Войдите, чтобы создать модель, или откройте песочницу, чтобы вычислить значения.',
+  'tx.home.recent': 'Недавно открытые',
+  'tx.home.feature.oss.intro.anon':
+    'Войдите, чтобы создать операционную схему, или откройте публичные элементы библиотеки.',
 
   'tx.sandbox': 'Песочница',
   'tx.sandbox.hint': 'Демонстрационная среда для незарегистрированных пользователей и локальных экспериментов',

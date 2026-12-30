@@ -54,7 +54,7 @@ export function ToolbarItemAccess({ className, schema, isProduced, formDirty = f
   }
 
   return (
-    <div className={cn('w-46 flex items-center h-8 select-none', className)} data-tour='passport-access'>
+    <div className={cn('min-w-46 flex items-center h-8 select-none', className)} data-tour='passport-access'>
       <Label text={tx('tx.lib.access')} />
       <div className='ml-auto cc-icons'>
         <SelectAccessPolicy value={policy} onChange={handleSetAccessPolicy} disabled={disabled} title={dirtyHint} />

@@ -138,9 +138,9 @@ export const topicParent = new Map<HelpTopic, HelpTopic>([
   [HelpTopic.RSL_OPERATIONS, HelpTopic.RSLANG],
   [HelpTopic.RSL_TEMPLATES, HelpTopic.RSLANG],
 
-  [HelpTopic.TERM_CONTROL, HelpTopic.TERM_CONTROL],
-  [HelpTopic.ACCESS, HelpTopic.ACCESS],
-  [HelpTopic.VERSIONS, HelpTopic.VERSIONS],
+  [HelpTopic.TERM_CONTROL, HelpTopic.INTERFACE],
+  [HelpTopic.ACCESS, HelpTopic.INTERFACE],
+  [HelpTopic.VERSIONS, HelpTopic.INTERFACE],
 
   [HelpTopic.INFO, HelpTopic.INFO],
   [HelpTopic.INFO_RULES, HelpTopic.INFO],
@@ -148,6 +148,6 @@ export const topicParent = new Map<HelpTopic, HelpTopic>([
   [HelpTopic.INFO_API, HelpTopic.INFO],
   [HelpTopic.ASSISTANT, HelpTopic.INFO],
 
-  [HelpTopic.CONTRIBUTORS, HelpTopic.CONTRIBUTORS],
-  [HelpTopic.EXTEOR, HelpTopic.EXTEOR]
+  [HelpTopic.CONTRIBUTORS, HelpTopic.INFO],
+  [HelpTopic.EXTEOR, HelpTopic.INFO]
 ]);

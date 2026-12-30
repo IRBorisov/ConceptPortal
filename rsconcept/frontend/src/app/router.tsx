@@ -19,7 +19,6 @@ import { prefetchUsers } from '@/features/users/backend/use-users';
 
 import { Loader } from '@/components/loader';
 
-import { LayoutLanding } from './layout/layout-landing';
 import { LayoutMain } from './layout/layout-main';
 import { LayoutRoot } from './layout/layout-root';
 import { ErrorFallback } from './error-fallback';
@@ -34,11 +33,6 @@ export const Router = createRouter([
     errorElement: <ErrorFallback />,
     hydrateFallbackElement: fallbackLoader(),
     children: [
-      {
-        element: <LayoutLanding />,
-        loader: prefetchAuth,
-        children: [{ index: true, element: <HomePage /> }]
-      },
       {
         path: routes.sandbox,
         element: <LayoutSandbox />,
@@ -55,6 +49,10 @@ export const Router = createRouter([
         element: <LayoutMain />,
         loader: prefetchAuth,
         children: [
+          {
+            index: true,
+            element: <HomePage />
+          },
           {
             path: `${routes.not_found}`,
             element: <NotFoundPage />

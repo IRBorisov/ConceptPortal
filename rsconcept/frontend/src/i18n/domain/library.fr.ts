@@ -64,6 +64,9 @@ export const txLibraryFr: Record<string, string> = {
   'tx.lib.convention.plural': 'Conventions',
   'tx.lib.convention.hint': 'Convention d’interprétation du concept non défini',
   'tx.lib.convention.validate.empty': 'Convention vide',
+  'tx.lib.convention.validate.empty.hint':
+    'Convention vide. Indiquez comment ce concept est interprété, par exemple « une valeur booléenne ».',
+  'tx.lib.convention.help': 'Lire le fonctionnement des conventions',
   'tx.lib.contents': 'Contenu',
 
   'tx.lib.location': 'Emplacement',
@@ -118,6 +121,8 @@ export const txLibraryFr: Record<string, string> = {
   'tx.lib.filter.byEditorMe': 'Je suis éditeur',
   'tx.lib.filter.byHidden': 'Masqués',
   'tx.lib.filter.byLocation': 'Par emplacement',
+  'tx.lib.filter.group.ownership': 'Propriété',
+  'tx.lib.filter.group.type': 'Type',
 
   'tx.lib.subfolder.visibility.on': 'Sous-dossiers : activés',
   'tx.lib.subfolder.visibility.off': 'Sous-dossiers : désactivés',
@@ -132,6 +137,9 @@ export const txLibraryFr: Record<string, string> = {
   'tx.lib.item.visibility.on': 'Bibliothèque : afficher',
   'tx.lib.item.visibility.off': 'Bibliothèque : masquer',
   'tx.lib.item.visibility.hint': 'Afficher la bibliothèque',
+  'tx.lib.item.readOnly': 'Ce schéma est en lecture seule. La modification est indisponible.',
+  'tx.lib.create.unknownType': 'Type d’élément inconnu',
+  'tx.lib.create.unknownType.hint': 'Choisissez un schéma, un modèle ou un schéma opérationnel à créer.',
 
   'tx.concept': 'Concept',
   'tx.concept.basic.plural': 'Non définis',
@@ -146,7 +154,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.concept.inherited.definition.readOnly':
     'La définition formelle des constituantes héritées ou générées par relativisation est en lecture seule',
   'tx.concept.inheritor': 'Héritier',
-  'tx.concept.parametric.short': 'Paramètre...',
+  'tx.concept.parametric.short': 'Paramétrisé',
   'tx.concept.parametric.hint': 'Paramétrisés - concepts dont les définitions contiennent des paramètres externes',
   'tx.concept.expandStructure': 'Développer la structure',
   'tx.concept.expandStructure.hint': 'Gérer la structure du concept',
@@ -224,6 +232,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.schema.noneSelected': 'Aucun schéma sélectionné',
   'tx.schema.item.total.hint': 'Nombre total de constituantes dans le schéma',
   'tx.schema.issue.short': 'Erreurs sch.',
+  'tx.schema.issue.row': 'Problème',
   'tx.schema.issue.plural': 'Erreurs de schéma',
   'tx.schema.issue.hint':
     'Problèmes avec les constituantes du schéma, y compris les erreurs dans les définitions, les conventions manquantes, les homonymes, les doublons et une typification manuelle incompatible avec la définition formelle',
@@ -407,6 +416,8 @@ export const txLibraryFr: Record<string, string> = {
   'tx.evaluation.status.empty.hint': 'Valeur égale à l’ensemble vide',
   'tx.evaluation.status.hasData': 'OK',
   'tx.evaluation.status.hasData.hint': 'Valeur calculée et non vide',
+  'tx.evaluation.basic.hint': 'Ceci est un concept non défini. Sa valeur vient de l’onglet Données.',
+  'tx.sandbox.status.line': 'Erreurs de schéma : {schema}. Erreurs de modèle : {model}.',
 
   'tx.oss': 'Schéma opérationnel de synthèse',
   'tx.placement.explain': 'Toute la chaîne ({items}) peut être introduite plus tôt dans {places}.',
@@ -491,6 +502,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.oss.sidebar.contents': 'Panneau de contenu',
   'tx.oss.sidebar.contents.hint': 'Panneau de contenu pour éditer le contenu de l’opération sélectionnée',
   'tx.oss.sidebar.empty.hint': 'Choisir une opération pour afficher',
+  'tx.oss.graph.error.panel': 'Cette opération contient une erreur. Ouvrez le schéma pour voir le diagnostic.',
   'tx.oss.item.total.hint': 'Nombre total d’éléments dans le schéma opérationnel',
   'tx.oss.item.parent.edit.success': 'Déplacement terminé',
   'tx.oss.structuring': 'Structuration',
@@ -596,6 +608,8 @@ export const txLibraryFr: Record<string, string> = {
   'tx.termGraph': 'Graphe des termes',
   'tx.termGraph.hint': 'Interface du graphe des termes',
   'tx.termGraph.hidden.status': 'Constituantes [{selected} sur {total}]',
+  'tx.termGraph.phone.hint': 'Le graphe est difficile à lire sur un petit écran. La liste s’affiche d’abord.',
+  'tx.termGraph.phone.showGraph': 'Afficher le graphe',
   'tx.termGraph.focus': 'Constituante focale',
   'tx.termGraph.focus.short': 'Focale',
   'tx.termGraph.focus.hint': 'Focaliser la constituante (clic droit sur un nœud)',

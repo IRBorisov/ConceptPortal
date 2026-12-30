@@ -8,7 +8,7 @@ export function useLabelUser() {
   function getUserLabel(userID: number | null): string {
     const user = users.find(({ id }) => id === userID);
     if (!user || userID === null) {
-      return userID ? globalTx('tx.general.user.anonymous') + ' ' + userID.toString() : globalTx('tx.general.none');
+      return userID ? globalTx('tx.general.user.anonymous') : globalTx('tx.general.none');
     }
     const hasFirstName = user.first_name !== '';
     const hasLastName = user.last_name !== '';
@@ -21,7 +21,7 @@ export function useLabelUser() {
       }
       return user.last_name + ' ' + user.first_name;
     }
-    return globalTx('tx.general.user.anonymous') + ' ' + userID.toString();
+    return globalTx('tx.general.user.anonymous');
   }
   return getUserLabel;
 }

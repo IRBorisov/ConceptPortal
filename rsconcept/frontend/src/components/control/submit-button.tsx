@@ -40,6 +40,7 @@ export function SubmitButton({
         'font-medium',
         'cc-btn-primary disabled:opacity-60 cc-animate-color',
         'select-none cursor-pointer disabled:cursor-auto',
+        'focus-outline',
         loading && 'cursor-progress',
         className
       )}

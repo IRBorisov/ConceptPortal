@@ -86,7 +86,7 @@ export function FormSandboxItem({ className }: FormSandboxItemProps) {
       data-tour='passport-form'
     >
       <div className='mb-2 flex items-center gap-2'>
-        <h2 className='select-none font-math'>{tx('tx.sandbox')}</h2>
+        <h1 className='select-none font-math'>{model.title || tx('tx.sandbox')}</h1>
         <BadgeHelp topic={HelpTopic.UI_SCHEMA_CARD} tourID={PassportTourID.SANDBOX} offset={4} />
       </div>
       <form.Field name='title'>

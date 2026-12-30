@@ -25,8 +25,8 @@ export function CtaButton({ to, text, variant = 'default', icon, title, classNam
         'inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 sm:min-w-40 md:min-w-44 shadow-sm',
         'text-[15px] font-medium focus-outline motion-safe:transition-colors motion-safe:duration-200',
         variant === 'primary'
-          ? 'max-sm:w-full border-[#59c883] bg-[#bcf4d5] text-[#065833] hover:bg-[#a2edc5] dark:bg-[#104d39] dark:text-[#adf6cc] dark:hover:bg-[#196246]'
-          : 'max-sm:grow bg-accent-blue/20 border-accent-blue text-[#154aa4] hover:bg-accent-blue/40 dark:text-[#d3e6ff]',
+          ? 'max-sm:w-full border-accent-green bg-accent-green/30 text-accent-green-foreground hover:bg-accent-green/45'
+          : 'max-sm:grow bg-accent-blue/20 border-accent-blue text-accent-blue-foreground hover:bg-accent-blue/40',
         className
       )}
     >

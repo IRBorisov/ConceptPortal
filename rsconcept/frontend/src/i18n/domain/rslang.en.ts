@@ -1,6 +1,6 @@
 export const txRslangEn: Record<string, string> = {
   'tx.rslang': 'RSLang',
-  'tx.rslang.short': 'Explication',
+  'tx.rslang.short': 'RSLang',
   'tx.rslang.hint': 'RSLang (language of rodo-structural explication) and its use',
 
   'tx.rsexpression': 'Expression',

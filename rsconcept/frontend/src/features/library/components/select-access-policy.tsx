@@ -45,10 +45,16 @@ export function SelectAccessPolicy({
   return (
     <div ref={elementRef} onBlur={handleBlur} className={cn('relative', className)} {...restProps}>
       <MiniButton
+        tabIndex={0}
         title={title ?? `${tx('tx.lib.access')}${tx('tx.general.colon')}${labelAccessPolicy(value)}`}
         hideTitle={isOpen}
-        className='h-full'
-        icon={<IconAccessPolicy value={value} size='1.25rem' />}
+        className='inline-flex h-full items-center gap-1 whitespace-nowrap px-1'
+        icon={
+          <>
+            <IconAccessPolicy value={value} size='1.25rem' />
+            <span className='text-xs'>{labelAccessPolicy(value)}</span>
+          </>
+        }
         onClick={toggle}
         disabled={disabled}
       />

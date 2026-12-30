@@ -10,7 +10,7 @@
   
   /* Numeric parameters */
   --font-size-base: 16px;
-  --font-size-sm: 12px;
+  --font-size-sm: 14px;
   --line-height: 1.5;
 
   --text-max-width: 75ch;
@@ -26,14 +26,14 @@
   --clr-prim-100:     oklch(098% 0 0deg);
   --clr-prim-200:     oklch(095% 0 0deg);
   --clr-prim-400:     oklch(085% 0 0deg);
-  --clr-prim-600:     oklch(065% 0 0deg);
+  --clr-prim-600:     oklch(042% 0 0deg);
   --clr-prim-999:     oklch(000% 0 0deg);
 
   --clr-sec-0:        oklch(100% 0 0deg);
   --clr-sec-100:      oklch(095% 0.025 262deg);
   --clr-sec-200:      oklch(090% 0.050 262deg);
   --clr-sec-400:      oklch(073% 0.140 262deg);
-  --clr-sec-600:      oklch(060% 0.230 262deg);
+  --clr-sec-600:      oklch(048% 0.200 262deg);
 
   --clr-warn-600:     oklch(060% 0.250 27deg);
   --clr-ok-600:       oklch(060% 0.250 138deg);

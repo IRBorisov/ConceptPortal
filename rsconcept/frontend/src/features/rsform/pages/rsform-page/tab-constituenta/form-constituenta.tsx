@@ -17,10 +17,11 @@ import {
 import { type AnalysisFull, TypeID } from '@rsconcept/domain/rslang';
 import { labelType } from '@rsconcept/domain/rslang/labels';
 
-import { useRegisterUnsavedSave } from '@/app';
+import { urls, useRegisterUnsavedSave } from '@/app';
 import { HelpTopic } from '@/features/help';
 import { isManagedConstituenta } from '@/features/rsform/utils/constituent-editing';
 
+import { TextURL } from '@/components/control';
 import { TextButton } from '@/components/control/text-button';
 import { Label, TextArea } from '@/components/input';
 import { cn } from '@/components/utils';
@@ -394,11 +395,21 @@ export function FormConstituenta({ id, toggleReset, schema, activeCst, onOpenEdi
               onBlur={field.handleBlur}
               error={
                 field.state.meta.errors[0]?.message ??
-                (needsInterpretation && !field.state.value ? tx('tx.lib.convention.validate.empty') : undefined)
+                (needsInterpretation && !field.state.value
+                  ? disabled
+                    ? tx('tx.lib.convention.validate.empty')
+                    : tx('tx.lib.convention.validate.empty.hint')
+                  : undefined)
               }
             />
           )}
         </form.Field>
+      ) : null}
+
+      {needsInterpretation && !activeCst.convention ? (
+        <div className='self-start'>
+          <TextURL text={tx('tx.lib.convention.help')} href={urls.help_topic(HelpTopic.CC_CONSTITUENTA)} />
+        </div>
       ) : null}
 
       {!showConvention && (!disabled || isProcessing) ? (

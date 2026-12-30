@@ -69,15 +69,11 @@ export function ViewHidden({
 
       <div className={cn('py-2 bg-input border-x', isFolded && 'border-b rounded-b-md')}>
         <div className={cn('w-fit select-none cc-view-hidden-header', !isFolded && 'open')}>
-          {localSelected ? (
-            <SelectionStatus
-              messageId='tx.termGraph.hidden.status'
-              selected={localSelected.length}
-              total={items.length}
-            />
-          ) : (
-            tx('tx.lib.filter.byHidden')
-          )}
+          <SelectionStatus
+            messageId='tx.termGraph.hidden.status'
+            selected={localSelected.length}
+            total={items.length}
+          />
         </div>
       </div>
 

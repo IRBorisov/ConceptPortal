@@ -51,11 +51,12 @@ export function extractErrorMessage(error: Error | AxiosError): string {
 }
 
 function formatApiFieldError(key: string, value: unknown): string[] {
+  const prefix = key === 'non_field_errors' || key === 'detail' ? '' : `${key}: `;
   if (typeof value === 'string') {
-    return [`${key}: ${value}`];
+    return [`${prefix}${value}`];
   }
   if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === 'string').map(message => `${key}: ${message}`);
+    return value.filter((item): item is string => typeof item === 'string').map(message => `${prefix}${message}`);
   }
   return [];
 }

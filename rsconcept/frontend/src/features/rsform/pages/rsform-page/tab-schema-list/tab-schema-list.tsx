@@ -1,5 +1,6 @@
 'use client';
 
+import { useTx } from '@/i18n';
 import { CstType } from '@rsconcept/domain/library/rsform';
 
 import { useConceptNavigation } from '@/app';
@@ -24,6 +25,7 @@ import { TableSchemaList } from './table-schema-list';
 import { ToolbarSchemaList } from './toolbar-schema-list';
 
 export function TabSchemaList() {
+  const tx = useTx();
   const router = useConceptNavigation();
   const {
     isContentEditable,
@@ -167,7 +169,9 @@ export function TabSchemaList() {
           <div className='px-2' data-tour='list-selection'>
             <SelectionStatus selected={selectedCst.length} total={schema.items.length} />
           </div>
-        ) : null}
+        ) : (
+          <p className='px-3 text-sm text-muted-foreground'>{tx('tx.lib.item.readOnly')}</p>
+        )}
         {!isContentEditable && schema.oss.length > 0 ? (
           <MiniSelectorOSS
             items={schema.oss}

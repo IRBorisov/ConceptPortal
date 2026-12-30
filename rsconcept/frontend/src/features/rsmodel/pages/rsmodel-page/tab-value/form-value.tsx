@@ -345,7 +345,11 @@ export function FormValue({ id, activeCst, onOpenEdit, toggleReset }: FormValueP
         <EditorRSExpression
           id='cst_expression'
           label={labelRSExpression(activeCst.cst_type)}
-          placeholder={tx('tx.lib.defineFormal.validate.empty')}
+          placeholder={
+            isBasicConcept(activeCst.cst_type) && !activeCst.definition_formal
+              ? tx('tx.evaluation.basic.hint')
+              : tx('tx.lib.defineFormal.validate.empty')
+          }
           value={formalDraft}
           schema={schema}
           activeCst={activeCst}

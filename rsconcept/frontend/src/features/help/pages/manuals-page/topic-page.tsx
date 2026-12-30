@@ -80,7 +80,7 @@ interface TopicPageProps {
 export function TopicPage({ topic, popover }: TopicPageProps) {
   const size = useWindowSize();
   return (
-    <div className={popover ? 'dense mb-2' : 'text-justify'}>
+    <div className={popover ? 'dense mb-2' : 'text-left sm:text-justify'}>
       <TopicPageContent topic={topic} isSmall={size.isSmall} />
     </div>
   );

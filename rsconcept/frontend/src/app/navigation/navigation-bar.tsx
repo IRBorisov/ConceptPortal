@@ -79,22 +79,22 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
           <Logo />
         </button>
         {title ? (
-          <>
-            <div className={cn('min-w-0 flex-1', isOpen && 'max-xs:hidden')}>{title}</div>
-            <NavigationButton
-              ref={triggerRef}
-              className='order-last xs:hidden'
-              title={isOpen ? tx('tx.general.close') : tx('tx.general.menu')}
-              icon={isOpen ? <IconClose size='20px' /> : <IconMenu size='20px' />}
-              aria-controls={actionsId}
-              aria-expanded={isOpen}
-              onClick={toggle}
-            />
-          </>
-        ) : null}
+          <div className={cn('min-w-0 flex-1', isOpen && 'max-xs:hidden')}>{title}</div>
+        ) : (
+          <div className='flex-1' />
+        )}
+        <NavigationButton
+          ref={triggerRef}
+          className='order-last xs:hidden'
+          title={isOpen ? tx('tx.general.close') : tx('tx.general.menu')}
+          icon={isOpen ? <IconClose size='20px' /> : <IconMenu size='20px' />}
+          aria-controls={actionsId}
+          aria-expanded={isOpen}
+          onClick={toggle}
+        />
         <div
           id={actionsId}
-          className={cn('flex h-full shrink-0 items-center gap-0.5 xs:gap-1', title && !isOpen && 'max-xs:hidden')}
+          className={cn('flex h-full shrink-0 items-center gap-0.5 xs:gap-1', !isOpen && 'max-xs:hidden')}
         >
           {children}
           <NavigationButton
@@ -116,7 +116,7 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
             title={tx('tx.shell.theme.toggle.hint')}
             icon={darkMode ? <IconDarkTheme size='17px' /> : <IconLightTheme size='17px' />}
             onClick={toggleDarkMode}
-            className='min-w-[30px] rounded-full bg-foreground/5 sm:min-w-8 lg:px-0'
+            className='rounded-full bg-foreground/5 lg:px-0'
           />
         </div>
       </div>

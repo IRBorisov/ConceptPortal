@@ -119,8 +119,8 @@ export function EditorRSExpression({
   const cstHash = activeCst ? extractCstData(activeCst) : null;
   useResetOnChange([cstHash, toggleReset], resetHandler);
 
-  const status = statusProp ?? getStatus();
   const displayedErrors = externalErrors === undefined ? errors : externalErrors;
+  const status = displayedErrors && displayedErrors.length > 0 ? CstStatus.INCORRECT : (statusProp ?? getStatus());
 
   function getStatus() {
     if (needsAnalyze) {
@@ -139,7 +139,19 @@ export function EditorRSExpression({
     if (activeCst) {
       setNeedsAnalyze(newValue !== activeCst.definition_formal);
     }
-    setErrors(null);
+    if (!newValue.trim()) {
+      setErrors(null);
+      return;
+    }
+    try {
+      const parse = activeCst
+        ? getAnalysisFor(newValue, activeCst.cst_type, schema, activeCst.alias)
+        : schema.analyzer.checkFull(newValue, { annotateTypes: true, annotateErrors: true });
+      setErrors(parse.errors.length > 0 ? parse.errors : null);
+      setNeedsAnalyze(false);
+    } catch {
+      setErrors(null);
+    }
   }
 
   function handleCheckExpression(event: React.MouseEvent<Element> | null, callback?: (parse: AnalysisFull) => void) {

@@ -71,21 +71,28 @@
 }
 
 @utility cc-btn-primary {
-  color: var(--color-foreground);
-  background-color: color-mix(in oklab, var(--clr-sec-200) 90%, transparent);
-  border-color: var(--color-primary-border);
+  color: var(--color-accent-green-foreground);
+  background-color: color-mix(in oklab, var(--color-accent-green) 35%, transparent);
+  border-color: var(--color-accent-green);
 
   &:is(.dark *) {
-    background-color: color-mix(in oklab, var(--clr-sec-200) 60%, transparent);
+    color: var(--color-accent-green-foreground);
+    background-color: color-mix(in oklab, var(--color-accent-green) 40%, transparent);
+  }
+
+  &:disabled {
+    color: var(--color-muted-foreground);
+    background-color: var(--color-muted);
+    border-color: var(--color-border);
   }
 
   &:focus-visible,
   &:hover:not(:disabled) {
-    background-color: color-mix(in oklab, var(--color-accent-green) 30%, transparent);
+    background-color: color-mix(in oklab, var(--color-accent-green) 50%, transparent);
     border-color: var(--color-accent-green);
 
     &:is(.dark *) {
-      background-color: color-mix(in oklab, var(--color-accent-green) 40%, transparent);
+      background-color: color-mix(in oklab, var(--color-accent-green) 55%, transparent);
     }
   }
 }

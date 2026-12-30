@@ -11,7 +11,7 @@ export function HelpRSLangFr() {
   const tx = useTx();
   return (
     <>
-      <h1>{tx('tx.rslang.short')}</h1>
+      <h1>{tx('tx.rslang')}</h1>
       <p>
         L&apos;écriture formelle (<i>explicitation</i>) des schémas conceptuels s&apos;appuie sur <b>RSLang</b> — le
         langage d&apos;explicitation rodostructurale. Cette rubrique présente les notions principales et les

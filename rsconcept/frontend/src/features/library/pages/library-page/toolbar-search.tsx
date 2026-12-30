@@ -80,28 +80,28 @@ export function ToolbarSearch({ className, pending, hasContextResults, fullTable
         </div>
       </div>
       <SelectorLibraryFilter />
-      <SelectUser
-        aria-label={tx('tx.lib.search.byOwner')}
-        placeholder={tx('tx.general.role.owner')}
-        className='h-9 w-52 min-w-0 max-lg:flex-1 rounded-lg text-foreground/75'
-        filter={filterNonEmptyUsers}
-        value={filterUser}
-        onChange={handleSelectUser}
+      <MiniButton
+        tabIndex={0}
+        title={tableHint}
+        aria-label={tx('tx.lib.search.fullTable')}
+        aria-description={tableHint}
+        icon={<IconTable size='1.125rem' />}
+        aria-pressed={fullTable}
+        onClick={onToggleTable}
+        className={cn(
+          'grid size-8 shrink-0 place-items-center focus-visible:ring-2 aria-pressed:bg-accent-blue/50 aria-pressed:text-primary',
+          !hasContextResults && 'lg:hidden'
+        )}
       />
-      <div className='flex basis-full items-center justify-between border-b'>
+      <div className='flex basis-full flex-wrap items-center justify-between gap-2 border-b'>
         <SelectorSearchMode />
-        <MiniButton
-          tabIndex={0}
-          title={tableHint}
-          aria-label={tx('tx.lib.search.fullTable')}
-          aria-description={tableHint}
-          icon={<IconTable size='1.125rem' />}
-          aria-pressed={fullTable}
-          onClick={onToggleTable}
-          className={cn(
-            'grid size-8 place-items-center focus-visible:ring-2 aria-pressed:bg-accent-blue/50 aria-pressed:text-primary',
-            !hasContextResults && 'lg:hidden'
-          )}
+        <SelectUser
+          aria-label={tx('tx.lib.search.byOwner')}
+          placeholder={tx('tx.general.role.owner')}
+          className='h-9 w-full min-w-0 max-w-full rounded-lg text-foreground/75 sm:w-52 sm:max-w-[60%]'
+          filter={filterNonEmptyUsers}
+          value={filterUser}
+          onChange={handleSelectUser}
         />
       </div>
     </div>

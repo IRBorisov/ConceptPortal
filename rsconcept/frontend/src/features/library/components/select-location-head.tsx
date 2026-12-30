@@ -8,7 +8,7 @@ import { type Styling } from '@/components/props';
 import { cn } from '@/components/utils';
 import { prefixes } from '@/utils/constants';
 
-import { describeLocationHead, labelLocationHead } from '../labels';
+import { describeLocationHead, labelLocationHead, labelLocationHeadCode } from '../labels';
 
 import { IconLocationHead } from './icon-location-head';
 
@@ -42,8 +42,7 @@ export function SelectLocationHead({
       {...restProps}
     >
       <SelectorButton
-        tabIndex={-1}
-        title={describeLocationHead(value)}
+        title={`${labelLocationHeadCode(value)}. ${describeLocationHead(value)}`}
         hideTitle={isOpen}
         className='h-full'
         icon={<IconLocationHead value={value} size='1rem' />}
@@ -59,7 +58,7 @@ export function SelectLocationHead({
               <DropdownButton
                 key={`${prefixes.location_head_list}${index}`}
                 text={labelLocationHead(head)}
-                title={describeLocationHead(head)}
+                title={`${labelLocationHeadCode(head)}. ${describeLocationHead(head)}`}
                 onClick={() => handleChange(head)}
                 icon={<IconLocationHead value={head} size='1rem' />}
               />

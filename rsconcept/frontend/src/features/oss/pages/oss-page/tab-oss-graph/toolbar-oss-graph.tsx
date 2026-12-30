@@ -140,23 +140,31 @@ export function ToolbarOssGraph({
     >
       <div className='cc-icons'>
         <MiniButton
+          tabIndex={0}
           title={prepareTooltip(tx('tx.general.changes.reset'), 'Z')}
+          caption={tx('tx.general.changes.reset')}
           icon={<IconReset size='1.25rem' className='icon-primary' />}
           onClick={handleResetPositions}
         />
         <MiniButton
+          tabIndex={0}
           title={prepareTooltip(tx('tx.flow.fitView'), 'G')}
+          caption={tx('tx.flow.fitView')}
           icon={<IconFitImage size='1.25rem' className='icon-primary' />}
           onClick={handleFitView}
         />
         <MiniButton
+          tabIndex={0}
           title={prepareTooltip(tx('tx.oss.sidebar.contents'), 'V')}
+          caption={tx('tx.oss.sidebar.contents')}
           icon={<IconShowSidebar value={showSidePanel} isBottom={false} size='1.25rem' />}
           onClick={handleShowSidePanel}
           data-tour='oss-sidebar-toggle'
         />
         <MiniButton
+          tabIndex={0}
           title={tx('tx.general.settings')}
+          caption={tx('tx.general.settings')}
           icon={<IconSettings size='1.25rem' className='icon-primary' />}
           onClick={handleShowOptions}
         />

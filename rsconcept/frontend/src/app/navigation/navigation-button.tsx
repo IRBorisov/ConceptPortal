@@ -46,11 +46,11 @@ export function NavigationButton({
       data-tooltip-content={title ?? text}
       onClick={onClick}
       className={cn(
-        'flex h-[30px] min-w-[34px] sm:h-8 items-center justify-center gap-2 rounded-lg lg:px-2.5',
+        'flex h-10 min-w-10 md:h-9 md:min-w-9 items-center justify-center gap-2 rounded-lg lg:px-2.5',
         'cursor-pointer whitespace-nowrap font-main font-medium text-sm',
         'transition-colors duration-move ease-(--ease-bezier) focus-outline',
         primary
-          ? 'border border-[#59c883] bg-[#bcf4d5] text-[#065833] hover:bg-[#a2edc5] dark:bg-[#104d39] dark:text-[#adf6cc] dark:hover:bg-[#196246]'
+          ? 'border border-accent-green bg-accent-green/30 text-accent-green-foreground hover:bg-accent-green/45'
           : 'text-foreground/75 hover:bg-accent-blue/30 hover:text-foreground aria-expanded:bg-accent-blue/40',
         current && 'bg-accent-blue/60 text-accent-blue-foreground hover:bg-accent-blue/60',
         className
@@ -58,7 +58,7 @@ export function NavigationButton({
       style={style}
     >
       {icon}
-      {text ? <span className={icon ? 'hidden lg:inline' : undefined}>{text}</span> : null}
+      {text ? <span className={icon ? 'hidden md:inline' : undefined}>{text}</span> : null}
     </button>
   );
 }

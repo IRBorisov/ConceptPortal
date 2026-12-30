@@ -66,6 +66,9 @@ export const txLibraryRu: Record<string, string> = {
   'tx.lib.convention.plural': 'Конвенции',
   'tx.lib.convention.hint': 'Договоренность об интерпретации неопределяемого понятия',
   'tx.lib.convention.validate.empty': 'Пустая конвенция',
+  'tx.lib.convention.validate.empty.hint':
+    'Пустая конвенция. Укажите, как интерпретируется это понятие, например «булево значение».',
+  'tx.lib.convention.help': 'Как устроены конвенции',
   'tx.lib.contents': 'Содержание',
 
   'tx.lib.location': 'Расположение',
@@ -119,6 +122,8 @@ export const txLibraryRu: Record<string, string> = {
   'tx.lib.filter.byEditorMe': 'Я редактор',
   'tx.lib.filter.byHidden': 'Скрытые',
   'tx.lib.filter.byLocation': 'По расположению',
+  'tx.lib.filter.group.ownership': 'Владение',
+  'tx.lib.filter.group.type': 'По типу',
 
   'tx.lib.subfolder.visibility.on': 'Вложенные папки: Вкл',
   'tx.lib.subfolder.visibility.off': 'Вложенные папки: Выкл',
@@ -133,6 +138,9 @@ export const txLibraryRu: Record<string, string> = {
   'tx.lib.item.visibility.on': 'Видимость: отображать',
   'tx.lib.item.visibility.off': 'Видимость: скрывать',
   'tx.lib.item.visibility.hint': 'Отображение элемента в библиотеке',
+  'tx.lib.item.readOnly': 'Эта схема доступна только для чтения. Редактирование недоступно.',
+  'tx.lib.create.unknownType': 'Неизвестный тип элемента',
+  'tx.lib.create.unknownType.hint': 'Выберите схему, модель или операционную схему для создания.',
 
   'tx.concept': 'Понятие',
   'tx.concept.basic.plural': 'Неопределяемые',
@@ -147,7 +155,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.concept.inherited.definition.readOnly':
     'Формальное определение наследованной или порождённой релятивизацией конституенты защищено от изменений',
   'tx.concept.inheritor': 'Наследник',
-  'tx.concept.parametric.short': 'Параметр...',
+  'tx.concept.parametric.short': 'С параметрами',
   'tx.concept.parametric.hint': 'Параметризованные – понятия, определения которых содержат внешние параметры',
   'tx.concept.expandStructure': 'Раскрыть структуру',
   'tx.concept.expandStructure.hint': 'Управление структурой понятия',
@@ -224,6 +232,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.schema.noneSelected': 'Схема не выбрана',
   'tx.schema.item.total.hint': 'Общее количество конституент в схеме',
   'tx.schema.issue.short': 'СхемОшибки',
+  'tx.schema.issue.row': 'Проблема',
   'tx.schema.issue.plural': 'Схемные ошибки',
   'tx.schema.issue.hint':
     'Проблемы с конституентами схемы, включая ошибки в определениях, отсутствующие конвенции, омонимы, дубликаты и ручную типизацию, не совпадающую с формальным определением',
@@ -407,6 +416,8 @@ export const txLibraryRu: Record<string, string> = {
   'tx.evaluation.status.empty.hint': 'Значение равно пустому множеству',
   'tx.evaluation.status.hasData': 'ОК',
   'tx.evaluation.status.hasData.hint': 'Значение вычислено и не пусто',
+  'tx.evaluation.basic.hint': 'Это неопределяемое понятие. Его значение задаётся на вкладке «Данные».',
+  'tx.sandbox.status.line': 'Схемные ошибки: {schema}. Модельные ошибки: {model}.',
 
   'tx.oss': 'Операционная схема синтеза',
   'tx.placement.explain': 'В КС «{places}» уже есть всё необходимое для определения {items}.',
@@ -490,6 +501,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.oss.sidebar.contents': 'Панель содержания',
   'tx.oss.sidebar.contents.hint': 'Панель для редактирования содержания выбранной операции',
   'tx.oss.sidebar.empty.hint': 'Выберите операцию для просмотра',
+  'tx.oss.graph.error.panel': 'В этой операции есть ошибка. Откройте схему, чтобы посмотреть диагностику.',
   'tx.oss.item.total.hint': 'Общее количество элементов в операционной схеме',
   'tx.oss.item.parent.edit.success': 'Перемещение завершено',
   'tx.oss.structuring': 'Структурирование',
@@ -597,6 +609,8 @@ export const txLibraryRu: Record<string, string> = {
   'tx.termGraph': 'Граф термов',
   'tx.termGraph.hint': 'Интерфейс графа термов',
   'tx.termGraph.hidden.status': 'Скрытые [{selected} из {total}]',
+  'tx.termGraph.phone.hint': 'На узком экране граф трудно читать. Сначала показан список.',
+  'tx.termGraph.phone.showGraph': 'Показать граф',
   'tx.termGraph.focus': 'Фокус-конституента',
   'tx.termGraph.focus.short': 'Фокус',
   'tx.termGraph.focus.hint': 'Сфокусировать конституенту (ПКМ по узлу)',

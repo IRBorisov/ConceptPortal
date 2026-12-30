@@ -1,5 +1,6 @@
 'use client';
 
+import { useTx } from '@/i18n';
 import { calculateSchemaStats } from '@rsconcept/domain/library/rsform-api';
 
 import { EditorLibraryItem } from '@/features/library/components/editor-library-item';
@@ -15,7 +16,8 @@ import { FormSchema } from './form-schema';
 import { ViewSchemaStats } from './view-schema-stats';
 
 export function TabSchemaCard() {
-  const { schema } = useSchemaEdit();
+  const tx = useTx();
+  const { schema, isContentEditable } = useSchemaEdit();
   const isModified = useModificationStore(state => state.isModified);
   const stats = calculateSchemaStats(schema);
 
@@ -40,16 +42,20 @@ export function TabSchemaCard() {
   return (
     <div
       onKeyDown={handleInput}
-      className={cn('relative md:w-fit md:max-w-fit max-w-136', 'flex flex-col gap-3 px-6 pt-8 md:flex-row md:gap-6')}
+      className={cn(
+        'relative w-full min-w-0 md:w-fit md:max-w-fit max-w-136',
+        'flex flex-col gap-3 px-6 pt-8 md:flex-row md:gap-6'
+      )}
     >
-      <div className='relative cc-column mx-0 md:mx-auto'>
-        <FormSchema key={schema.id} className='min-w-88 sm:w-120' />
+      <div className='relative cc-column mx-0 w-full min-w-0 md:mx-auto'>
+        {!isContentEditable ? <p className='px-1 text-sm text-muted-foreground'>{tx('tx.lib.item.readOnly')}</p> : null}
+        <FormSchema key={schema.id} className='w-full min-w-0 sm:min-w-88 sm:w-120' />
         <EditorLibraryItem item={schema} isProduced={schema.is_produced} />
       </div>
 
       <ViewSchemaStats
         stats={stats}
-        className='h-min w-80 md:w-56 md:mt-9 mx-auto overflow-y-auto max-w-full'
+        className='h-min w-80 md:w-56 md:mt-1 mx-auto overflow-y-auto max-w-full'
         style={{ maxHeight: sideBarHeight }}
       />
     </div>

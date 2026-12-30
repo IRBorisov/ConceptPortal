@@ -11,7 +11,7 @@ export function HelpRSLangEn() {
   const tx = useTx();
   return (
     <>
-      <h1>{tx('tx.rslang.short')}</h1>
+      <h1>{tx('tx.rslang')}</h1>
       <p>
         Formal notation (<i>explication</i>) of conceptual schemes uses <b>RSLang</b> — the language of rodo-structural
         explication. This section explains the main notions and formal constructs. At its core RSLang is first-order

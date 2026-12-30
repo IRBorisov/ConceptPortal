@@ -71,6 +71,10 @@ describe('locale message maps', () => {
 
 const IGNORE_DUPES = new Set<string>([
   'tx.home.cta.create',
+  'tx.general.help',
+  'tx.home.cta.learn',
+  'tx.rslang',
+  'tx.rslang.short',
   'tx.rslang.token.filter',
   'tx.cst.template.argument.plural',
   'tx.cst.template.short',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useTx } from '@/i18n';
@@ -24,14 +24,16 @@ interface TourInvitationProps {
 }
 
 /**
- * Soft auto-start offer: dimmed backdrop, no `#root` inert, no focus trap.
- * Escape, Not now, and backdrop click only suppress the offer for this session.
+ * Soft auto-start offer: no dimmed backdrop, no `#root` inert.
+ * Focus stays in the invitation until Start or Not now.
+ * Escape and Not now only suppress the offer for this session.
  */
 export function TourInvitation({ title, purpose, stepCount, canResume, onStart, onDecline }: TourInvitationProps) {
   const tx = useTx();
   const titleId = useId();
   const purposeId = useId();
   const stepsId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const stepsLabel = tx('tx.onboarding.invite.steps', { count: stepCount });
   const primaryLabel = canResume ? tx('tx.onboarding.resume') : tx('tx.onboarding.start');
 
@@ -51,24 +53,53 @@ export function TourInvitation({ title, purpose, stepCount, canResume, onStart, 
     [onDecline]
   );
 
+  useEffect(function trapInvitationFocus() {
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+    const buttons = [...dialog.querySelectorAll<HTMLElement>('button')];
+    buttons[0]?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Tab' || buttons.length === 0) {
+        return;
+      }
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    dialog.addEventListener('keydown', onKeyDown);
+    return function removeTrap() {
+      dialog.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
   return createPortal(
     <div className='fixed inset-0 z-topmost' data-testid='tour-invitation-layer'>
       <div
         data-testid='tour-invitation-backdrop'
-        className='absolute inset-0 bg-[rgb(0_0_0/45%)]'
-        onClick={onDecline}
+        className='pointer-events-none absolute inset-0 bg-transparent'
         aria-hidden
       />
       <div
         className={cn(
           'pointer-events-none absolute',
-          'inset-x-3 top-16 sm:inset-x-auto sm:right-4 sm:top-16 sm:left-auto',
+          'inset-x-3 bottom-[calc(var(--footer-height)+0.75rem)] sm:inset-x-auto sm:right-4 sm:left-auto',
           'motion-reduce:transition-none'
         )}
       >
         <div
+          ref={dialogRef}
           role='dialog'
-          aria-modal='false'
+          aria-modal='true'
           aria-labelledby={titleId}
           aria-describedby={`${purposeId} ${stepsId}`}
           data-testid='tour-invitation'

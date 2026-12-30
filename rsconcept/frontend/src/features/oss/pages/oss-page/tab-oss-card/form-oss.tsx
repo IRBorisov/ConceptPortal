@@ -99,7 +99,7 @@ export function FormOSS({ className }: FormOSSProps) {
       data-tour='passport-form'
     >
       <div className='mb-2 flex items-center gap-2'>
-        <h2 className='select-none'>{tx('tx.oss.short')}</h2>
+        <h1 className='select-none'>{schema.title || tx('tx.oss.short')}</h1>
         <BadgeHelp topic={HelpTopic.UI_OSS_CARD} tourID={PassportTourID.OSS} offset={4} />
       </div>
       <form.Field name='title'>

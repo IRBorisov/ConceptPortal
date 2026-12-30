@@ -12,6 +12,7 @@ import { cn } from '@/components/utils';
 import { useAppLayoutStore } from '@/stores/app-layout';
 import { usePreferencesStore } from '@/stores/preferences';
 
+import { InfoOperation } from '../../../../components/info-operation';
 import { useOssEdit } from '../../oss-edit-context';
 
 import { PlacementPanel } from './placement-panel';
@@ -95,21 +96,32 @@ export function SidePanel({ placement, open, mounted }: SidePanelProps) {
       {!mounted ? null : !selectedOperation ? (
         <div className='text-center text-sm p-4'>{tx('tx.oss.sidebar.empty.hint')}</div>
       ) : !result ? (
-        <div className='text-center text-sm p-4'>{tx('tx.operation.attachment.none')}</div>
+        <div className='flex flex-col gap-3 p-4 text-sm'>
+          <p>{tx('tx.oss.graph.error.panel')}</p>
+          <InfoOperation operation={selectedOperation} />
+        </div>
       ) : analyzing ? (
         <PlacementPanel key={result} state={placement} />
       ) : (
-        <Suspense fallback={<Loader />}>
-          <ViewSchema
-            key={result}
-            schemaID={result}
-            initial={currentID}
-            onActive={item => setActive({ schema: result, item })}
-            isMutable={
-              isMutable && (selectedOperation.operation_type !== OperationType.INPUT || !selectedOperation.is_import)
-            }
-          />
-        </Suspense>
+        <div className='flex min-h-0 flex-1 flex-col'>
+          {selectedOperation.operation_type === OperationType.SYNTHESIS && !selectedOperation.has_additions ? (
+            <div className='flex flex-col gap-3 border-b p-4 text-sm'>
+              <p>{tx('tx.oss.graph.error.panel')}</p>
+              <InfoOperation operation={selectedOperation} />
+            </div>
+          ) : null}
+          <Suspense fallback={<Loader />}>
+            <ViewSchema
+              key={result}
+              schemaID={result}
+              initial={currentID}
+              onActive={item => setActive({ schema: result, item })}
+              isMutable={
+                isMutable && (selectedOperation.operation_type !== OperationType.INPUT || !selectedOperation.is_import)
+              }
+            />
+          </Suspense>
+        </div>
       )}
     </aside>
   );

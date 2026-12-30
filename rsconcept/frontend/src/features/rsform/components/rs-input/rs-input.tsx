@@ -297,7 +297,7 @@ export function RSInput({
       return handleAutoComplete(text);
     }
 
-    if (event.altKey) {
+    if (event.altKey && event.key !== '@') {
       return text.processAltKey(event.code, event.shiftKey);
     }
 

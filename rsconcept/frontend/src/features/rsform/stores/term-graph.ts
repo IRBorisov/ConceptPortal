@@ -108,7 +108,7 @@ export const useTermGraphStore = create<TermGraphStore>()(
         noTransitive: true,
         noText: false,
         foldDerived: false,
-        overviewCore: true,
+        overviewCore: false,
 
         focusShowInputs: true,
         focusShowOutputs: true,
@@ -148,7 +148,7 @@ export const useTermGraphStore = create<TermGraphStore>()(
           }
         })),
 
-      foldHidden: false,
+      foldHidden: true,
       toggleFoldHidden: () => set(state => ({ foldHidden: !state.foldHidden })),
 
       coloring: 'type',
