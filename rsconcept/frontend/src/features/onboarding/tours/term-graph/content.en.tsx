@@ -28,9 +28,10 @@ export const termGraphContentEn: Record<string, TourStepContent> = {
     body: (
       <p>
         The Graph tab opens the <TourHelpLink text='term graph' topic={HelpTopic.UI_GRAPH_TERM} />: constituent links by
-        formal definition and attribution — useful to see the schema structure as a whole. Select one node and choose
-        Support and definition chain. This command and Schema connectivity work without an OSS. You can cancel and
-        restart a long connectivity check. In a current schema linked to an OSS, the magnifier opens placement analysis.
+        formal definition and attribution — useful to see the schema structure as a whole. On a narrow screen the list
+        appears first; this walkthrough opens the graph so the tools stay available. Select one node and choose Support
+        and definition chain. This command and Schema connectivity work without an OSS. You can cancel and restart a
+        long connectivity check. In a current schema linked to an OSS, the magnifier opens placement analysis.
       </p>
     )
   },

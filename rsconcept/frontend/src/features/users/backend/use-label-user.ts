@@ -5,10 +5,10 @@ import { useUsers } from './use-users';
 export function useLabelUser() {
   const { users } = useUsers();
 
-  function getUserLabel(userID: number | null): string {
+  function getUserLabel(userID: number | null, distinguishAnonymous = false): string {
     const user = users.find(({ id }) => id === userID);
     if (!user || userID === null) {
-      return userID ? globalTx('tx.general.user.anonymous') : globalTx('tx.general.none');
+      return userID ? anonymousUserLabel(userID, distinguishAnonymous) : globalTx('tx.general.none');
     }
     const hasFirstName = user.first_name !== '';
     const hasLastName = user.last_name !== '';
@@ -21,7 +21,12 @@ export function useLabelUser() {
       }
       return user.last_name + ' ' + user.first_name;
     }
-    return globalTx('tx.general.user.anonymous');
+    return anonymousUserLabel(user.id, distinguishAnonymous);
   }
   return getUserLabel;
+}
+
+function anonymousUserLabel(userID: number, distinguishAnonymous: boolean): string {
+  const label = globalTx('tx.general.user.anonymous');
+  return distinguishAnonymous ? `${label} ${userID}` : label;
 }

@@ -501,7 +501,6 @@ export const txLibraryRu: Record<string, string> = {
   'tx.oss.sidebar.contents': 'Панель содержания',
   'tx.oss.sidebar.contents.hint': 'Панель для редактирования содержания выбранной операции',
   'tx.oss.sidebar.empty.hint': 'Выберите операцию для просмотра',
-  'tx.oss.graph.error.panel': 'В этой операции есть ошибка. Откройте схему, чтобы посмотреть диагностику.',
   'tx.oss.item.total.hint': 'Общее количество элементов в операционной схеме',
   'tx.oss.item.parent.edit.success': 'Перемещение завершено',
   'tx.oss.structuring': 'Структурирование',

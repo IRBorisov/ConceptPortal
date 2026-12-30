@@ -56,7 +56,7 @@ export const conceptEditorContentFr: Record<string, TourStepContent> = {
       <>
         <p>
           Icônes à droite du champ d&apos;expression : aide, clavier de symboles, structure de typification et arbre
-          syntaxique.
+          syntaxique. Sur le clavier de symboles, Plus affiche les rangées supplémentaires ; un second appui les masque.
         </p>
         <p>
           <IconTree className='inline-icon' />{' '}

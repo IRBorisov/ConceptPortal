@@ -123,7 +123,8 @@ export function HelpSchemaEditorFr() {
           <IconStatusOK className='inline-icon' /> indicateur de statut de définition en haut
         </li>
         <li>
-          <IconKeyboard className='inline-icon' /> clavier spécial et raccourcis
+          <IconKeyboard className='inline-icon' /> clavier spécial et raccourcis. Plus affiche les rangées de symboles
+          supplémentaires ; un second appui les masque
         </li>
         <li>
           <IconTypeGraph className='inline-icon' /> afficher le{' '}

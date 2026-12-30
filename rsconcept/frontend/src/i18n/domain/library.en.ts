@@ -498,7 +498,6 @@ export const txLibraryEn: Record<string, string> = {
   'tx.oss.sidebar.contents': 'Contents panel',
   'tx.oss.sidebar.contents.hint': 'Panel for editing the content of the selected operation',
   'tx.oss.sidebar.empty.hint': 'Select an operation to display',
-  'tx.oss.graph.error.panel': 'This operation has an error. Open the schema to inspect the diagnosis.',
   'tx.oss.item.total.hint': 'Total number of items in the operational schema',
   'tx.oss.item.parent.edit.success': 'Relocation completed',
   'tx.oss.structuring': 'Domain structuring',

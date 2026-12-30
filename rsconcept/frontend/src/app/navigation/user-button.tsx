@@ -26,6 +26,8 @@ export function UserButton({ ref, onLogin, onClickUser, isOpen }: UserButtonProp
       <NavigationButton
         ref={ref}
         title={tx('tx.general.login.hint')}
+        text={tx('tx.general.login')}
+        phoneLabel
         icon={<IconLogin size='1.25rem' className='icon-primary' />}
         onClick={onLogin}
       />
@@ -35,6 +37,8 @@ export function UserButton({ ref, onLogin, onClickUser, isOpen }: UserButtonProp
       <NavigationButton
         ref={ref}
         title={tx('tx.general.user')}
+        text={tx('tx.general.user')}
+        phoneLabel
         hideTitle={isOpen}
         aria-haspopup='true'
         aria-expanded={isOpen}

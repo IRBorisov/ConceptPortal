@@ -1,16 +1,17 @@
 'use client';
 
 import { Suspense } from 'react';
+import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
+import { Link } from 'react-router';
 
 import { useTx } from '@/i18n';
-import { LibraryItemType } from '@rsconcept/domain/library';
+import { type LibraryItem, LibraryItemType } from '@rsconcept/domain/library';
 
 import { urls } from '@/app/urls';
 import { useAuth } from '@/features/auth/backend/use-auth';
 import { HelpTopic } from '@/features/help';
 import { useLibrary } from '@/features/library/backend/use-library';
 import { usePersonalLibrary } from '@/features/library/backend/use-personal-library';
-import { useOpenLibraryItem } from '@/features/library/pages/library-page/use-open-library-item';
 
 import {
   IconFormula,
@@ -26,6 +27,7 @@ import {
 } from '@/components/icons';
 import { usePreferencesStore } from '@/stores/preferences';
 import { resources } from '@/utils/constants';
+import { rethrowIfStaleBundleError } from '@/utils/stale-bundle-error';
 
 import { CtaButton } from './components/cta-button';
 import { FeatureTile } from './components/feature-tile';
@@ -122,9 +124,11 @@ export function HomePage() {
         </nav>
       </header>
       {!isAnonymous ? (
-        <Suspense fallback={null}>
-          <HomeRecent />
-        </Suspense>
+        <ErrorBoundary FallbackComponent={RecentErrorFallback}>
+          <Suspense fallback={null}>
+            <HomeRecent />
+          </Suspense>
+        </ErrorBoundary>
       ) : null}
       <section
         className='mt-8 sm:mt-14'
@@ -180,11 +184,26 @@ export function HomePage() {
   );
 }
 
+function RecentErrorFallback({ error }: FallbackProps) {
+  rethrowIfStaleBundleError(error);
+  return null;
+}
+
+function recentItemHref(item: LibraryItem): string {
+  switch (item.item_type) {
+    case LibraryItemType.RSFORM:
+      return urls.schema(item.id);
+    case LibraryItemType.OSS:
+      return urls.oss(item.id);
+    case LibraryItemType.RSMODEL:
+      return urls.model(item.id);
+  }
+}
+
 function HomeRecent() {
   const tx = useTx();
   const { items } = useLibrary();
   const personal = usePersonalLibrary();
-  const openItem = useOpenLibraryItem();
   const recentItems = (personal.data?.recent ?? [])
     .map(id => items.find(item => item.id === id))
     .filter((item): item is NonNullable<typeof item> => !!item)
@@ -202,13 +221,12 @@ function HomeRecent() {
       <ul className='mt-3 flex flex-col gap-2'>
         {recentItems.map(item => (
           <li key={item.id}>
-            <button
-              type='button'
-              className='text-left text-primary hover:underline focus-outline rounded-sm'
-              onClick={event => openItem(item, event)}
+            <Link
+              to={recentItemHref(item)}
+              className='block min-w-0 wrap-anywhere text-left text-primary hover:underline focus-outline rounded-sm'
             >
               {item.title || item.alias}
-            </button>
+            </Link>
           </li>
         ))}
       </ul>

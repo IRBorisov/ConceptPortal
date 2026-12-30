@@ -4,6 +4,8 @@ import { globalIDs } from '@/utils/constants';
 
 interface NavigationButtonProps extends Styling {
   text?: string;
+  /** Show `text` only inside the open phone navigation panel. */
+  phoneLabel?: boolean;
   primary?: boolean;
   current?: boolean;
   title?: string;
@@ -28,6 +30,7 @@ export function NavigationButton({
   style,
   onClick,
   text,
+  phoneLabel,
   'aria-controls': ariaControls,
   'aria-expanded': ariaExpanded,
   'aria-haspopup': ariaHasPopup
@@ -58,7 +61,19 @@ export function NavigationButton({
       style={style}
     >
       {icon}
-      {text ? <span className={icon ? 'hidden md:inline' : undefined}>{text}</span> : null}
+      {text ? (
+        <span
+          className={
+            phoneLabel
+              ? 'hidden [[data-nav-labels]_&]:inline'
+              : icon
+                ? 'hidden md:inline [[data-nav-labels]_&]:inline'
+                : undefined
+          }
+        >
+          {text}
+        </span>
+      ) : null}
     </button>
   );
 }

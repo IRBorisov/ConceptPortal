@@ -47,7 +47,7 @@ export const libraryIntroContentEn: Record<string, TourStepContent> = {
           clears the query and filters.
         </p>
         <p>
-          <IconTable className='inline-icon' /> Full table, to the right of the search modes, shows all columns on
+          <IconTable className='inline-icon' /> Full table, on the search row after the search box, shows all columns on
           narrow screens. In context search it replaces matching excerpts with a sortable table. Select it again to go
           back.
         </p>

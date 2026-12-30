@@ -94,7 +94,13 @@ export function NavigationBar({ title, children, account }: NavigationBarProps) 
         />
         <div
           id={actionsId}
-          className={cn('flex h-full shrink-0 items-center gap-0.5 xs:gap-1', !isOpen && 'max-xs:hidden')}
+          data-nav-labels={isOpen ? '' : undefined}
+          className={cn(
+            'flex h-full shrink-0 items-center gap-0.5 xs:gap-1',
+            !isOpen && 'max-xs:hidden',
+            isOpen &&
+              'max-xs:absolute max-xs:top-full max-xs:right-2 max-xs:z-pop max-xs:mt-1 max-xs:h-auto max-xs:w-[min(16rem,calc(100vw-1rem))] max-xs:flex-col max-xs:items-stretch max-xs:rounded-md max-xs:border max-xs:bg-background max-xs:p-1 max-xs:shadow-lg max-xs:[&_button]:justify-start max-xs:[&_button]:px-2'
+          )}
         >
           {children}
           <NavigationButton

@@ -502,7 +502,6 @@ export const txLibraryFr: Record<string, string> = {
   'tx.oss.sidebar.contents': 'Panneau de contenu',
   'tx.oss.sidebar.contents.hint': 'Panneau de contenu pour éditer le contenu de l’opération sélectionnée',
   'tx.oss.sidebar.empty.hint': 'Choisir une opération pour afficher',
-  'tx.oss.graph.error.panel': 'Cette opération contient une erreur. Ouvrez le schéma pour voir le diagnostic.',
   'tx.oss.item.total.hint': 'Nombre total d’éléments dans le schéma opérationnel',
   'tx.oss.item.parent.edit.success': 'Déplacement terminé',
   'tx.oss.structuring': 'Structuration',

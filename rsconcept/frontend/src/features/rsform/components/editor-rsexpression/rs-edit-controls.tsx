@@ -125,6 +125,7 @@ export function RSEditorControls({ isOpen, disabled, onEdit }: RSEditorControlsP
       <TextButton
         text={tx('tx.general.more')}
         className='px-2'
+        aria-expanded={showMore}
         onClick={() => setShowMore(value => !value)}
         disabled={disabled}
       />

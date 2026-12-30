@@ -71,7 +71,7 @@
 }
 
 @utility cc-btn-primary {
-  color: var(--color-accent-green-foreground);
+  color: oklch(40% 0.150 138deg);
   background-color: color-mix(in oklab, var(--color-accent-green) 35%, transparent);
   border-color: var(--color-accent-green);
 

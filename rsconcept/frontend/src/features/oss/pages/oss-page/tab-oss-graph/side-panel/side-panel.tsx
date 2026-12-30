@@ -97,7 +97,7 @@ export function SidePanel({ placement, open, mounted }: SidePanelProps) {
         <div className='text-center text-sm p-4'>{tx('tx.oss.sidebar.empty.hint')}</div>
       ) : !result ? (
         <div className='flex flex-col gap-3 p-4 text-sm'>
-          <p>{tx('tx.oss.graph.error.panel')}</p>
+          <p>{tx('tx.operation.attachment.none')}</p>
           <InfoOperation operation={selectedOperation} />
         </div>
       ) : analyzing ? (
@@ -106,7 +106,7 @@ export function SidePanel({ placement, open, mounted }: SidePanelProps) {
         <div className='flex min-h-0 flex-1 flex-col'>
           {selectedOperation.operation_type === OperationType.SYNTHESIS && !selectedOperation.has_additions ? (
             <div className='flex flex-col gap-3 border-b p-4 text-sm'>
-              <p>{tx('tx.oss.graph.error.panel')}</p>
+              <p>{tx('tx.operation.attachment.validate.noOriginalCst')}</p>
               <InfoOperation operation={selectedOperation} />
             </div>
           ) : null}

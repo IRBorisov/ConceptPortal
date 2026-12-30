@@ -48,9 +48,9 @@ export const libraryIntroContentFr: Record<string, TourStepContent> = {
           <IconFilterReset className='inline-icon' /> à gauche du champ de recherche efface la requête et les filtres.
         </p>
         <p>
-          <IconTable className='inline-icon' /> « Tableau complet », à droite des modes de recherche, affiche toutes les
-          colonnes sur écran étroit. En recherche contextuelle, il remplace les extraits par un tableau que vous pouvez
-          trier. Appuyez à nouveau pour revenir aux extraits.
+          <IconTable className='inline-icon' /> « Tableau complet », sur la ligne de recherche après le champ, affiche
+          toutes les colonnes sur écran étroit. En recherche contextuelle, il remplace les extraits par un tableau que
+          vous pouvez trier. Appuyez à nouveau pour revenir aux extraits.
         </p>
       </>
     )

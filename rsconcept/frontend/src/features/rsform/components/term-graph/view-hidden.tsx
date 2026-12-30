@@ -62,6 +62,7 @@ export function ViewHidden({
       <MiniButton
         className='absolute right-[calc(1rem-4px)] top-3 pointer-events-auto'
         noPadding
+        tabIndex={0}
         title={!isFolded ? tx('tx.general.fold') : tx('tx.general.unfold')}
         icon={!isFolded ? <IconDropArrowUp size='1rem' /> : <IconDropArrow size='1rem' />}
         onClick={toggleFolded}

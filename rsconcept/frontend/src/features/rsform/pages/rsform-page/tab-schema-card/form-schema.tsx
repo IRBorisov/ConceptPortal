@@ -121,8 +121,8 @@ export function FormSchema({ className }: FormSchemaProps) {
       data-tour='passport-form'
     >
       <div className='mb-2 flex items-center gap-2'>
-        <h1 className='select-none'>{schema.title || tx('tx.schema')}</h1>
-        <BadgeHelp topic={HelpTopic.UI_SCHEMA_CARD} tourID={PassportTourID.SCHEMA} offset={4} />
+        <h1 className='min-w-0 wrap-anywhere select-none'>{schema.title || tx('tx.schema')}</h1>
+        <BadgeHelp topic={HelpTopic.UI_SCHEMA_CARD} tourID={PassportTourID.SCHEMA} offset={4} className='shrink-0' />
       </div>
       <form.Field name='title'>
         {field => (

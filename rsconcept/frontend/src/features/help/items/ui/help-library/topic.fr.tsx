@@ -86,8 +86,8 @@ export function HelpLibraryFr() {
         <IconTable className='inline-icon' /> {tx('tx.lib.search.fullTable')}
       </h2>
       <p>
-        Le bouton se trouve à droite des modes de recherche. Il change la présentation des résultats et conserve la
-        requête et les filtres.
+        Le bouton se trouve sur la ligne de recherche, après le champ de recherche. Il change la présentation des
+        résultats et conserve la requête et les filtres.
       </p>
       <p>
         Sur un écran étroit, appuyez dessus pour afficher l’abréviation, le propriétaire et la date de mise à jour dans

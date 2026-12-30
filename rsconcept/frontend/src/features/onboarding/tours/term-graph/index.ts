@@ -15,7 +15,7 @@ function openGraphTab(controller: { changeTab: (tabID: number) => void }) {
 /** Detailed walkthrough of the term graph tab (Sandbox, schema, and model). */
 export const termGraphTour: Tour = {
   id: EditorTourID.TERM_GRAPH,
-  version: 4,
+  version: 5,
   route: EDITOR_TOUR_ROUTES,
   autoStart: false,
   steps: [

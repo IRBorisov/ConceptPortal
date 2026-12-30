@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { useTx } from '@/i18n';
-import { calculateModelStats } from '@rsconcept/domain/library/rsmodel-api';
+import { calculateModelStats, getEvalIssueItems } from '@rsconcept/domain/library/rsmodel-api';
 
 import { useModelEdit } from '@/features/rsmodel/pages/rsmodel-page/model-edit-context';
 import { ViewModelStats } from '@/features/rsmodel/pages/rsmodel-page/tab-model-card/view-model-stats';
@@ -24,6 +24,7 @@ export function TabItemCard() {
     () => engine.getChangeGeneration()
   );
   const stats = calculateModelStats(schema, engine, engineGeneration);
+  const modelIssueCount = getEvalIssueItems(schema.items, engine).length;
 
   function initiateSubmit() {
     const element = document.getElementById(globalIDs.library_item_editor) as HTMLFormElement;
@@ -55,12 +56,7 @@ export function TabItemCard() {
         <p className='text-sm text-muted-foreground px-1'>
           {tx('tx.sandbox.status.line', {
             schema: stats.count_problematic,
-            model:
-              stats.count_missing_base +
-              stats.count_false_axioms +
-              stats.count_invalid_data +
-              stats.count_invalid_calculations +
-              stats.count_empty_terms
+            model: modelIssueCount
           })}
         </p>
         <ViewModelStats stats={stats} className='overflow-y-auto' style={{ maxHeight: sideBarHeight }} />

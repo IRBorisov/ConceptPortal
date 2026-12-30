@@ -59,7 +59,7 @@ export function LoginPage() {
   }
   return (
     <form
-      className='cc-column w-96 mx-auto pt-12 pb-6 px-6'
+      className='cc-column w-full max-w-96 mx-auto pt-12 pb-6 px-6'
       onSubmit={event => {
         event.preventDefault();
         event.stopPropagation();
@@ -129,10 +129,18 @@ function ServerError({ error }: { error: ErrorData }): React.ReactElement | null
   rethrowIfStaleBundleError(error);
 
   if (isCsrfMissingClientError(error) || (isAxiosError(error) && isCsrfAxiosFailure(error))) {
-    return <div className='text-sm select-text text-destructive'>{tx('tx.shell.error.csrfLost')}</div>;
+    return (
+      <div role='alert' className='text-sm select-text text-destructive'>
+        {tx('tx.shell.error.csrfLost')}
+      </div>
+    );
   }
   if (isAxiosError(error) && error.response?.status === 400) {
-    return <div className='text-sm select-text text-destructive'>{tx('tx.shell.auth.validation.password')}</div>;
+    return (
+      <div role='alert' className='text-sm select-text text-destructive'>
+        {tx('tx.shell.auth.validation.password')}
+      </div>
+    );
   }
   throw error as Error;
 }

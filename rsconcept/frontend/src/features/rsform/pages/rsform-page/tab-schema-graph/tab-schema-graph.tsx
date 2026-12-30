@@ -3,6 +3,8 @@ import { ReactFlowProvider } from '@xyflow/react';
 
 import { useTx } from '@/i18n';
 
+import { useOnboardingStore } from '@/features/onboarding/stores/onboarding';
+
 import { Button } from '@/components/control';
 import { useWindowSize } from '@/hooks/use-window-size';
 
@@ -16,6 +18,7 @@ export function TabSchemaGraph() {
   const tx = useTx();
   const { isSmall } = useWindowSize();
   const [showGraph, setShowGraph] = useState(false);
+  const tourActive = useOnboardingStore(state => state.activeTourID !== null);
   const setMode = useTermGraphStore(state => state.setMode);
   const { isContentEditable } = useSchemaEdit();
 
@@ -28,7 +31,7 @@ export function TabSchemaGraph() {
     [isContentEditable, setMode]
   );
 
-  if (isSmall && !showGraph) {
+  if (isSmall && !showGraph && !tourActive) {
     return (
       <div className='flex flex-col min-h-0 h-full pt-8'>
         <div className='flex flex-wrap items-center gap-3 px-3 py-2'>

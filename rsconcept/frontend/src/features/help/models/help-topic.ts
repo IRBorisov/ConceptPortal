@@ -31,6 +31,9 @@ export const HelpTopic = {
   UI_OSS_SIDEBAR: 'ui-oss-sidebar',
   UI_SUBSTITUTIONS: 'ui-substitutions',
   UI_RELOCATE_CST: 'ui-relocate-cst',
+  TERM_CONTROL: 'terminology-control',
+  ACCESS: 'access',
+  VERSIONS: 'versions',
 
   CONCEPTUAL: 'concept',
   CC_SYSTEM: 'concept-schema',
@@ -60,9 +63,6 @@ export const HelpTopic = {
   RSL_OPERATIONS: 'rslang-operations',
   RSL_TEMPLATES: 'rslang-templates',
 
-  TERM_CONTROL: 'terminology-control',
-  ACCESS: 'access',
-  VERSIONS: 'versions',
   ASSISTANT: 'assistant',
 
   INFO: 'documentation',
@@ -109,6 +109,9 @@ export const topicParent = new Map<HelpTopic, HelpTopic>([
   [HelpTopic.UI_OSS_SIDEBAR, HelpTopic.INTERFACE],
   [HelpTopic.UI_SUBSTITUTIONS, HelpTopic.INTERFACE],
   [HelpTopic.UI_RELOCATE_CST, HelpTopic.INTERFACE],
+  [HelpTopic.TERM_CONTROL, HelpTopic.INTERFACE],
+  [HelpTopic.ACCESS, HelpTopic.INTERFACE],
+  [HelpTopic.VERSIONS, HelpTopic.INTERFACE],
 
   [HelpTopic.CONCEPTUAL, HelpTopic.CONCEPTUAL],
   [HelpTopic.CC_SYSTEM, HelpTopic.CONCEPTUAL],
@@ -137,10 +140,6 @@ export const topicParent = new Map<HelpTopic, HelpTopic>([
   [HelpTopic.RSL_INTERPRET, HelpTopic.RSLANG],
   [HelpTopic.RSL_OPERATIONS, HelpTopic.RSLANG],
   [HelpTopic.RSL_TEMPLATES, HelpTopic.RSLANG],
-
-  [HelpTopic.TERM_CONTROL, HelpTopic.INTERFACE],
-  [HelpTopic.ACCESS, HelpTopic.INTERFACE],
-  [HelpTopic.VERSIONS, HelpTopic.INTERFACE],
 
   [HelpTopic.INFO, HelpTopic.INFO],
   [HelpTopic.INFO_RULES, HelpTopic.INFO],

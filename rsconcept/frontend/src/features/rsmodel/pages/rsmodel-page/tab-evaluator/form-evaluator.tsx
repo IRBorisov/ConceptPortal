@@ -4,9 +4,7 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { useTx } from '@/i18n';
-import { CstType } from '@rsconcept/domain/library/rsform';
 import { getStructureName, isBasicConcept } from '@rsconcept/domain/library/rsform-api';
-import { inferEvalStatus } from '@rsconcept/domain/library/rsmodel-api';
 import { type AnalysisFull, type CalculatorResult } from '@rsconcept/domain/rslang';
 import { valueStub } from '@rsconcept/domain/rslang/eval/value-api';
 import { labelType } from '@rsconcept/domain/rslang/labels';
@@ -36,6 +34,8 @@ import { useCstValue } from '../../../hooks/use-cst-value';
 import { labelValue, prepareValueString } from '../../../labels';
 import { copyJsonToClipboard, downloadJsonFile, getExportJsonText } from '../export-helpers';
 import { useModelEdit } from '../model-edit-context';
+
+import { inferLocalCalculationStatus } from './local-calculation-status';
 
 const VALUE_FILENAME = 'eval_value.json';
 
@@ -73,9 +73,7 @@ export function FormEvaluator({ id, className }: FormEvaluatorProps) {
   const isModified = evaluatedExpression !== expression;
   const status = showingStoredBasic
     ? storedStatus
-    : isBasicWithoutDefinition
-      ? inferEvalStatus(localEval?.value ?? null, activeCst.cst_type, false)
-      : inferEvalStatus(localEval?.value ?? null, activeCst?.cst_type ?? CstType.TERM, !isModified);
+    : inferLocalCalculationStatus(localEval?.value ?? null, localEval != null, isModified);
   const errors = !localParse ? null : [...localParse.errors, ...(localEval?.errors ?? [])];
   const canOpenValueDialog = dialogValue != null && dialogType != null && isTypification(dialogType);
 

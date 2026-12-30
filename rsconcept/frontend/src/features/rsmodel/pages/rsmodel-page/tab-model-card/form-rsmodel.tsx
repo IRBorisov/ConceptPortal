@@ -104,8 +104,8 @@ export function FormRSModel({ className }: FormRSModelProps) {
       data-tour='passport-form'
     >
       <div className='mb-2 flex items-center gap-2'>
-        <h1 className='select-none'>{model.title || tx('tx.model')}</h1>
-        <BadgeHelp topic={HelpTopic.UI_MODEL_CARD} tourID={PassportTourID.MODEL} offset={4} />
+        <h1 className='min-w-0 wrap-anywhere select-none'>{model.title || tx('tx.model')}</h1>
+        <BadgeHelp topic={HelpTopic.UI_MODEL_CARD} tourID={PassportTourID.MODEL} offset={4} className='shrink-0' />
       </div>
       <form.Field name='title'>
         {field => (

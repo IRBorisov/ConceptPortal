@@ -51,6 +51,8 @@ export function MenuAI() {
       <NavigationButton
         ref={triggerRef}
         title={tx('tx.ai')}
+        text={tx('tx.ai')}
+        phoneLabel
         hideTitle={isMenuOpen}
         aria-expanded={isMenuOpen}
         aria-controls={globalIDs.ai_dropdown}

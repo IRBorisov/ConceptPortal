@@ -8,6 +8,8 @@ import { useTx } from '@/i18n';
 import { Button } from '@/components/control';
 import { cn } from '@/components/utils';
 
+import { scheduleFocusRestore } from '../utils/focus';
+
 interface TourInvitationProps {
   /** Tour title shown in the invitation heading. */
   title: string;
@@ -34,13 +36,21 @@ export function TourInvitation({ title, purpose, stepCount, canResume, onStart, 
   const purposeId = useId();
   const stepsId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const declinedRef = useRef(false);
   const stepsLabel = tx('tx.onboarding.invite.steps', { count: stepCount });
   const primaryLabel = canResume ? tx('tx.onboarding.resume') : tx('tx.onboarding.start');
+
+  function decline() {
+    declinedRef.current = true;
+    onDecline();
+  }
 
   useEffect(
     function declineOnEscape() {
       function onKeyDown(event: KeyboardEvent) {
         if (event.key === 'Escape') {
+          declinedRef.current = true;
           onDecline();
         }
       }
@@ -58,32 +68,68 @@ export function TourInvitation({ title, purpose, stepCount, canResume, onStart, 
     if (!dialog) {
       return;
     }
-    const buttons = [...dialog.querySelectorAll<HTMLElement>('button')];
-    buttons[0]?.focus();
+    const invitationDialog = dialog;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    function invitationButtons() {
+      return [...invitationDialog.querySelectorAll<HTMLButtonElement>('button')].filter(button => !button.disabled);
+    }
+
+    invitationButtons()[0]?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Tab' || buttons.length === 0) {
+      if (event.key !== 'Tab') {
+        return;
+      }
+      const buttons = invitationButtons();
+      if (buttons.length === 0) {
         return;
       }
       const first = buttons[0];
       const last = buttons[buttons.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const active = document.activeElement;
+      if (!(active instanceof Node) || !invitationDialog.contains(active)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+      if (event.shiftKey && active === first) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && active === last) {
         event.preventDefault();
         first.focus();
       }
     }
 
-    dialog.addEventListener('keydown', onKeyDown);
+    function onFocusIn(event: FocusEvent) {
+      if (event.target instanceof Node && !invitationDialog.contains(event.target)) {
+        invitationButtons()[0]?.focus();
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
     return function removeTrap() {
-      dialog.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocusIn);
+      if (declinedRef.current) {
+        scheduleFocusRestore(previousFocusRef.current);
+      }
     };
   }, []);
 
   return createPortal(
-    <div className='fixed inset-0 z-topmost' data-testid='tour-invitation-layer'>
+    <div
+      className='fixed inset-0 z-topmost'
+      data-testid='tour-invitation-layer'
+      onMouseDown={event => {
+        if (event.target === event.currentTarget) {
+          event.preventDefault();
+          dialogRef.current?.querySelector<HTMLElement>('button')?.focus();
+        }
+      }}
+    >
       <div
         data-testid='tour-invitation-backdrop'
         className='pointer-events-none absolute inset-0 bg-transparent'
@@ -124,7 +170,7 @@ export function TourInvitation({ title, purpose, stepCount, canResume, onStart, 
           </div>
 
           <div className='flex flex-wrap items-center justify-center gap-6 text-sm'>
-            <Button text={tx('tx.onboarding.notNow')} title={tx('tx.onboarding.notNow')} onClick={onDecline} />
+            <Button text={tx('tx.onboarding.notNow')} title={tx('tx.onboarding.notNow')} onClick={decline} />
             <Button data-tour-primary-action text={primaryLabel} title={primaryLabel} onClick={onStart} colorSubmit />
           </div>
         </div>

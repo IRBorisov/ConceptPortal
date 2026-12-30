@@ -53,7 +53,8 @@ export const conceptEditorContentEn: Record<string, TourStepContent> = {
     body: (
       <>
         <p>
-          Icons to the right of the expression field: help, symbol keyboard, typification structure, and syntax tree.
+          Icons to the right of the expression field: help, symbol keyboard, typification structure, and syntax tree. On
+          the symbol keyboard, More shows the extra symbol rows; select it again to hide them.
         </p>
         <p>
           <IconTree className='inline-icon' /> <TourHelpLink text='Syntax tree' topic={HelpTopic.UI_FORMULA_TREE} /> —{' '}

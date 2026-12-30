@@ -148,7 +148,13 @@ export function EditorRSExpression({
         ? getAnalysisFor(newValue, activeCst.cst_type, schema, activeCst.alias)
         : schema.analyzer.checkFull(newValue, { annotateTypes: true, annotateErrors: true });
       setErrors(parse.errors.length > 0 ? parse.errors : null);
-      setNeedsAnalyze(false);
+      if (parse.errors.length > 0) {
+        setNeedsAnalyze(false);
+      } else if (activeCst) {
+        setNeedsAnalyze(newValue !== activeCst.definition_formal);
+      } else {
+        setNeedsAnalyze(false);
+      }
     } catch {
       setErrors(null);
     }
