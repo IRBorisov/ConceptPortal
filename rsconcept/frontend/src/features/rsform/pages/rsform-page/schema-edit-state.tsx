@@ -169,6 +169,7 @@ export const SchemaEditState = ({
           cloneCst: cstActions.cloneCst,
           promptDeleteSelected: cstActions.promptDeleteSelected,
 
+          createRelation: cstActions.createRelation,
           promptTemplate: cstActions.promptTemplate,
           gotoPredecessor
         }}

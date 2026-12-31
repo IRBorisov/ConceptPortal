@@ -9,6 +9,7 @@ import { type UnsavedSaveHandler } from '@/app';
 import {
   type ConstituentaCreatedResponse,
   type CreateConstituentaDTO,
+  type CreateConstituentsBatchDTO,
   type RSFormDTO,
   type UpdateConstituentaDTO
 } from '../../backend/types';
@@ -58,6 +59,7 @@ interface ISchemaEditContext {
   promptRename: () => void;
   gotoPredecessor: (target: number, newTab?: boolean) => void;
   promptDeleteSelected: () => void;
+  createRelation: (data: CreateConstituentsBatchDTO) => Promise<void>;
   promptTemplate: () => void;
 }
 

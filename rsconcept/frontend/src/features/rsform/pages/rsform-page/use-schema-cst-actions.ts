@@ -22,6 +22,7 @@ import {
   type ConstituentaBasicsDTO,
   type ConstituentaCreatedResponse,
   type CreateConstituentaDTO,
+  type CreateConstituentsBatchDTO,
   type RSFormDTO,
   type UpdateConstituentaDTO
 } from '../../backend/types';
@@ -452,6 +453,10 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
     promptCreateCst,
     cloneCst,
     promptDeleteSelected,
+    createRelation: async (data: CreateConstituentsBatchDTO) => {
+      const response = await cstCreateBatch({ itemID: schema.id, data });
+      onCreateCstBatch(response.cst_list.map(cst => cst.id));
+    },
     promptTemplate: () => void promptTemplate(),
 
     patchConstituenta,

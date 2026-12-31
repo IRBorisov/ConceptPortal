@@ -14,6 +14,7 @@ import { useMainHeight } from '@/stores/app-layout';
 import { usePreferencesStore } from '@/stores/preferences';
 import { withPreventDefault } from '@/utils/utils';
 
+import { RelationRepair } from '../../../components/relation/relation-repair';
 import { SelectionStatus } from '../../../components/selection-status';
 import { ConstituentsSearch } from '../../../components/view-constituents/constituents-search';
 import { useFilteredItems } from '../../../components/view-constituents/use-filtered-items';
@@ -174,6 +175,7 @@ export function TabSchemaList() {
             onSelect={(event, value) => router.gotoOss(value.id, event.ctrlKey || event.metaKey)}
           />
         ) : null}
+        <RelationRepair />
         <div data-tour='list-search'>
           <ConstituentsSearch
             id='constituents_search'
