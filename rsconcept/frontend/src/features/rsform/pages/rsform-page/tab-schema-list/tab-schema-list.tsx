@@ -175,7 +175,6 @@ export function TabSchemaList() {
             onSelect={(event, value) => router.gotoOss(value.id, event.ctrlKey || event.metaKey)}
           />
         ) : null}
-        <RelationRepair />
         <div data-tour='list-search'>
           <ConstituentsSearch
             id='constituents_search'
@@ -192,6 +191,7 @@ export function TabSchemaList() {
             onDeselectAll={handleDeselectAll}
           />
         ) : null}
+        <RelationRepair className='xl:ml-auto' />
       </div>
 
       <ExportDropdown
