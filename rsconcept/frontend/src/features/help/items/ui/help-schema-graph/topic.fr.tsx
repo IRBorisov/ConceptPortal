@@ -50,6 +50,14 @@ export function HelpSchemaGraphFr() {
         contrôle de connexité long. Dans un schéma actuel lié à un schéma opérationnel, la loupe ouvre l’analyse du
         placement.
       </p>
+      <p>
+        En mode édition d’un schéma disjoint, vous pouvez sélectionner un concept ou deux concepts de composantes
+        différentes et cliquer sur <b>{tx('tx.link.repair')}</b>. Chaque liste présente les concepts de sa composante.
+        S’il y a plus de deux composantes, choisissez d’abord les deux composantes. Après toutes les réponses, ouvrez «{' '}
+        {tx('tx.link.preview')} » pour vérifier la relation, les concepts auxiliaires et les axiomes. Fermez l’aperçu
+        pour revenir aux réponses. Saisissez un terme et une convention et cliquez sur « {tx('tx.link.create')} » pour
+        enregistrer.
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>
           <h2>Paramètres du graphe</h2>

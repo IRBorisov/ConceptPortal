@@ -48,6 +48,13 @@ export function HelpSchemaGraphEn() {
         Support and definition chain. This command and Schema connectivity work without an OSS. You can cancel and
         restart a long connectivity check. In a current schema linked to an OSS, the magnifier opens placement analysis.
       </p>
+      <p>
+        When editing a disconnected schema, you can select one concept or two concepts from different components and
+        click <b>{tx('tx.link.repair')}</b>. Each list shows concepts from its own component. If there are more than two
+        components, choose the components first. Once all questions are resolved, use “{tx('tx.link.preview')}” to
+        inspect the relation, auxiliary concepts and axioms. Close the preview to return to the answers. Enter a term
+        and a convention and click “{tx('tx.link.create')}” to save.
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>
           <h2>Graph settings</h2>
