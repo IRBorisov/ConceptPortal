@@ -15,7 +15,7 @@ import { AxiomPreview } from './axiom-preview';
 import { buildRelation, initialPair, propertyName, type Role, rolesFor, rolesInComponent } from './relation';
 import { RelationGraph } from './relation-graph';
 
-export function RelationRepair() {
+export function RelationRepair({ className }: { className?: string }) {
   const tx = useTx();
   const { schema, isContentEditable, isProcessing } = useSchemaEdit();
   const [open, setOpen] = useState(false);
@@ -32,7 +32,10 @@ export function RelationRepair() {
     <>
       <button
         type='button'
-        className='pointer-events-auto mx-1 my-1 w-fit rounded-md border border-primary/40 bg-background px-2 py-1 text-sm font-medium text-primary hover:bg-accent'
+        className={cn(
+          'pointer-events-auto mx-1 my-1 w-fit rounded-md border border-primary/40 bg-background px-2 py-1 text-sm font-medium text-primary hover:bg-accent',
+          className
+        )}
         disabled={isProcessing}
         onClick={() => void start()}
       >

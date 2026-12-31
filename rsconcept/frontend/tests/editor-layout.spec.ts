@@ -290,11 +290,17 @@ test(
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await expect(page.getByRole('main')).toBeVisible();
-    for (const width of [320, 390, 768, 1280]) {
+    const repair = page.getByRole('button', { name: 'Несвязная схема · Связать' });
+    await expect(repair).toBeVisible();
+    for (const width of [320, 390, 768, 1024, 1280]) {
       await page.setViewportSize({ width, height: 640 });
       const search = await page.locator('[data-tour="list-search"]').boundingBox();
       const tools = await page.locator('[data-tour="list-toolbar"]').boundingBox();
       expect(search!.x + search!.width <= tools!.x || search!.y + search!.height <= tools!.y).toBe(true);
+      const link = await repair.boundingBox();
+      for (const box of [search!, tools!]) {
+        expect(box.x + box.width <= link!.x || box.y + box.height <= link!.y).toBe(true);
+      }
       expect(await page.getByRole('main').evaluate(scrollRange)).toBe(0);
       expect(await page.locator('[data-tour="list-table"] .table-auto').evaluate(scrollRange)).toBeGreaterThan(0);
     }
