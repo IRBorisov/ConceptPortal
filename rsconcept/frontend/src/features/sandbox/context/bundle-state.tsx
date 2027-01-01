@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { toast } from 'react-toastify';
 
@@ -12,8 +12,6 @@ import { labelTypeShape } from '@rsconcept/domain/rslang/labels';
 import { type UpdateLibraryItemDTO } from '@/features/library';
 import {
   type AttributionTargetDTO,
-  type ConstituentaCreatedResponse,
-  type ConstituentsCreatedResponse,
   type CreateConstituentaDTO,
   type CreateConstituentsBatchDTO,
   type InlineSynthesisDTO,
@@ -48,13 +46,16 @@ export function SandboxState({ children }: React.PropsWithChildren) {
   const model = bundle.model;
   const hasMountedRef = useRef(false);
 
-  const commitBundle = useCallback(function commitBundle(next: BundleUpdater) {
-    setBundleState(prev => {
-      const resolved = typeof next === 'function' ? next(prev) : next;
-      syncBundleCache(resolved);
-      return resolved;
-    });
-  }, []);
+  // Mutations must see preceding writes and return their results before React renders.
+  const [{ commitBundle, getBundle }] = useState(() => {
+    let current = initialBundle;
+    function commitBundle(next: BundleUpdater) {
+      current = typeof next === 'function' ? next(current) : next;
+      syncBundleCache(current);
+      setBundleState(current);
+    }
+    return { commitBundle, getBundle: () => current };
+  });
 
   const schema = loadRSForm(bundle.schema);
   const services = useMemo<RSEngineServices>(
@@ -109,15 +110,14 @@ export function SandboxState({ children }: React.PropsWithChildren) {
         if (!isActive) {
           return;
         }
-        setBundleState(fresh);
-        syncBundleCache(fresh);
+        commitBundle(fresh);
       });
 
       return function cancelReload() {
         isActive = false;
       };
     },
-    []
+    [commitBundle]
   );
 
   useEffect(
@@ -161,48 +161,21 @@ export function SandboxState({ children }: React.PropsWithChildren) {
   }
 
   function patchConstituenta(data: UpdateConstituentaDTO) {
-    let nextSchema: RSFormDTO | null = null;
-    commitBundle(prev => {
-      const next = sbApi.updateConstituenta(prev, data);
-      nextSchema = next.schema;
-      return next;
-    });
-    if (!nextSchema) {
-      throw new Error('Sandbox bundle is not available');
-    }
-    return Promise.resolve(nextSchema);
+    const next = sbApi.updateConstituenta(getBundle(), data);
+    commitBundle(next);
+    return Promise.resolve(next.schema);
   }
 
   function createConstituenta(data: CreateConstituentaDTO) {
-    let response: ConstituentaCreatedResponse | null = null;
-    commitBundle(prev => {
-      const result = sbApi.createConstituenta(prev, data);
-      response = {
-        new_cst: result.newCst,
-        schema: result.bundle.schema
-      };
-      return result.bundle;
-    });
-    if (!response) {
-      throw new Error('Sandbox bundle is not available');
-    }
-    return Promise.resolve(response);
+    const { bundle, newCst } = sbApi.createConstituenta(getBundle(), data);
+    commitBundle(bundle);
+    return Promise.resolve({ new_cst: newCst, schema: bundle.schema });
   }
 
   function createConstituentsBatch(data: CreateConstituentsBatchDTO) {
-    let response: ConstituentsCreatedResponse | null = null;
-    commitBundle(prev => {
-      const result = sbApi.createConstituentsBatch(prev, data);
-      response = {
-        cst_list: result.newCstList,
-        schema: result.bundle.schema
-      };
-      return result.bundle;
-    });
-    if (!response) {
-      throw new Error('Sandbox bundle is not available');
-    }
-    return Promise.resolve(response);
+    const { bundle, newCstList } = sbApi.createConstituentsBatch(getBundle(), data);
+    commitBundle(bundle);
+    return Promise.resolve({ cst_list: newCstList, schema: bundle.schema });
   }
 
   function createAttribution(attr: Attribution) {

@@ -454,7 +454,7 @@ export function useSchemaCstActions({ schema, itemID }: UseSchemaCstActionsParam
     cloneCst,
     promptDeleteSelected,
     createRelation: async (data: CreateConstituentsBatchDTO) => {
-      const response = await cstCreateBatch({ itemID: schema.id, data });
+      const response = await cstCreateBatch({ itemID: schema.id, data, successMessage: tx('tx.link.success') });
       onCreateCstBatch(response.cst_list.map(cst => cst.id));
     },
     promptTemplate: () => void promptTemplate(),

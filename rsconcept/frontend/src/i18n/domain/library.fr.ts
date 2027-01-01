@@ -61,6 +61,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.lib.defineFormal.structure': 'Domaine de définition',
   'tx.lib.defineFormal.function': 'Définition de fonction',
   'tx.link.repair': 'Schéma disjoint · Relier',
+  'tx.link.success': 'Relation créée',
   'tx.link.title': 'Relier des systèmes de concepts indépendants',
   'tx.link.left': 'Premier concept',
   'tx.link.right': 'Deuxième concept',

@@ -74,3 +74,14 @@ it('lists helper definitions separately and keeps the answers on return', () => 
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.getByRole('button', { name: 'Предпросмотр аксиом' })).toBeTruthy();
 });
+
+it('focuses the first selector and intercepts Escape before editor shortcuts', () => {
+  openSurvey([]);
+  const first = select('Первое понятие');
+  expect(document.activeElement).toBe(first);
+  const shortcut = vi.fn();
+  first.addEventListener('keydown', shortcut);
+  fireEvent.keyDown(first, { key: 'Escape', code: 'Escape' });
+  expect(shortcut).not.toHaveBeenCalled();
+  expect(screen.queryByRole('combobox')).toBeNull();
+});
