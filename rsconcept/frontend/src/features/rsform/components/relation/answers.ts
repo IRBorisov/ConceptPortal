@@ -13,11 +13,18 @@ export type Question = (typeof properties)[number];
 // positive degree >= 2. Apply the same constraints to the transposed matrix.
 function possible(a: number, b: number) {
   const multiple = a & 16;
+  // A row of size >= 2 gives intersecting columns. Without partial overlap,
+  // a minimal nonempty row meets only supersets, so its columns are identical.
   if (multiple) return !!(b & 14) && !!(b & 2 || a & 8);
   // All active degrees are one, or there is both a singleton and a larger set.
   if (!(b & 14)) return true;
+  // A singleton and a larger row are either disjoint or strictly nested.
   if (!(a & 5)) return false;
+  // Without nesting, the singleton's column is disjoint from every other
+  // column. If it has size >= 2, there must be duplicate singleton rows.
   if (!(a & 4) && (!(b & 1) || (b & 16 && !(a & 2)))) return false;
+  // Without disjoint rows the singleton's column contains every active row,
+  // so any incomparable columns force a strict inclusion into this column.
   return !!(a & 1) || !(b & 9) || !!(b & 4);
 }
 
@@ -30,6 +37,9 @@ function catalogue() {
   const profiles: Profile[] = [];
   for (let x = 0; x < 32; x++)
     for (let y = 0; y < 32; y++) {
+      // Incomparability (a 2x2 permutation matrix) and intersecting unequal
+      // images (a 2x2 matrix with three ones) are invariant under transpose.
+      // concrete.test.ts supplies a finite nonempty witness for every survivor.
       if (!!(x & 9) !== !!(y & 9) || !!(x & 12) !== !!(y & 12) || !possible(x, y) || !possible(y, x)) continue;
       for (let full = 0; full < 4; full++) {
         const masks = [x, y];
