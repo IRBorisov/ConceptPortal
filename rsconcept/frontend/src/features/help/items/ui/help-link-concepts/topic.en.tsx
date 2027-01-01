@@ -48,13 +48,17 @@ export function HelpLinkConceptsEn() {
       </ul>
       <h2>Finish choosing properties</h2>
       <p>
-        “{tx('tx.link.open')}” shows amber cells that still need an answer. “{tx('tx.link.author')}” shows your answers
-        and “{tx('tx.link.derived')}” shows teal cells with their logical consequences. Select “{tx('tx.link.all')}” to
-        see the whole table. In diagrams, dotted lines with a question mark indicate an unanswered cell.
+        “{tx('tx.link.open')}” shows unanswered cells with amber outlines. “{tx('tx.link.author')}” shows your answers
+        and “{tx('tx.link.derived')}” shows their implications. Select “{tx('tx.link.all')}” to see the whole table.
+        Dotted lines with a question mark indicate an unanswered cell.
+      </p>
+      <p>
+        The ⇒ symbol marks a deduction. Hover over it or use Tab to focus it. A tooltip explains the result and a teal
+        outline highlights the answers that imply it.
       </p>
       <p>
         “{tx('tx.link.free')}” adds no constraint in the selected cell. <b>{tx('tx.link.remainingFree')}</b> applies
-        that answer to every amber cell in both columns, including those hidden by a filter. Your answers and their
+        that answer to every unanswered cell in both columns, including those hidden by a filter. Your answers and their
         implications stay unchanged. You can then edit your answers or preview the axioms.
       </p>
       <h2>Check the axioms</h2>

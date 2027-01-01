@@ -54,12 +54,12 @@ function example({ property }: Question, positive: boolean, one: boolean) {
   }
 }
 
-const pos = (i: number, n: number) => 22 + (i - (n - 1) / 2) * Math.min(21, 33 / (n - 1));
+const pos = (i: number, n: number) => 22 + (i - (n - 1) / 2) * Math.min(21, 34 / (n - 1));
 function nodes(left: boolean, count: number, color?: (i: number) => string) {
   return Array.from({ length: count }, (_, i) => (
     <g key={i} className={color?.(i)} fill='currentColor'>
       <circle cx={left ? 23 : 90} cy={pos(i, count)} r='3' />
-      <text x={left ? 4 : 96} y={pos(i, count) + 4}>
+      <text fontSize={count === 4 ? 11 : undefined} x={left ? 4 : 96} y={pos(i, count) + 4}>
         {left ? 'x' : 'y'}
         {i + 1}
       </text>
@@ -71,7 +71,7 @@ export function RelationGraph({ question, choice, one }: { question: Question; c
   const tx = useTx();
   if (!choice) {
     return (
-      <svg viewBox='0 0 116 45' aria-hidden className='h-11 w-28 text-[11px] text-muted-foreground'>
+      <svg viewBox='0 0 116 45' aria-hidden className='h-full w-full text-[12px] text-muted-foreground'>
         <path
           d='M23 11.5 47 20 M23 32.5 47 24 M90 11.5 66 20 M90 32.5 66 24'
           stroke='currentColor'
@@ -106,7 +106,7 @@ export function RelationGraph({ question, choice, one }: { question: Question; c
       viewBox='0 0 116 45'
       role='img'
       aria-label={(free ? tx('tx.link.free') : tx('tx.link.valid')) + ' · ' + label}
-      className='h-11 w-28 text-[11px]'
+      className='h-full w-full text-[12px]'
     >
       <title>{label}</title>
       {edges.map(({ x, y }) => (

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, type PropsWithChildren, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useTx } from '@/i18n';
 import { type Constituenta } from '@rsconcept/domain/library';
@@ -13,10 +13,11 @@ import { Checkbox, Label, TextInput } from '@/components/input';
 import { ModalForm } from '@/components/modal';
 import { cn } from '@/components/utils';
 import { useModificationStore } from '@/stores/modification';
+import { globalIDs } from '@/utils/constants';
 
 import { useSchemaEdit } from '../../pages/rsform-page/schema-edit-context';
 
-import { analyzeAnswers, type Answers, type Choice, rows, type Side } from './answers';
+import { analyzeAnswers, type Answers, type Choice, inferencePremises, rows, type Side } from './answers';
 import { AxiomPreview } from './axiom-preview';
 import { interpretation } from './interpretation';
 import { buildRelation, initialPair, propertyName, rolesFor } from './relation';
@@ -90,7 +91,34 @@ export function useRelationMenu(hideMenu: () => void, button: React.RefObject<HT
 }
 
 const toggleStyle =
-  'font-normal aria-pressed:cc-selected aria-pressed:border-primary-border aria-pressed:enabled:hover:bg-selected aria-pressed:enabled:hover:border-ring';
+  'relative rounded-none bg-transparent font-normal focus-visible:z-10 aria-pressed:cc-selected aria-pressed:enabled:hover:bg-selected';
+const controlWidth = 'min-w-[min(100%,15rem)] flex-1 min-h-6.5 max-md:min-h-[30px]';
+
+function CellFrame({ result, children }: PropsWithChildren<{ result?: string }>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const previous = useRef(result);
+  useLayoutEffect(() => {
+    const changed = previous.current !== result;
+    previous.current = result;
+    const element = ref.current;
+    if (!changed || !result || !element?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const highlight = element.animate(
+      [
+        { backgroundColor: 'color-mix(in oklab, var(--color-accent-teal) 36%, transparent)' },
+        { backgroundColor: 'transparent' }
+      ],
+      { duration: 850, easing: 'ease-out' }
+    );
+    return () => highlight.cancel();
+  }, [result]);
+  return (
+    <div ref={ref} className='flex min-w-0 flex-col justify-center py-0.75'>
+      {children}
+    </div>
+  );
+}
+
 const input = 'h-9 w-full min-w-0 border bg-input px-2 focus-outline';
 type Filter = 'all' | 'author' | 'derived' | 'open';
 const sides = [0, 1] as const;
@@ -105,10 +133,16 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
   const [diagrams, setDiagrams] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [answers, setAnswers] = useState<Answers>({});
+  const [hovered, setHovered] = useState<number>();
+  const [focused, setFocused] = useState<number>();
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   const { cells, valid } = analyzeAnswers(answers);
+  const reasons = cells.map(c =>
+    c.source === 'derived' && c.implied ? inferencePremises(answers, c.index, c.implied) : []
+  );
+  const inspected = hovered ?? focused;
   const selected = ids.map(id => roles.find(r => r.id === id));
   const domain = selected.map(item => item?.alias).join(' × ');
   const missing = selected.some(r => !r) || ids[0] === ids[1];
@@ -126,6 +160,8 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
     open: tx('tx.link.open')
   };
   function reset() {
+    setHovered(undefined);
+    setFocused(undefined);
     setAnswers({});
     setFilter('all');
     setError(false);
@@ -173,34 +209,69 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
     if (!visible(index)) return <div key={index} className='hidden bg-muted/20 md:block' />;
     const one = cells[c.side].value === 'require' || cells[c.side].implied === 'require';
     const label = selected[c.side];
+    const premise = inspected !== undefined && reasons[inspected]?.some(q => q.index === index);
+    const describe = (require: boolean) =>
+      interpretation(
+        c.property,
+        require,
+        (label && caption(label)) || '',
+        selected[1 - c.side]?.term_resolved || selected[1 - c.side]?.alias || ''
+      );
+    const premises = reasons[index]
+      .map(q => [selected[q.side]?.alias, propertyName(q.property), choices[answers[q.index]!]].join(' · '))
+      .join(' + ');
+    const explanation =
+      c.implied && premises
+        ? tx('tx.link.explain', { reasons: premises }) + '. ' + describe(c.implied === 'require')
+        : undefined;
     return (
-      <div
-        key={index}
-        className={cn(
-          'flex min-w-0 flex-col justify-center p-1',
-          c.source === 'open' && 'bg-accent-orange/40 shadow-[inset_3px_0_var(--color-accent-orange-foreground)]',
-          c.source === 'derived' && 'bg-accent-teal/20'
-        )}
-      >
-        <span className='text-xs text-muted-foreground md:hidden'>{label && caption(label)}</span>
+      <CellFrame key={index} result={c.source === 'derived' ? c.implied : undefined}>
+        <span className='text-sm text-muted-foreground md:hidden'>{label && caption(label)}</span>
         <div
           className='flex flex-wrap items-center justify-center gap-1'
           role='group'
           aria-label={label ? propertyName(c.property) + ' · ' + caption(label) : propertyName(c.property)}
         >
           {c.inactive ? (
-            <span className='min-w-[min(100%,15rem)] flex-1 text-center text-xs'>{tx('tx.link.inactive')}</span>
+            <span className={cn(controlWidth, 'flex items-center justify-center text-xs text-muted-foreground')}>
+              {tx('tx.link.inactive')}
+            </span>
           ) : c.source === 'derived' && c.implied ? (
-            <span className='min-w-[min(100%,15rem)] flex-1 py-1 text-center' title={tx('tx.link.explain')}>
+            <span
+              role='note'
+              tabIndex={0}
+              data-tooltip-id={globalIDs.tooltip}
+              data-tooltip-content={explanation}
+              aria-description={explanation}
+              onMouseEnter={() => setHovered(index)}
+              onMouseLeave={() => setHovered(undefined)}
+              onFocus={() => setFocused(index)}
+              onBlur={() => setFocused(undefined)}
+              className={cn(
+                controlWidth,
+                'focus-outline flex cursor-help items-center justify-center gap-2 rounded-md bg-accent-teal/8 hover:bg-accent-teal/15'
+              )}
+            >
+              <span aria-hidden className='font-math text-lg leading-none text-accent-teal-foreground'>
+                ⇒
+              </span>
               {c.implied === 'require' ? tx('tx.link.impliedYes') : tx('tx.link.impliedNo')}
             </span>
           ) : (
-            <div className='grid min-w-[min(100%,15rem)] flex-1 grid-cols-3 gap-1'>
+            <div
+              className={cn(
+                controlWidth,
+                'grid grid-cols-3 divide-x rounded-md border bg-card',
+                c.source === 'open' && 'border-accent-orange-foreground/75',
+                premise && 'ring-2 ring-accent-teal-foreground'
+              )}
+            >
               {(['free', 'forbid', 'require'] as const).map(choice => {
                 const disabled = choice === 'forbid' ? !c.canForbid : choice === 'require' ? !c.canRequire : false;
                 return (
                   <Button
                     dense
+                    noBorder
                     text={choices[choice]}
                     key={choice}
                     aria-pressed={c.value === choice}
@@ -211,21 +282,19 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
                         ? tx('tx.link.impossible')
                         : choice === 'free'
                           ? tx('tx.link.noConstraint')
-                          : interpretation(
-                              c.property,
-                              choice === 'require',
-                              (label && caption(label)) || '',
-                              selected[1 - c.side]?.term_resolved || selected[1 - c.side]?.alias || ''
-                            )
+                          : describe(choice === 'require')
                     }
-                    className={cn(toggleStyle, 'min-h-7 px-1 text-xs disabled:opacity-50')}
+                    className={cn(
+                      toggleStyle,
+                      'min-h-6 px-0.5 first:rounded-l-[5px] last:rounded-r-[5px] disabled:opacity-45 aria-pressed:font-medium aria-pressed:shadow-[inset_0_-2px_var(--color-primary)]'
+                    )}
                   />
                 );
               })}
             </div>
           )}
           {diagrams ? (
-            <div className='flex h-11 w-24 shrink-0 items-center justify-center'>
+            <div className='flex h-10 w-26 shrink-0 max-md:h-9 max-md:w-23 items-center justify-center'>
               {c.inactive ? (
                 <span aria-hidden className='text-muted-foreground'>
                   —
@@ -236,7 +305,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
             </div>
           ) : null}
         </div>
-      </div>
+      </CellFrame>
     );
   }
   const showPreview = preview && complete;
@@ -337,10 +406,11 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
             disabled={!count('author')}
             onClick={reset}
           />
-          <div className='grid w-full grid-cols-2 gap-1 sm:w-[34rem] sm:grid-cols-4'>
+          <div className='grid w-full grid-cols-2 overflow-hidden rounded-md border bg-card sm:w-[34rem] sm:grid-cols-4 sm:divide-x'>
             {(['all', 'author', 'derived', 'open'] as const).map(f => (
               <Button
                 dense
+                noBorder
                 key={f}
                 icon={
                   f === 'open' || f === 'derived' ? (
@@ -355,8 +425,15 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
                 }
                 text={filters[f] + ' ' + count(f) + (f === 'all' ? '/' + cells.length : '')}
                 aria-pressed={f === filter}
-                className={cn(toggleStyle, 'gap-1.5 px-1 py-1 whitespace-nowrap tabular-nums')}
-                onClick={() => setFilter(filter === f ? 'all' : f)}
+                className={cn(
+                  toggleStyle,
+                  'gap-1.5 px-1 py-1 max-sm:min-h-[30px] max-sm:odd:border-r max-sm:nth-[-n+2]:border-b whitespace-nowrap tabular-nums focus-visible:-outline-offset-2 aria-pressed:shadow-[inset_0_-2px_var(--color-primary)]'
+                )}
+                onClick={() => {
+                  setHovered(undefined);
+                  setFocused(undefined);
+                  setFilter(filter === f ? 'all' : f);
+                }}
               />
             ))}
           </div>
@@ -367,8 +444,8 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
             onChange={setDiagrams}
           />
         </div>
-        <div className='divide-y overflow-hidden border'>
-          <div className='hidden grid-cols-[1fr_2fr_2fr] divide-x bg-background py-2 text-center md:grid'>
+        <div className='divide-y overflow-hidden rounded-lg border text-[length:max(12px,0.8125rem)] leading-[max(16px,1rem)]'>
+          <div className='hidden grid-cols-[1fr_2fr_2fr] gap-x-1 bg-background px-1 py-1.5 text-center md:grid'>
             <div className='font-math'>ℬ({domain})</div>
             {sides.map(i => (
               <div key={i} className='truncate px-2'>
@@ -382,12 +459,12 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
               .filter(({ i }) => i >= 2 === !!group && (visible(2 * i) || visible(2 * i + 1)));
             return shown.length ? (
               <div key={group} className='divide-y'>
-                <div className='bg-secondary px-3 py-1.5 font-medium text-secondary-foreground'>
+                <div className='bg-secondary px-2.5 py-1.25 font-medium text-secondary-foreground'>
                   {group ? 'II · ' + tx('tx.link.pairs') : 'I · ' + tx('tx.link.general')}
                 </div>
                 {shown.map(({ p, i }) => (
-                  <div key={p} className='grid md:grid-cols-[1fr_2fr_2fr] md:divide-x'>
-                    <div className='flex items-center px-3 py-2'>{propertyName(p)}</div>
+                  <div key={p} className='grid gap-x-1 px-1 md:grid-cols-[1fr_2fr_2fr]'>
+                    <div className='flex items-center px-1.5 py-1'>{propertyName(p)}</div>
                     {cell(2 * i)}
                     {cell(2 * i + 1)}
                   </div>

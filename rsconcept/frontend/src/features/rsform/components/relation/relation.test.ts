@@ -6,7 +6,14 @@ import fixture from '../../../sandbox/models/starter-bundles/starter-bundle.ru.j
 import { loadRSForm } from '../../backend/rsform-loader';
 import { schemaRSForm } from '../../backend/types';
 
-import { analyzeAnswers, type Answers, independentAnswers, profileCount, properties } from './answers';
+import {
+  analyzeAnswers,
+  type Answers,
+  independentAnswers,
+  inferencePremises,
+  profileCount,
+  properties
+} from './answers';
 import { buildRelation, initialPair, previewAxioms, rolesFor } from './relation';
 
 const free: Answers = Object.fromEntries(properties.map(q => [q.index, 'free']));
@@ -54,6 +61,11 @@ describe('Link concepts', () => {
     expect(preview.filter(c => c.cst_type === CstType.FUNCTION)).toHaveLength(1);
     expect(preview.filter(c => c.cst_type === CstType.STATEMENT)).toHaveLength(1);
     expect(preview.every(c => c.term_resolved && !c.term_resolved.includes('@{'))).toBe(true);
+  });
+  it('explains deductions with sufficient premises and omits unrelated answers', () => {
+    const answers: Answers = { 0: 'require', 2: 'require', 3: 'free' };
+    expect(inferencePremises(answers, 5, 'require')).toEqual([properties[0]]);
+    expect(inferencePremises(answers, 8, 'forbid')).toEqual([properties[0]]);
   });
   it('distinguishes universal prohibitions from mixed degrees', () => {
     expect(profileCount).toBe(1052);

@@ -102,6 +102,18 @@ export function analyzeAnswers(answers: Answers) {
   return { cells, valid: base.pool.some(p => (p.comparable & base.sides) === base.sides) };
 }
 
+// For an inferred cell, keep one sufficient set of explicit answers.
+// Drop redundant premises one at a time so equivalent ones cannot both disappear.
+export function inferencePremises(answers: Answers, index: number, implied: 'require' | 'forbid') {
+  const core = { ...answers };
+  const field = implied === 'require' ? 'yes' : 'no';
+  for (const q of properties) {
+    if (!core[q.index] || core[q.index] === 'free') continue;
+    if (matches(core, q.index).pool.every(p => p[field] & (1 << index))) delete core[q.index];
+  }
+  return properties.filter(q => core[q.index] && core[q.index] !== 'free');
+}
+
 // Remove one consequence at a time to retain a premise of each equivalence.
 export function independentAnswers(answers: Answers) {
   const core = { ...answers };
