@@ -113,7 +113,7 @@ function CellFrame({ result, children }: PropsWithChildren<{ result?: string }>)
     return () => highlight.cancel();
   }, [result]);
   return (
-    <div ref={ref} className='flex min-w-0 flex-col justify-center py-0.75'>
+    <div ref={ref} className='flex min-w-0 flex-col justify-center px-1 py-0.75'>
       {children}
     </div>
   );
@@ -445,10 +445,10 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
           />
         </div>
         <div className='divide-y overflow-hidden rounded-lg border text-[length:max(12px,0.8125rem)] leading-[max(16px,1rem)]'>
-          <div className='hidden grid-cols-[1fr_2fr_2fr] gap-x-1 bg-background px-1 py-1.5 text-center md:grid'>
-            <div className='font-math'>ℬ({domain})</div>
+          <div className='hidden grid-cols-[1fr_2fr_2fr] divide-x bg-background text-center md:grid'>
+            <div className='py-1.5 font-math'>ℬ({domain})</div>
             {sides.map(i => (
-              <div key={i} className='truncate px-2'>
+              <div key={i} className='truncate px-2 py-1.5'>
                 {selected[i] && caption(selected[i])}
               </div>
             ))}
@@ -458,13 +458,13 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
               .map((p, i) => ({ p, i }))
               .filter(({ i }) => i >= 2 === !!group && (visible(2 * i) || visible(2 * i + 1)));
             return shown.length ? (
-              <div key={group} className='divide-y'>
-                <div className='bg-secondary px-2.5 py-1.25 font-medium text-secondary-foreground'>
+              <div key={group}>
+                <div className='border-b bg-secondary px-2.5 py-1.25 font-medium text-secondary-foreground'>
                   {group ? 'II · ' + tx('tx.link.pairs') : 'I · ' + tx('tx.link.general')}
                 </div>
                 {shown.map(({ p, i }) => (
-                  <div key={p} className='grid gap-x-1 px-1 md:grid-cols-[1fr_2fr_2fr]'>
-                    <div className='flex items-center px-1.5 py-1'>{propertyName(p)}</div>
+                  <div key={p} className='grid md:grid-cols-[1fr_2fr_2fr] md:divide-x'>
+                    <div className='flex items-center px-2.5 py-1'>{propertyName(p)}</div>
                     {cell(2 * i)}
                     {cell(2 * i + 1)}
                   </div>
