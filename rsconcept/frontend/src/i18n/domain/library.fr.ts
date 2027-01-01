@@ -60,6 +60,8 @@ export const txLibraryFr: Record<string, string> = {
   'tx.lib.defineFormal.nominal': 'Constituantes définissantes',
   'tx.lib.defineFormal.structure': 'Domaine de définition',
   'tx.lib.defineFormal.function': 'Définition de fonction',
+  'tx.link.availability':
+    'La commande est disponible en mode édition si au moins deux concepts désignent des ensembles, ont été analysés avec succès et ne présentent aucune incompatibilité de types. Ils peuvent appartenir à la même composante connexe.',
   'tx.link.repair': 'Relier les concepts',
   'tx.link.success': 'Relation créée',
   'tx.link.concept': 'Concept de liaison',

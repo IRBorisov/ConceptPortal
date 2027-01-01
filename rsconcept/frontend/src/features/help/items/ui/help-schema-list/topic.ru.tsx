@@ -26,7 +26,7 @@ export function HelpSchemaListRu() {
       <p>
         На любой вкладке выберите «{tx('tx.general.editing')}» →{' '}
         <LinkTopic topic={HelpTopic.UI_LINK_CONCEPTS} text={tx('tx.link.repair')} />. Можно заранее выделить два
-        понятия, обозначающих множества.
+        понятия, обозначающих множества. {tx('tx.link.availability')}
       </p>
       <ul>
         <li>

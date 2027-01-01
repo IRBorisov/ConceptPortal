@@ -51,7 +51,7 @@ export function HelpSchemaGraphEn() {
       <p>
         On any tab, choose “{tx('tx.general.editing')}” →{' '}
         <LinkTopic topic={HelpTopic.UI_LINK_CONCEPTS} text={tx('tx.link.repair')} />. You can select two set-valued
-        concepts first.
+        concepts first. {tx('tx.link.availability')}
       </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>

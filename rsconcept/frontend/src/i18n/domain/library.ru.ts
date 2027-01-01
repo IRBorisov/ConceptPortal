@@ -62,6 +62,8 @@ export const txLibraryRu: Record<string, string> = {
   'tx.lib.defineFormal.nominal': 'Определяющие конституенты',
   'tx.lib.defineFormal.structure': 'Область определения',
   'tx.lib.defineFormal.function': 'Определение функции',
+  'tx.link.availability':
+    'Команда доступна в режиме редактирования КС, если хотя бы два понятия обозначают множества, успешно прошли анализ и не имеют расхождений типов. Они могут принадлежать одной компоненте связности.',
   'tx.link.repair': 'Связать понятия',
   'tx.link.success': 'Связь создана',
   'tx.link.concept': 'Связывающее понятие',

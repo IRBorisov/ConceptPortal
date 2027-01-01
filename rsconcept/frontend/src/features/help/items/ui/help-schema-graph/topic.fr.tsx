@@ -53,7 +53,7 @@ export function HelpSchemaGraphFr() {
       <p>
         Dans chaque onglet, choisissez « {tx('tx.general.editing')} » →{' '}
         <LinkTopic topic={HelpTopic.UI_LINK_CONCEPTS} text={tx('tx.link.repair')} />. Vous pouvez sélectionner au
-        préalable deux concepts désignant des ensembles.
+        préalable deux concepts désignant des ensembles. {tx('tx.link.availability')}
       </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>

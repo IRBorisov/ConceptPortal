@@ -61,6 +61,8 @@ export const txLibraryEn: Record<string, string> = {
   'tx.lib.defineFormal.nominal': 'Defining constituents',
   'tx.lib.defineFormal.structure': 'Domain of definition',
   'tx.lib.defineFormal.function': 'Function definition',
+  'tx.link.availability':
+    'The command is available when editing a schema with at least two set-valued concepts that pass analysis without a type mismatch. They may belong to the same connected component.',
   'tx.link.repair': 'Link concepts',
   'tx.link.success': 'Relation created',
   'tx.link.concept': 'Linking concept',

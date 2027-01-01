@@ -10,6 +10,7 @@ export function HelpLinkConceptsEn() {
         participation. Its value in a model is a set of employee–project pairs.
       </p>
       <h2>Define the relation</h2>
+      <p>{tx('tx.link.availability')}</p>
       <ol>
         <li>
           In an editable schema, choose “{tx('tx.general.editing')}” → “{tx('tx.link.repair')}” or use the list or graph

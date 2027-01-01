@@ -10,6 +10,7 @@ export function HelpLinkConceptsRu() {
         создаёт новое понятие «Участие в проекте». Его значение в модели — множество пар «сотрудник, проект».
       </p>
       <h2>Как задать отношение</h2>
+      <p>{tx('tx.link.availability')}</p>
       <ol>
         <li>
           Откройте редактируемую КС и выберите «{tx('tx.general.editing')}» → «{tx('tx.link.repair')}». В списке и на
