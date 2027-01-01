@@ -535,7 +535,7 @@ test('relation command opens from the passport and preserves explicit decisions'
   await manual.close();
   await expect(term).toHaveValue('Назначение');
   await dialog.getByRole('button', { name: 'Автор 1', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Остальным — «Свободно»' }).click();
+  await dialog.getByRole('button', { name: 'Остальные «Свободно»' }).click();
   await expect(dialog.getByRole('button', { name: 'Свободно', pressed: true })).toHaveCount(5);
   await expect(dialog.getByRole('button', { name: 'Следует 6', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Предпросмотр аксиом' })).toBeEnabled();
@@ -559,7 +559,7 @@ test('sandbox menu links two concepts in the connected starter schema', async ({
   );
   await dialog.getByRole('textbox', { name: 'Термин', exact: true }).fill('Дополнительная компетенция');
   await dialog.getByRole('textbox', { name: 'Конвенция', exact: true }).fill('Сотрудник развивает компетенцию.');
-  await dialog.getByRole('button', { name: 'Остальным — «Свободно»' }).click();
+  await dialog.getByRole('button', { name: 'Остальные «Свободно»' }).click();
   await dialog.getByRole('button', { name: 'Создать связь' }).click();
   await expect(dialog).toBeHidden();
   await page.goto('/sandbox?tab=1');

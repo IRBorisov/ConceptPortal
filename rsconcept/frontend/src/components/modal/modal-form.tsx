@@ -236,7 +236,6 @@ export function ModalForm({
                 <div
                   className={cn(
                     'pt-0.5 w-12',
-                    secondaryAction && 'order-first',
                     'text-muted-foreground cc-animate-color duration-fade',
                     canSubmit ? 'hover:text-constructive' : 'hover:text-destructive'
                   )}

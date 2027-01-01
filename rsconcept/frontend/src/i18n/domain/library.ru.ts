@@ -116,7 +116,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.link.inactive': 'Один участник',
   'tx.link.impossible': 'Несовместимо с другими ответами или исключает сравнение',
   'tx.link.empty': 'Нет решений в этой категории',
-  'tx.link.remainingFree': 'Остальным — «Свободно»',
+  'tx.link.remainingFree': 'Остальные «Свободно»',
   'tx.link.remainingFreeHint':
     'Выбрать «Свободно» для всех ячеек без ответа, даже скрытых фильтром. Ваши ответы и логические следствия сохранятся.',
   'tx.link.noConstraint': 'Не требовать и не запрещать свойство в этой ячейке.',
