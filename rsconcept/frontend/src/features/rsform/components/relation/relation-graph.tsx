@@ -55,7 +55,22 @@ function example({ property }: Question, positive: boolean, one: boolean) {
 }
 export function RelationGraph({ question, choice, one }: { question: Question; choice?: Choice; one: boolean }) {
   const tx = useTx();
-  if (!choice) return <span className='text-muted-foreground text-lg'>?</span>;
+  if (!choice) {
+    return (
+      <svg viewBox='0 0 116 45' aria-hidden className='h-11 w-28 text-muted-foreground'>
+        <g fill='none' stroke='currentColor' strokeWidth='1.5'>
+          <path d='M26 11 47 20 M26 33 47 24 M87 11 66 20 M87 33 66 24' strokeDasharray='3 3' />
+          <circle cx='23' cy='11' r='3' />
+          <circle cx='23' cy='33' r='3' />
+          <circle cx='90' cy='11' r='3' />
+          <circle cx='90' cy='33' r='3' />
+        </g>
+        <text x='56.5' y='28' textAnchor='middle' fill='currentColor' fontSize='17'>
+          ?
+        </text>
+      </svg>
+    );
+  }
   const free = choice === 'free';
   const groups = free
     ? [
