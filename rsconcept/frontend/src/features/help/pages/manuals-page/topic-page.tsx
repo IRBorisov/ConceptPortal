@@ -43,6 +43,7 @@ import { HelpCstClass } from '../../items/ui/help-cst-class';
 import { HelpCstStatus } from '../../items/ui/help-cst-status';
 import { HelpFormulaTree } from '../../items/ui/help-formula-tree';
 import { HelpLibrary } from '../../items/ui/help-library';
+import { HelpLinkConcepts } from '../../items/ui/help-link-concepts';
 import { HelpOssCard } from '../../items/ui/help-oss-card';
 import { HelpOssGraph } from '../../items/ui/help-oss-graph';
 import { HelpOssSidebar } from '../../items/ui/help-oss-sidebar';
@@ -113,6 +114,7 @@ function TopicPageContent({ topic, isSmall }: { topic: HelpTopic; isSmall: boole
   if (topic === HelpTopic.UI_OSS_GRAPH) return <HelpOssGraph />;
   if (topic === HelpTopic.UI_OSS_SIDEBAR) return <HelpOssSidebar />;
   if (topic === HelpTopic.UI_OSS_CARD) return <HelpOssCard />;
+  if (topic === HelpTopic.UI_LINK_CONCEPTS) return <HelpLinkConcepts />;
   if (topic === HelpTopic.UI_SUBSTITUTIONS) return <HelpSubstitutions />;
   if (topic === HelpTopic.UI_RELOCATE_CST) return <HelpRelocateCst />;
 

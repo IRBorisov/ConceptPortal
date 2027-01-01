@@ -25,10 +25,9 @@ vi.mock('../../pages/rsform-page/schema-edit-context', () => ({ useSchemaEdit })
 
 afterEach(cleanup);
 
-function openSurvey(selected: string[], extra = false) {
+function openSurvey(selected: string[], connected = false) {
   const data = schemaRSForm.parse(fixture.schema);
-  data.items = data.items.slice(0, 9);
-  if (extra) data.items.push({ ...data.items.find(c => c.alias === 'X2')!, id: 500001, alias: 'X3' });
+  data.items = data.items.slice(0, connected ? 10 : 9);
   const schema = loadRSForm(data);
   useSchemaEdit.mockReturnValue({
     schema,
@@ -45,20 +44,23 @@ function openSurvey(selected: string[], extra = false) {
 }
 const select = (label: string) => screen.getByRole<HTMLSelectElement>('combobox', { name: label });
 const choices = (label: string) => Array.from(select(label).options, o => o.text.split(' · ').at(-1));
-it('prefills the selected pair and lists only the corresponding component on each side', () => {
-  const schema = openSurvey(['X2', 'D1']);
-  expect(screen.getAllByRole('combobox')).toHaveLength(2);
-  expect(choices('Первое понятие')).toEqual(['X2']);
-  expect(choices('Второе понятие')).toEqual(['X1', 'S1', 'D1', 'D2', 'D3']);
-  expect(select('Второе понятие').value).toBe(String(schema.cstByAlias.get('D1')!.id));
+it('lists every eligible concept on both sides and preserves a same-component pair', () => {
+  const schema = openSurvey(['X1', 'D1']);
+  expect(choices('Левый множитель')).toEqual(['X1', 'X2', 'S1', 'D1', 'D2', 'D3']);
+  expect(choices('Правый множитель')).toEqual(choices('Левый множитель'));
+  const left = select('Левый множитель'),
+    right = select('Правый множитель');
+  const x1 = String(schema.cstByAlias.get('X1')!.id),
+    d1 = String(schema.cstByAlias.get('D1')!.id);
+  expect([left.value, right.value]).toEqual([x1, d1]);
+  fireEvent.change(left, { target: { value: d1 } });
+  expect([left.value, right.value]).toEqual([d1, x1]);
 });
-it('allows choosing a third component without changing the selected concept on the other side', () => {
-  const schema = openSurvey(['D1'], true);
-  const right = select('Вторая компонента связности');
-  expect(right.options).toHaveLength(2);
-  fireEvent.change(right, { target: { value: right.options[1].value } });
-  expect(choices('Второе понятие')).toEqual(['X3']);
-  expect(select('Первое понятие').value).toBe(String(schema.cstByAlias.get('D1')!.id));
+it('opens and previews a relation on an already connected schema', () => {
+  openSurvey([], true);
+  fireEvent.click(screen.getByRole('button', { name: 'Оставить остальные свободными' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Предпросмотр аксиом' }));
+  expect(screen.getByText('ℬ(X1 × X2)')).toBeTruthy();
 });
 it('lists helper definitions separately and keeps the answers on return', () => {
   openSurvey([]);
@@ -75,9 +77,9 @@ it('lists helper definitions separately and keeps the answers on return', () => 
   expect(screen.getByRole('button', { name: 'Предпросмотр аксиом' })).toBeTruthy();
 });
 
-it('focuses the first selector and intercepts Escape before editor shortcuts', () => {
+it('focuses the new term and intercepts Escape before editor shortcuts', () => {
   openSurvey([]);
-  const first = select('Первое понятие');
+  const first = screen.getByRole('textbox', { name: 'Термин' });
   expect(document.activeElement).toBe(first);
   const shortcut = vi.fn();
   first.addEventListener('keydown', shortcut);

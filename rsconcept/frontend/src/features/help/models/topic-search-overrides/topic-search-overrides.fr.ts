@@ -177,6 +177,10 @@ export const topicSearchOverridesFr: Record<HelpTopicValue, HelpSearchOverride> 
     searchText:
       'Passeport OSS. Nom, abréviation, description, accès et emplacement en bibliothèque, statistiques d’opérations par type et schémas attachés.'
   },
+  [HelpTopic.UI_LINK_CONCEPTS]: {
+    keywords: ['relier les concepts', 'domaine', 'relation', 'images', 'antécédents', 'totalité', 'unicité'],
+    searchText: 'Créer une relation binaire et des axiomes à partir de ses propriétés'
+  },
   [HelpTopic.UI_SUBSTITUTIONS]: {
     keywords: ['identifications', 'table identifications', 'substitutions', 'appariements', 'constituants'],
     searchText:

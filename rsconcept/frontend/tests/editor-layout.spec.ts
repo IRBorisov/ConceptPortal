@@ -497,7 +497,7 @@ test('relation dialog restores focus after preview and cancellation', async ({ p
     await page.goto('/rsforms/734?tab=' + tab);
     const launcher = page.getByRole('button', { name: 'Связать понятия' });
     await launcher.press('Enter');
-    const first = page.getByRole('combobox', { name: 'Первое понятие' });
+    const first = page.getByRole('textbox', { name: 'Термин', exact: true });
     await expect(first).toBeFocused();
     await page.getByRole('button', { name: /Осталось/ }).click();
     const free = page.getByRole('button', { name: 'Свободно', exact: true });
@@ -523,6 +523,16 @@ test('relation command opens from the passport and preserves explicit decisions'
   await page.getByRole('button', { name: 'Связать понятия' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Требую', exact: true }).first().click();
+  const term = dialog.getByRole('textbox', { name: 'Термин', exact: true });
+  await term.fill('Назначение');
+  await api.setupAuth(page.context());
+  const opened = page.context().waitForEvent('page');
+  await dialog.locator('#help-ui-link-concepts').getByRole('button').click();
+  const manual = await opened;
+  await expect(manual).toHaveURL(/\/manuals\?topic=ui-link-concepts$/);
+  await expect(manual.getByRole('heading', { level: 1, name: 'Связывание понятий' })).toBeVisible();
+  await manual.close();
+  await expect(term).toHaveValue('Назначение');
   await dialog.getByRole('button', { name: 'Оставить остальные свободными' }).click();
   await expect(dialog.getByRole('button', { name: 'Предпросмотр аксиом' })).toBeEnabled();
   await expect(dialog.getByRole('button', { name: 'Требую', pressed: true })).toHaveCount(1);
@@ -531,4 +541,26 @@ test('relation command opens from the passport and preserves explicit decisions'
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(edit).toBeFocused();
+});
+
+test('sandbox menu links two concepts in the connected starter schema', async ({ page }) => {
+  await page.goto('/sandbox?tab=3');
+  await expect(page.locator('.react-flow__edge').first()).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Редактирование', exact: true }).click();
+  await page.getByText('Связать понятия', { exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('combobox', { name: 'Левый множитель' }).locator('option:checked')).toContainText('X1');
+  await expect(dialog.getByRole('combobox', { name: 'Правый множитель' }).locator('option:checked')).toContainText(
+    'X2'
+  );
+  await dialog.getByRole('textbox', { name: 'Термин', exact: true }).fill('Дополнительная компетенция');
+  await dialog.getByRole('textbox', { name: 'Конвенция', exact: true }).fill('Сотрудник развивает компетенцию.');
+  await dialog.getByRole('button', { name: 'Оставить остальные свободными' }).click();
+  await dialog.getByRole('button', { name: 'Создать связь' }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto('/sandbox?tab=1');
+  const created = page.getByText('Дополнительная компетенция', { exact: true });
+  await expect(created.first()).toBeVisible();
+  await page.reload();
+  await expect(created.first()).toBeVisible();
 });

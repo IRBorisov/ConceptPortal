@@ -24,16 +24,9 @@ export function HelpSchemaListFr() {
     <>
       <h1>{tx('tx.schema.list')}</h1>
       <p>
-        En mode édition d’un schéma disjoint, vous pouvez sélectionner un concept ou deux concepts de composantes
-        différentes et cliquer sur <b>{tx('tx.link.repair')}</b>. Chaque liste présente les concepts de sa composante.
-        S’il y a plus de deux composantes, choisissez d’abord les deux composantes. Après toutes les réponses, ouvrez «{' '}
-        {tx('tx.link.preview')} » pour vérifier la relation, les concepts auxiliaires et les axiomes. Fermez l’aperçu
-        pour revenir aux réponses. Saisissez un terme et une convention et cliquez sur « {tx('tx.link.create')} » pour
-        enregistrer.
-      </p>
-      <p>
-        Dans chaque onglet, choisissez « {tx('tx.general.editing')} » → « {tx('tx.link.repair')} ». Définissez les
-        contraintes utiles, puis cliquez sur « {tx('tx.link.remainingFree')} ».
+        Dans chaque onglet, choisissez « {tx('tx.general.editing')} » →{' '}
+        <LinkTopic topic={HelpTopic.UI_LINK_CONCEPTS} text={tx('tx.link.repair')} />. Vous pouvez sélectionner au
+        préalable deux concepts désignant des ensembles.
       </p>
       <ul>
         <li>
