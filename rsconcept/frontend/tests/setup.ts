@@ -13,7 +13,7 @@ function seedDefaultLocale() {
   if (localStorage.getItem('portal.preferences')) {
     return;
   }
-  localStorage.setItem('portal.preferences', JSON.stringify({ state: { locale: 'ru' }, version: 5 }));
+  localStorage.setItem('portal.preferences', JSON.stringify({ state: { locale: 'ru' }, version: 7 }));
 }
 
 /** API transport blocks POST/PATCH/DELETE without `csrftoken` in `document.cookie`. Real Django responses set it; Playwright route mocks do not. */

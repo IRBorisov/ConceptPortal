@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -45,11 +46,37 @@ interface PreferencesStore {
   setPreferredPlayer: (value: VideoPlayerType) => void;
 }
 
+// Older settings may be partial. Keep known values and let Zustand fill new fields.
+const storedPreferences = z
+  .object({
+    locale: z.enum(['ru', 'en', 'fr']),
+    darkMode: z.boolean(),
+    showHelp: z.boolean(),
+    adminMode: z.boolean(),
+    libraryPagination: z.number().int().positive(),
+    showDataText: z.boolean(),
+    showExpressionControls: z.boolean(),
+    showOssSidePanel: z.boolean(),
+    disableCache: z.boolean(),
+    preferredPlayer: z.enum(videoPlayerTypes)
+  })
+  .partial();
+
+function migratePreferences(raw: unknown, version: number): Partial<PreferencesStore> {
+  if (version > 7) throw new Error('Unsupported preferences version');
+  const result = storedPreferences.safeParse(raw);
+  if (result.success) return result.data;
+  if (!raw || typeof raw !== 'object') return {};
+  const valid = { ...raw } as Record<string, unknown>;
+  for (const issue of result.error.issues) delete valid[String(issue.path[0])];
+  return storedPreferences.parse(valid);
+}
+
 // The next selection can arrive before the browser applies the previous transition.
 let pendingDarkMode: boolean | undefined;
 
 export const usePreferencesStore = create<PreferencesStore>()(
-  persist(
+  persist<PreferencesStore, [], [], Partial<PreferencesStore>>(
     (set, get) => ({
       locale: inferLocaleFromNavigator(),
       setLocale: value =>
@@ -122,6 +149,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
     }),
     {
       version: 7,
+      migrate: migratePreferences,
       name: localStorageKeys.preferences
     }
   )
