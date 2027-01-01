@@ -27,6 +27,7 @@ import { prefixes } from '@/utils/constants';
 import { prepareTooltip } from '@/utils/format';
 
 import { IconCstType } from '../../../components/icon-cst-type';
+import { RelationRepair } from '../../../components/relation/relation-repair';
 import { getCstTypeShortcut, labelCstType } from '../../../labels';
 import { hasActiveCstFilter, useCstSearchStore } from '../../../stores/cst-search';
 import { useSchemaEdit } from '../schema-edit-context';
@@ -127,6 +128,7 @@ export function ToolbarSchemaList({ className, onDeselectAll }: ToolbarSchemaLis
         className='hidden xs:block'
         disabled={isProcessing}
       />
+      <RelationRepair />
       <MiniButton
         title={prepareTooltip(tx('tx.cst.clone'), 'Alt + V')}
         aria-label={tx('tx.cst.clone')}

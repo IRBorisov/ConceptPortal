@@ -30,6 +30,10 @@ export function HelpSchemaListRu() {
         проверить отношение, вспомогательные понятия и аксиомы. Закройте предпросмотр для возврата к ответам. Для записи
         заполните термин и конвенцию и нажмите «{tx('tx.link.create')}».
       </p>
+      <p>
+        На любой вкладке откройте «{tx('tx.general.editing')}» → «{tx('tx.link.repair')}». Если нужны только некоторые
+        ограничения, задайте их и нажмите «{tx('tx.link.remainingFree')}».
+      </p>
       <ul>
         <li>
           <IconAlias className='inline-icon' />

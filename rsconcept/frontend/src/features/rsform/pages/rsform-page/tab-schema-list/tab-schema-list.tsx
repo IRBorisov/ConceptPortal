@@ -14,7 +14,6 @@ import { useMainHeight } from '@/stores/app-layout';
 import { usePreferencesStore } from '@/stores/preferences';
 import { withPreventDefault } from '@/utils/utils';
 
-import { RelationRepair } from '../../../components/relation/relation-repair';
 import { SelectionStatus } from '../../../components/selection-status';
 import { ConstituentsSearch } from '../../../components/view-constituents/constituents-search';
 import { useFilteredItems } from '../../../components/view-constituents/use-filtered-items';
@@ -191,7 +190,6 @@ export function TabSchemaList() {
             onDeselectAll={handleDeselectAll}
           />
         ) : null}
-        <RelationRepair className='xl:ml-auto' />
       </div>
 
       <ExportDropdown

@@ -55,6 +55,10 @@ export function HelpSchemaGraphEn() {
         inspect the relation, auxiliary concepts and axioms. Close the preview to return to the answers. Enter a term
         and a convention and click “{tx('tx.link.create')}” to save.
       </p>
+      <p>
+        From any tab, choose “{tx('tx.general.editing')}” → “{tx('tx.link.repair')}”. Set the constraints you need, then
+        click “{tx('tx.link.remainingFree')}”.
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>
           <h2>Graph settings</h2>

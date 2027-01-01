@@ -31,6 +31,10 @@ export function HelpSchemaListFr() {
         pour revenir aux réponses. Saisissez un terme et une convention et cliquez sur « {tx('tx.link.create')} » pour
         enregistrer.
       </p>
+      <p>
+        Dans chaque onglet, choisissez « {tx('tx.general.editing')} » → « {tx('tx.link.repair')} ». Définissez les
+        contraintes utiles, puis cliquez sur « {tx('tx.link.remainingFree')} ».
+      </p>
       <ul>
         <li>
           <IconAlias className='inline-icon' />
