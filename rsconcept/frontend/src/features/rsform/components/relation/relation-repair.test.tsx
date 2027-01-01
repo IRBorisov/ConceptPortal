@@ -69,7 +69,7 @@ it('lists every eligible concept on both sides and preserves a same-component pa
 });
 it('opens and previews a relation on an already connected schema', () => {
   openSurvey([], true);
-  fireEvent.click(screen.getByRole('button', { name: 'Оставить остальные свободными' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Остальным — «Свободно»' }));
   fireEvent.click(screen.getByRole('button', { name: 'Предпросмотр аксиом' }));
   expect(screen.getByText('ℬ(X1 × X2)')).toBeTruthy();
 });

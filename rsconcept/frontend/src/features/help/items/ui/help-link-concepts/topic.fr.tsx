@@ -22,9 +22,9 @@ export function HelpLinkConceptsFr() {
           appartient à la relation, par exemple « Le salarié fait partie de l’équipe du projet ».
         </li>
         <li>
-          Dans « {tx('tx.lib.defineFormal.structure')} », choisissez les facteurs X1 × X2. Les salariés sont à gauche et les projets à
-          droite. Choisir le facteur opposé inverse les deux. Tout changement de facteur réinitialise les décisions sur
-          les propriétés.
+          Dans « {tx('tx.lib.defineFormal.structure')} », choisissez les facteurs X1 × X2. Les salariés sont à gauche et
+          les projets à droite. Choisir le facteur opposé inverse les deux. Tout changement de facteur réinitialise les
+          décisions sur les propriétés.
         </li>
       </ol>
       <h2>Lire les propriétés</h2>
@@ -49,11 +49,23 @@ export function HelpLinkConceptsFr() {
           droite, comparez les équipes de deux projets distincts ayant des participants.
         </li>
       </ul>
+      <h2>Terminer le choix des propriétés</h2>
+      <p>
+        « {tx('tx.link.open')} » affiche les cases orange qui attendent une réponse. « {tx('tx.link.author')} » affiche
+        vos réponses et « {tx('tx.link.derived')} » les cases turquoise qui en découlent. Cliquez sur «{' '}
+        {tx('tx.link.all')} » pour revoir tout le tableau. Dans les diagrammes, les pointillés avec un point
+        d’interrogation indiquent une case sans réponse.
+      </p>
+      <p>
+        « {tx('tx.link.free')} » n’ajoute aucune contrainte dans la case choisie. <b>{tx('tx.link.remainingFree')}</b>
+        applique cette réponse à toutes les cases orange des deux colonnes, même celles masquées par un filtre. Vos
+        réponses et leurs conséquences restent inchangées. Vous pouvez ensuite modifier vos réponses ou consulter les
+        axiomes.
+      </p>
       <h2>Vérifier les axiomes</h2>
       <p>
         Pour affecter chaque salarié à exactement un projet, exigez l’unicité et la totalité à gauche. Les équipes de
-        projets distincts sont alors disjointes. Le système le déduit automatiquement. Cliquez sur «{' '}
-        {tx('tx.link.remainingFree')} » pour éviter toute contrainte supplémentaire.
+        projets distincts sont alors disjointes. Le système le déduit automatiquement.
       </p>
       <p>
         Ouvrez « {tx('tx.link.preview')} ». Vérifiez la structure ℬ(X1 × X2), les concepts auxiliaires, l’énoncé de

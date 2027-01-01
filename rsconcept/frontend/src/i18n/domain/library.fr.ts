@@ -113,8 +113,10 @@ export const txLibraryFr: Record<string, string> = {
   'tx.link.inactive': 'Un seul participant',
   'tx.link.impossible': 'Incompatible avec les autres réponses ou empêche la comparaison',
   'tx.link.empty': 'Aucune décision dans cette catégorie',
-  'tx.link.remainingFree': 'Laisser les autres propriétés libres',
-  'tx.link.noConstraint': 'Ne pas imposer de contrainte sur cette propriété',
+  'tx.link.remainingFree': 'Laisser le reste libre',
+  'tx.link.remainingFreeHint':
+    'Choisir « Libre » pour toutes les cases sans réponse, même celles masquées par un filtre. Vos réponses et leurs conséquences restent inchangées.',
+  'tx.link.noConstraint': 'Ne pas exiger ni interdire la propriété dans cette case.',
   'tx.link.create': 'Créer la relation',
   'tx.link.error': 'Impossible de créer la relation. Vérifiez les concepts et les données saisies.',
   'tx.link.active': 'Participants à la relation',
