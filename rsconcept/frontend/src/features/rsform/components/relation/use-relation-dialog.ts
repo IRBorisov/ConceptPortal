@@ -13,7 +13,7 @@ export function useRelationDialog<T extends HTMLElement>(close: () => void, acti
       if (!active || !target) return;
       const root = target.closest<HTMLElement>('[role="dialog"]') ?? target;
       const release = installInteractFocusContainment({ roots: [root], fallbackRoot: target });
-      (target.querySelector('select') ?? target).focus();
+      (target.querySelector<HTMLInputElement>('#relation-term') ?? target).focus();
       // The graph and list handle shortcuts before the modal's document listener.
       function handleEscape(event: KeyboardEvent) {
         if (event.key !== 'Escape') return;

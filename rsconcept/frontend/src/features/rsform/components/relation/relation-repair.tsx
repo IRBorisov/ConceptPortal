@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { useTx } from '@/i18n';
+import { type Constituenta } from '@rsconcept/domain/library';
 
 import { useUnsavedChanges } from '@/app';
+import { HelpTopic } from '@/features/help';
 
 import { Button, MiniButton } from '@/components/control';
 import { DropdownButton } from '@/components/dropdown';
@@ -17,7 +19,7 @@ import { useSchemaEdit } from '../../pages/rsform-page/schema-edit-context';
 import { analyzeAnswers, type Answers, type Choice, rows, type Side } from './answers';
 import { AxiomPreview } from './axiom-preview';
 import { interpretation } from './interpretation';
-import { buildRelation, initialPair, propertyName, type Role, rolesFor, rolesInComponent } from './relation';
+import { buildRelation, initialPair, propertyName, rolesFor } from './relation';
 import { RelationGraph } from './relation-graph';
 import { useRelationDialog } from './use-relation-dialog';
 
@@ -36,7 +38,7 @@ function useRelationLauncher() {
   const modified = useModificationStore(state => state.isModified);
   const { promptUnsaved } = useUnsavedChanges();
   const roles = isContentEditable ? rolesFor(schema) : [];
-  const available = roles.some(r => r.group !== roles[0].group);
+  const available = roles.length >= 2;
   async function start(button: HTMLButtonElement) {
     if (modified && (await promptUnsaved()) === 'cancel') return;
     launcher.current = button;
@@ -91,12 +93,10 @@ const input = 'h-9 w-full min-w-0 border bg-input px-2 focus-outline';
 type Filter = 'all' | 'author' | 'derived' | 'open';
 const sides = [0, 1] as const;
 
-function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
+function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) {
   const tx = useTx();
   const { schema, selectedCst, createRelation, isProcessing } = useSchemaEdit();
-  const [ids, setIds] = useState(() => initialPair(roles, selectedCst));
-  const components = new Map<number, Role>();
-  for (const role of roles) if (!components.has(role.group)) components.set(role.group, role);
+  const [ids, setIds] = useState(() => initialPair(schema, selectedCst));
   const [term, setTerm] = useState('');
   const [convention, setConvention] = useState('');
   const [preview, setPreview] = useState(false);
@@ -107,9 +107,10 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   const { cells, valid } = analyzeAnswers(answers);
-  const selected = ids.map(id => roles.find(r => r.item.id === id));
-  const missing = selected.some(r => !r) || selected[0]?.group === selected[1]?.group;
-  const caption = ({ item }: Role) =>
+  const selected = ids.map(id => roles.find(r => r.id === id));
+  const domain = selected.map(item => item?.alias).join(' × ');
+  const missing = selected.some(r => !r) || ids[0] === ids[1];
+  const caption = (item: Constituenta) =>
     item.term_resolved.trim() ? item.term_resolved + ' · ' + item.alias : item.alias;
   const count = (source: Filter) =>
     cells.filter(c => (source === 'all' ? c.source !== 'open' : c.source === source)).length;
@@ -128,14 +129,13 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
     setError(false);
   }
   function change(side: Side, id: number) {
-    const target = roles.find(r => r.item.id === id);
-    if (!target || target.group === selected[1 - side]?.group || id === ids[side]) return;
+    const target = roles.find(r => r.id === id);
+    if (!target || id === ids[side]) return;
     const next: [number, number] = [...ids];
+    if (id === ids[1 - side]) next[1 - side] = ids[side];
     next[side] = id;
     setIds(next);
     reset();
-    setTerm('');
-    setConvention('');
   }
   function answer(index: number, choice: Choice) {
     setAnswers(prev => ({ ...prev, [index]: prev[index] === choice ? undefined : choice }));
@@ -209,7 +209,7 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
                               c.property,
                               choice === 'require',
                               (label && caption(label)) || '',
-                              selected[1 - c.side]?.item.term_resolved || selected[1 - c.side]?.item.alias || ''
+                              selected[1 - c.side]?.term_resolved || selected[1 - c.side]?.alias || ''
                             )
                     }
                     className='min-h-7 px-1 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground disabled:opacity-40'
@@ -247,7 +247,9 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
     );
   return (
     <ModalForm
-      header={tx('tx.link.title')}
+      header={tx('tx.link.newConcept')}
+      helpTopic={HelpTopic.UI_LINK_CONCEPTS}
+      openManualInNewTab
       closeOnSubmit={false}
       containFocus
       onHide={close}
@@ -264,71 +266,55 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
       <fieldset
         ref={form}
         disabled={saving}
-        className='min-w-0 space-y-3 px-2 text-sm sm:px-4'
+        className='min-w-0 space-y-2 px-2 text-sm sm:px-4'
         onKeyDown={e => {
           if (e.key !== 'Escape') e.stopPropagation();
         }}
       >
-        <div className='grid gap-3 sm:grid-cols-2'>
-          {sides.map(side => (
-            <div className='min-w-0 space-y-1' key={side}>
-              {components.size > 2 ? (
-                <>
-                  <Label
-                    htmlFor={'relation-group-' + side}
-                    text={side ? tx('tx.link.rightComponent') : tx('tx.link.leftComponent')}
-                  />
-                  <select
-                    id={'relation-group-' + side}
-                    className={input}
-                    value={selected[side]?.group}
-                    onChange={e => {
-                      const role = components.get(Number(e.target.value));
-                      if (role) change(side, role.item.id);
-                    }}
-                  >
-                    {Array.from(components.values())
-                      .filter(r => r.group !== selected[1 - side]?.group)
-                      .map(r => (
-                        <option key={r.group} value={r.group}>
-                          {tx('tx.link.component', { name: caption(r) })}
-                        </option>
-                      ))}
-                  </select>
-                </>
-              ) : null}
-              <Label htmlFor={'relation-role-' + side} text={side ? tx('tx.link.right') : tx('tx.link.left')} />
-              <select
-                id={'relation-role-' + side}
-                className={input}
-                value={ids[side]}
-                onChange={e => change(side, Number(e.target.value))}
-              >
-                {rolesInComponent(roles, ids[side]).map(r => (
-                  <option key={r.item.id} value={r.item.id}>
-                    {caption(r)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-        <div className='grid gap-3 sm:grid-cols-[1fr_2fr]'>
-          <TextInput
-            className='min-w-0'
-            id='relation-term'
-            label={tx('tx.lang.term')}
-            value={term}
-            onChange={e => setTerm(e.target.value)}
-          />
-          <TextInput
-            className='min-w-0'
-            id='relation-convention'
-            label={tx('tx.lib.convention')}
-            placeholder={tx('tx.link.hint')}
-            value={convention}
-            onChange={e => setConvention(e.target.value)}
-          />
+        <div className='grid items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]'>
+          <Label htmlFor='relation-term' text={tx('tx.lang.term')} />
+          <div className='grid min-w-0 gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
+            <TextInput
+              className='min-w-0'
+              id='relation-term'
+              placeholder={tx('tx.link.termHint')}
+              value={term}
+              onChange={e => setTerm(e.target.value)}
+            />
+            <TextInput
+              dense
+              className='min-w-0'
+              id='relation-convention'
+              label={tx('tx.lib.convention')}
+              placeholder={tx('tx.link.hint', { domain })}
+              value={convention}
+              onChange={e => setConvention(e.target.value)}
+            />
+          </div>
+          <Label text={tx('tx.lib.defineFormal.structure')} />
+          <div className='grid min-w-0 items-center gap-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3'>
+            {sides.map(side => (
+              <Fragment key={side}>
+                {side === 1 ? (
+                  <span className='text-center font-math text-lg leading-none' aria-hidden>
+                    ×
+                  </span>
+                ) : null}
+                <select
+                  aria-label={side ? tx('tx.link.right') : tx('tx.link.left')}
+                  className={input}
+                  value={ids[side]}
+                  onChange={e => change(side, Number(e.target.value))}
+                >
+                  {roles.map(item => (
+                    <option key={item.id} value={item.id}>
+                      {caption(item)}
+                    </option>
+                  ))}
+                </select>
+              </Fragment>
+            ))}
+          </div>
         </div>
         <div className='flex flex-wrap items-center gap-1'>
           {(['all', 'author', 'derived', 'open'] as const).map(f => (
@@ -345,7 +331,7 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
         </div>
         <div className='divide-y overflow-hidden border'>
           <div className='hidden grid-cols-[1fr_2fr_2fr] divide-x bg-background py-2 text-center font-medium md:grid'>
-            <div className='font-math'>ℬ({selected.map(r => r?.item.alias).join(' × ')})</div>
+            <div className='font-math'>ℬ({domain})</div>
             {sides.map(i => (
               <div key={i} className='truncate px-2'>
                 {selected[i] && caption(selected[i])}

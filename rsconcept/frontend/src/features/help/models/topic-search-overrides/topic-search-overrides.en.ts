@@ -150,6 +150,10 @@ export const topicSearchOverridesEn: Record<HelpTopicValue, HelpSearchOverride> 
     searchText:
       'OSS passport. Name, abbreviation, description, access and library location, operation statistics by type and attached schemas.'
   },
+  [HelpTopic.UI_LINK_CONCEPTS]: {
+    keywords: ['link concepts', 'domain', 'relation', 'images', 'preimages', 'coverage', 'uniqueness'],
+    searchText: 'Create a binary relation and axioms from its properties'
+  },
   [HelpTopic.UI_SUBSTITUTIONS]: {
     keywords: ['identifications', 'identification table', 'substitutions', 'matching', 'constituents'],
     searchText: 'Identification table. Match and identify constituents, manage substitutions and links.'

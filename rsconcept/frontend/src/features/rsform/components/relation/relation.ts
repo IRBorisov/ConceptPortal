@@ -1,6 +1,5 @@
 import { globalTx } from '@/i18n';
 import { type Constituenta, CstType, type RSForm } from '@rsconcept/domain/library';
-import { analyzeConnectivity } from '@rsconcept/domain/library/oss-api';
 import {
   analyzeConstituentType,
   generateAlias,
@@ -13,36 +12,32 @@ import { type CreateConstituentsBatchDTO, schemaCreateConstituentsBatch } from '
 import { analyzeAnswers, type Answers, independentAnswers, type Property, type Side } from './answers';
 import { interpretation } from './interpretation';
 
-export interface Role {
-  item: Constituenta;
-  group: number;
+export function rolesFor(schema: RSForm): Constituenta[] {
+  return schema.items.filter(
+    c => c.effectiveType?.typeID === TypeID.collection && c.analysis.success && !c.is_type_mismatch
+  );
 }
 
-export function initialPair(roles: Role[], selection: number[]): [number, number] {
-  const byId = new Map(roles.map(r => [r.item.id, r]));
-  const selected = selection.map(id => byId.get(id)).filter(r => !!r);
-  const first = selected[0] ?? roles[0];
-  const second = selected.find(r => r.group !== first.group) ?? roles.find(r => r.group !== first.group);
-  if (!second) throw Error('Two distinct components are required');
-  return [first.item.id, second.item.id];
-}
+export function initialPair(schema: RSForm, selection: number[]): [number, number] {
+  const ids = rolesFor(schema).map(item => item.id);
+  if (ids.length < 2) throw Error('Two distinct concepts are required');
+  const eligible = new Set(ids);
+  const selected = selection.filter(id => eligible.has(id));
+  const first = selected[0] ?? ids[0];
+  const explicit = selected.find(id => id !== first);
+  if (explicit !== undefined) return [first, explicit];
 
-export function rolesInComponent(roles: Role[], id: number) {
-  const group = roles.find(r => r.item.id === id)?.group;
-  return roles.filter(r => r.group === group);
-}
-
-export function rolesFor(schema: RSForm): Role[] {
-  const groups = new Map<number, number>();
-  for (const { members } of analyzeConnectivity(schema).components) {
-    for (const id of members) groups.set(id, members[0]);
+  // Only the default needs connectivity. Follow formal dependencies both ways,
+  // including isolated terms without a primitive in their component.
+  const component = new Set([first]);
+  for (const id of component) {
+    const node = schema.graph.at(id);
+    if (!node) continue;
+    for (const input of node.inputs) component.add(input);
+    for (const output of node.outputs) component.add(output);
   }
-  return schema.items
-    .filter(
-      c =>
-        groups.has(c.id) && c.effectiveType?.typeID === TypeID.collection && c.analysis.success && !c.is_type_mismatch
-    )
-    .map(item => ({ item, group: groups.get(item.id)! }));
+  const second = ids.find(id => !component.has(id)) ?? (ids[0] === first ? ids[1] : ids[0]);
+  return [first, second];
 }
 
 export function propertyName(property: Property) {
@@ -65,12 +60,12 @@ export function buildRelation(
   convention: string
 ): CreateConstituentsBatchDTO {
   const options = rolesFor(schema);
-  const roles = ids.map(id => options.find(r => r.item.id === id));
+  const roles = ids.map(id => options.find(r => r.id === id));
   const result = analyzeAnswers(answers);
   if (
     !roles[0] ||
     !roles[1] ||
-    roles[0].group === roles[1].group ||
+    ids[0] === ids[1] ||
     !result.valid ||
     result.cells.some(c => c.source === 'open') ||
     !term.trim() ||
@@ -98,7 +93,7 @@ export function buildRelation(
     });
     return alias;
   };
-  const concepts = [roles[0].item, roles[1].item];
+  const concepts = [roles[0], roles[1]];
   const domains = concepts.map(item => item.alias);
   const references = concepts.map(item => (item.term_resolved.trim() ? '@{' + item.alias + '|}' : item.alias));
   const s = add(CstType.STRUCTURED, 'ℬ(' + domains.join(' × ') + ')', term.trim(), convention.trim());

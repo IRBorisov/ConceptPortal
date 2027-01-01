@@ -7,7 +7,7 @@ import { loadRSForm } from '../../backend/rsform-loader';
 import { schemaRSForm } from '../../backend/types';
 
 import { analyzeAnswers, type Answers, independentAnswers, profileCount, properties } from './answers';
-import { buildRelation, initialPair, previewAxioms, rolesFor, rolesInComponent } from './relation';
+import { buildRelation, initialPair, previewAxioms, rolesFor } from './relation';
 
 const free: Answers = Object.fromEntries(properties.map(q => [q.index, 'free']));
 function schema() {
@@ -16,31 +16,30 @@ function schema() {
   return data;
 }
 
-describe('Link disconnected components', () => {
-  it('ignores isolated expressions outside the formal components reported by the portal', () => {
+describe('Link concepts', () => {
+  it('accepts isolated set-valued terms', () => {
     const dto = schema();
     dto.items.push({ ...dto.items.find(c => c.alias === 'D1')!, alias: 'D4', id: 500001, definition_formal: '{1}' });
     const s = loadRSForm(dto);
     expect(s.cstByAlias.get('D4')!.analysis.success).toBe(true);
-    expect(rolesFor(s).some(r => r.item.alias === 'D4')).toBe(false);
+    expect(rolesFor(s).some(r => r.alias === 'D4')).toBe(true);
+    expect(buildRelation(s, [500001, s.items[0].id], free, 'R', 'r').items[0].definition_formal).toBe('ℬ(D4 × X1)');
   });
-  it('keeps each selector in its own component and honors the selected roles', () => {
+  it('prefers independent components unless a pair was explicitly selected', () => {
     const dto = schema();
     dto.items.push({ ...dto.items.find(c => c.alias === 'X2')!, alias: 'X3', id: 500001 });
     const s = loadRSForm(dto);
-    const roles = rolesFor(s);
     const [x1, x2, x3, d1] = ['X1', 'X2', 'X3', 'D1'].map(alias => s.cstByAlias.get(alias)!.id);
-    expect(initialPair(roles, [])).toEqual([x1, x2]);
-    expect(initialPair(roles, [d1])).toEqual([d1, x2]);
-    expect(initialPair(roles, [x2])).toEqual([x2, x1]);
-    expect(initialPair(roles, [x3, d1])).toEqual([x3, d1]);
-    expect(initialPair(roles, [d1, x3])).toEqual([d1, x3]);
-    expect(initialPair(roles, [d1, x1])).toEqual([d1, x2]);
-    expect(rolesInComponent(roles, x2).map(r => r.item.id)).toEqual([x2]);
-    expect(rolesInComponent(roles, x3).map(r => r.item.id)).toEqual([x3]);
-    expect(rolesInComponent(roles, d1).map(r => r.item.alias)).toEqual(['X1', 'S1', 'D1', 'D2', 'D3']);
-    expect(rolesInComponent(roles, -1)).toEqual([]);
-    expect(() => buildRelation(s, [x1, d1], free, 'R', 'r')).toThrow();
+    expect(initialPair(s, [])).toEqual([x1, x2]);
+    expect(initialPair(s, [d1])).toEqual([d1, x2]);
+    expect(initialPair(s, [x2])).toEqual([x2, x1]);
+    expect(initialPair(s, [x3, d1])).toEqual([x3, d1]);
+    expect(initialPair(s, [d1, x3])).toEqual([d1, x3]);
+    expect(initialPair(s, [d1, x1])).toEqual([d1, x1]);
+    expect(initialPair(s, [d1, d1])).toEqual([d1, x2]);
+    expect(buildRelation(s, [x1, d1], free, 'R', 'r').items[0].definition_formal).toBe('ℬ(X1 × D1)');
+    expect(() => buildRelation(s, [x1, x1], free, 'R', 'r')).toThrow();
+    expect(() => buildRelation(s, [x1, s.cstByAlias.get('A1')!.id], free, 'R', 'r')).toThrow();
     expect(s.items).toHaveLength(10);
   });
   it('previews the complete creation batch, including shared helpers just once', () => {
@@ -66,11 +65,11 @@ describe('Link disconnected components', () => {
     expect(analyzeAnswers({ 0: 'require', 6: 'require' }).cells[5].inactive).toBe(true);
     expect(independentAnswers({ 0: 'require', 5: 'require' })).toHaveLength(1);
   });
-  it('uses the current component boundaries and validates each formula before insertion', () => {
+  it('allows further relations after joining components and validates each formula', () => {
     const dto = schema();
     const s = loadRSForm(dto);
     const pair: [number, number] = [s.cstByAlias.get('D1')!.id, s.cstByAlias.get('X2')!.id];
-    expect(new Set(rolesFor(s).map(r => r.group)).size).toBe(2);
+
     for (const { index } of properties)
       for (const v of ['require', 'forbid'] as const) {
         const batch = buildRelation(s, pair, { ...free, [index]: v }, 'R', 'r');
@@ -95,9 +94,9 @@ describe('Link disconnected components', () => {
           definition_resolved: ''
         }));
         const next = loadRSForm({ ...dto, items: [...dto.items, ...added] });
-        expect(new Set(rolesFor(next).map(r => r.group)).size).toBe(1);
+
         expect(next.items.slice(-added.length).every(c => c.analysis.success)).toBe(true);
-        expect(() => buildRelation(next, pair, free, 'R', 'r')).toThrow();
+        expect(buildRelation(next, pair, free, 'R', 'r').items[0].definition_formal).toBe('ℬ(D1 × X2)');
       }
     const draft = previewAxioms({ schema: s, ids: pair, answers: free, term: '', convention: '' });
     expect(draft.map(c => c.cst_type)).toEqual([CstType.STRUCTURED, CstType.TERM, CstType.TERM, CstType.STATEMENT]);
