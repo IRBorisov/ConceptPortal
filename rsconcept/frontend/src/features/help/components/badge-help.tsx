@@ -78,6 +78,7 @@ export function BadgeHelp({
   const tx = useTx();
   const { elementRef, isOpen, handleBlur, toggle, hide } = useDropdown();
 
+  const [previewKey, resetPreview] = React.useReducer((key: number) => key + 1, 0);
   const hasTour = Boolean(tourID);
   if (!showHelp && !hasTour) {
     return null;
@@ -102,6 +103,8 @@ export function BadgeHelp({
     event?.preventDefault();
     event?.stopPropagation();
     hide();
+    // Unmount the preview to cancel a pending hover timer while the manual opens.
+    if (openManualInNewTab) resetPreview();
     router.push({ path: urls.help_topic(topic), newTab: openManualInNewTab });
   }
 
@@ -112,7 +115,7 @@ export function BadgeHelp({
       toggle();
       return;
     }
-    router.push({ path: urls.help_topic(topic), newTab: openManualInNewTab });
+    handleOpenManual();
   }
 
   return (
@@ -155,6 +158,7 @@ export function BadgeHelp({
       ) : null}
       {showManualTooltip ? (
         <Tooltip
+          key={previewKey}
           delayShow={500}
           clickable
           anchorSelect={`#${anchorId}`}

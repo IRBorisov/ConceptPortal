@@ -90,7 +90,7 @@ export function useRelationMenu(hideMenu: () => void, button: React.RefObject<HT
 }
 
 const toggleStyle =
-  'aria-pressed:cc-selected aria-pressed:border-primary-border aria-pressed:enabled:hover:bg-selected aria-pressed:enabled:hover:border-ring';
+  'font-normal aria-pressed:cc-selected aria-pressed:border-primary-border aria-pressed:enabled:hover:bg-selected aria-pressed:enabled:hover:border-ring';
 const input = 'h-9 w-full min-w-0 border bg-input px-2 focus-outline';
 type Filter = 'all' | 'author' | 'derived' | 'open';
 const sides = [0, 1] as const;
@@ -174,20 +174,24 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
     const one = cells[c.side].value === 'require' || cells[c.side].implied === 'require';
     const label = selected[c.side];
     return (
-      <div key={index} className='min-w-0 px-2 py-1'>
+      <div
+        key={index}
+        className={cn(
+          'flex min-w-0 flex-col justify-center p-1',
+          c.source === 'open' && 'bg-accent-orange/25',
+          c.source === 'derived' && 'bg-accent-teal/20'
+        )}
+      >
         <span className='text-xs text-muted-foreground md:hidden'>{label && caption(label)}</span>
         <div
-          className='flex flex-wrap items-center gap-2'
+          className='flex flex-wrap items-center justify-center gap-1'
           role='group'
           aria-label={label ? propertyName(c.property) + ' · ' + caption(label) : propertyName(c.property)}
         >
           {c.inactive ? (
-            <span className='flex-1 text-center text-xs text-muted-foreground'>{tx('tx.link.inactive')}</span>
+            <span className='min-w-[min(100%,15rem)] flex-1 text-center text-xs'>{tx('tx.link.inactive')}</span>
           ) : c.source === 'derived' && c.implied ? (
-            <span
-              className='flex-1 rounded-md bg-muted p-1.5 text-center font-medium text-foreground'
-              title={tx('tx.link.explain')}
-            >
+            <span className='min-w-[min(100%,15rem)] flex-1 py-1 text-center' title={tx('tx.link.explain')}>
               {c.implied === 'require' ? tx('tx.link.impliedYes') : tx('tx.link.impliedNo')}
             </span>
           ) : (
@@ -220,14 +224,9 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
               })}
             </div>
           )}
-          {diagrams && !!effective && !c.inactive ? (
-            <div
-              className={cn(
-                'flex h-11 w-24 shrink-0 items-center justify-center rounded-md',
-                c.source === 'derived' && 'bg-primary/5'
-              )}
-            >
-              <RelationGraph question={c} choice={effective} one={one} />
+          {diagrams ? (
+            <div className='flex h-11 w-24 shrink-0 items-center justify-center'>
+              {effective && !c.inactive ? <RelationGraph question={c} choice={effective} one={one} /> : null}
             </div>
           ) : null}
         </div>
@@ -258,6 +257,16 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
       canCancel={!saving}
       canSubmit={ready}
       validationHint={ready ? undefined : tx('tx.link.pending')}
+      secondaryAction={
+        complete
+          ? { text: tx('tx.link.preview'), onClick: () => setPreview(true), disabled: saving }
+          : {
+              text: tx('tx.link.remainingFree'),
+              onClick: leaveOpenFree,
+              disabled: saving || !count('open'),
+              title: tx('tx.link.noConstraint')
+            }
+      }
       submitText={tx('tx.link.create')}
       onSubmit={event => {
         event.preventDefault();
@@ -315,21 +324,45 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
             ))}
           </div>
         </div>
-        <div className='flex flex-wrap items-center gap-1'>
-          {(['all', 'author', 'derived', 'open'] as const).map(f => (
-            <Button
-              dense
-              key={f}
-              text={filters[f] + ' ' + count(f) + (f === 'all' ? '/' + cells.length : '')}
-              aria-pressed={f === filter}
-              className={cn(toggleStyle, 'px-2 py-1')}
-              onClick={() => setFilter(filter === f ? 'all' : f)}
-            />
-          ))}
-          <Checkbox label={tx('tx.link.diagrams')} className='ml-auto px-1' value={diagrams} onChange={setDiagrams} />
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button
+            className='font-normal max-md:order-first'
+            text={tx('tx.general.resetAll')}
+            disabled={!count('author')}
+            onClick={reset}
+          />
+          <div className='grid w-full grid-cols-2 gap-1 sm:w-[30rem] sm:grid-cols-4'>
+            {(['all', 'author', 'derived', 'open'] as const).map(f => (
+              <Button
+                dense
+                key={f}
+                icon={
+                  f === 'open' || f === 'derived' ? (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'size-2.5 shrink-0 rounded-xs',
+                        f === 'open' ? 'bg-accent-orange-foreground' : 'bg-accent-teal-foreground'
+                      )}
+                    />
+                  ) : undefined
+                }
+                text={filters[f] + ' ' + count(f) + (f === 'all' ? '/' + cells.length : '')}
+                aria-pressed={f === filter}
+                className={cn(toggleStyle, 'gap-1.5 px-2 py-1 tabular-nums')}
+                onClick={() => setFilter(filter === f ? 'all' : f)}
+              />
+            ))}
+          </div>
+          <Checkbox
+            label={tx('tx.link.diagrams')}
+            className='ml-auto px-1 max-md:order-first'
+            value={diagrams}
+            onChange={setDiagrams}
+          />
         </div>
         <div className='divide-y overflow-hidden border'>
-          <div className='hidden grid-cols-[1fr_2fr_2fr] divide-x bg-background py-2 text-center font-medium md:grid'>
+          <div className='hidden grid-cols-[1fr_2fr_2fr] divide-x bg-background py-2 text-center md:grid'>
             <div className='font-math'>ℬ({domain})</div>
             {sides.map(i => (
               <div key={i} className='truncate px-2'>
@@ -347,8 +380,8 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
                   {group ? 'II · ' + tx('tx.link.pairs') : 'I · ' + tx('tx.link.general')}
                 </div>
                 {shown.map(({ p, i }) => (
-                  <div key={p} className='grid items-center md:grid-cols-[1fr_2fr_2fr] md:divide-x'>
-                    <div className='px-3 py-2 font-medium'>{propertyName(p)}</div>
+                  <div key={p} className='grid md:grid-cols-[1fr_2fr_2fr] md:divide-x'>
+                    <div className='flex items-center px-3 py-2'>{propertyName(p)}</div>
                     {cell(2 * i)}
                     {cell(2 * i + 1)}
                   </div>
@@ -359,19 +392,6 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
           {filter !== 'all' && !count(filter) ? (
             <div className='p-6 text-center text-muted-foreground'>{tx('tx.link.empty')}</div>
           ) : null}
-        </div>
-        <div className='flex flex-wrap items-center justify-between gap-2'>
-          <Button text={tx('tx.general.resetAll')} disabled={!count('author')} onClick={reset} />
-          {complete ? (
-            <Button text={tx('tx.link.preview')} onClick={() => setPreview(true)} />
-          ) : (
-            <Button
-              text={tx('tx.link.remainingFree')}
-              title={tx('tx.link.noConstraint')}
-              disabled={!count('open')}
-              onClick={leaveOpenFree}
-            />
-          )}
         </div>
         {error || missing ? (
           <p role='alert' className='text-destructive'>
