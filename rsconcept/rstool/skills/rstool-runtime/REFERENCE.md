@@ -153,6 +153,8 @@ const preview = tool.previewStructure({ constituentId: 2 });
 
 Укажи числовой `constituentId` из состояния сессии либо оба поля `expression` и `cstType`. Смешанный или неполный ввод даёт `INVALID_EVALUATE_ARGUMENTS`.
 
+Для `S#` запрос по ID читает значение из модели без вычисления области определения. Для вычисления самой области передай её формулу как `expression` с `cstType: "term"`. Для множества по умолчанию возвращается `[]` со статусом `EMPTY`. Явное задание проверяй по наличию записи в `getModelState().items`.
+
 Результат — `{ success, value, status, statusName, iterations, cacheHits, diagnostics }`. `statusName` содержит имя статуса из таблицы. Даже при `success: true` проверь статус, значение и исходные данные. Ложная аксиома может быть успешно вычислена.
 
 `status` — статус вычисления КМ, **числовой** код `EvalStatus` (`@rsconcept/domain`); смысл — [DOMAIN.md](../../docs/DOMAIN.md):

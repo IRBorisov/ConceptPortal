@@ -246,6 +246,7 @@ await tool.setModelValues({
     { target: ids.S1, value: [[TUPLE_ID, 1, 2], [TUPLE_ID, 0, 1]] }
   ]
 });
+const edges = tool.evaluate({ constituentId: ids.S1 }); // две заданные пары
 const starts = tool.evaluate({ constituentId: ids.D1 }); // [0, 1], HAS_DATA
 const check = tool.evaluate({ expression: 'D1⊆X1', cstType: CstType.AXIOM }); // 1
 const recalc = tool.recalculateModel();

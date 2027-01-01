@@ -20,7 +20,7 @@ description: Запуск rstool, работа с сессиями, формул
 
 1. Бери ID из `getSessionState()`. Проверяй формулы через `analyzeExpression`. Применяй `applySchemaPatch({ items })` атомарно. После `best_effort` разбери `failed`, после синтеза сверь `aliasMapping`.
 2. Дожидайся каждой записи. В [setModelValues](../../docs/MODEL-TESTING.md) передай объект меток для `X#` и `C#`, значения по типизации для `S#`.
-3. В [evaluate](REFERENCE.md#evaluate) укажи `constituentId` либо `expression` и `cstType`. Сверь `success`, `statusName`, значение и диагностики. При пустом результате проверь `getModelState`.
+3. В [evaluate](REFERENCE.md#evaluate) укажи `constituentId` либо `expression` и `cstType`. Сверь `success`, `statusName`, значение и диагностики. При пустом результате проверь `getModelState`. Для `S#` запрос по ID возвращает значение структуры в модели.
 4. Сохраняй `exportSession()`, для Portal используй `exportPortal`. Один процесс на `persistenceDir`.
 
 ## Ошибки и очистка

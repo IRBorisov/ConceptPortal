@@ -94,7 +94,11 @@ export class ModelAdapter {
       throw new Error(`Unknown constituent: ${constituentId}`);
     }
     const engine = this.createEngine(session);
-    const result = engine.calculateCst(constituentId);
+    // Calculating a structure's formal expression would enumerate its domain.
+    const result =
+      cst.cstType === CstType.STRUCTURED
+        ? { value: engine.getCstValue(constituentId), errors: [], iterations: 0, cacheHits: 0 }
+        : engine.calculateCst(constituentId);
     const status = engine.getCstStatus(constituentId);
     return toPublicEvaluationResult(
       result.value,
