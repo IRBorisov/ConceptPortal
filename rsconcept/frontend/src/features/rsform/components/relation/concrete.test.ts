@@ -1,6 +1,16 @@
 import { expect, it } from 'vitest';
 
+import { CstType } from '@rsconcept/domain/library';
+import { RSEngine } from '@rsconcept/domain/library/rsengine';
+import { tuple } from '@rsconcept/domain/rslang/eval/value';
+
+import { schemaRSModel } from '../../../rsmodel/backend/types';
+import fixture from '../../../sandbox/models/starter-bundles/starter-bundle.ru.json';
+import { loadRSForm } from '../../backend/rsform-loader';
+import { schemaRSForm } from '../../backend/types';
+
 import { analyzeAnswers, type Answers, independentAnswers, profiles, properties } from './answers';
+import { previewAxioms } from './relation';
 
 // Row i is a bit set of the partners of i. These larger examples cover the
 // comparison patterns missing from the exhaustive 5 x 5 enumeration.
@@ -151,3 +161,39 @@ it('matches concrete nonempty relations in both directions, including both fulln
         }
     }
 }, 15000);
+
+it('evaluates every generated axiom on all 512 relations between two three-element sets', () => {
+  const dto = schemaRSForm.parse(fixture.schema);
+  dto.items = dto.items.slice(0, 2);
+  const schema = loadRSForm(dto);
+  const ids: [number, number] = [dto.items[0].id, dto.items[1].id];
+  const model = schemaRSModel.parse(fixture.model);
+  const bindings = ids.map(id => ({ id, type: 'basic', value: { 1: 'a', 2: 'b', 3: 'c' } }));
+  const free = Object.fromEntries(properties.map(q => [q.index, 'free']));
+  for (const { index, side, property } of properties) {
+    for (const choice of ['require', 'forbid'] as const) {
+      const draft = previewAxioms({ schema, ids, answers: { ...free, [index]: choice }, term: 'R', convention: 'r' });
+      const linked = loadRSForm({ ...dto, items: [...dto.items, ...draft] });
+      const axiom = draft.find(item => item.cst_type === CstType.AXIOM)!;
+      const engine = new RSEngine(model.id, {
+        setCstValue: () => Promise.resolve(),
+        clearValues: () => Promise.resolve()
+      });
+      for (let matrix = 0; matrix < 512; matrix++) {
+        const rows = [matrix & 7, (matrix >> 3) & 7, (matrix >> 6) & 7];
+        const images = side ? transpose(rows) : rows.filter(Boolean);
+        const pairs = rows.flatMap((row, i) => [1, 2, 3].filter(j => row & (1 << (j - 1))).map(j => tuple([i + 1, j])));
+        const expected =
+          property === 'full'
+            ? (images.length === 3) === (choice === 'require')
+            : !!(evaluate(images, side)[choice === 'require' ? 'yes' : 'no'] & (1 << index));
+        engine.loadData(linked, {
+          ...model,
+          items: [...bindings, { id: draft[0].id, type: 'shape:ℬ(*×*)', value: pairs }]
+        });
+        engine.recalculateAll();
+        expect(engine.getCstValue(axiom.id), JSON.stringify({ index, choice, rows })).toBe(Number(expected));
+      }
+    }
+  }
+}, 20000);
