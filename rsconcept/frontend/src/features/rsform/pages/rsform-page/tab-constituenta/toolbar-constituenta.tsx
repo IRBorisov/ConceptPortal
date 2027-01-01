@@ -16,7 +16,7 @@ import { useModificationStore } from '@/stores/modification';
 import { prepareTooltip } from '@/utils/format';
 import { isMac } from '@/utils/utils';
 
-import { PlacementButton } from '../../../components/placement-button';
+import { DefinitionChainButton, PlacementButton } from '../../../components/placement-button';
 import { useSchemaEdit } from '../schema-edit-context';
 
 interface ToolbarConstituentaProps {
@@ -107,6 +107,7 @@ export function ToolbarConstituenta({
         </>
       ) : null}
 
+      {activeCst && !isModified ? <DefinitionChainButton schema={schema} id={activeCst.id} /> : null}
       <BadgeHelp
         topic={HelpTopic.UI_SCHEMA_EDITOR}
         tourID={EditorTourID.CONCEPT_EDITOR}
