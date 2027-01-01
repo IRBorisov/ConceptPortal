@@ -253,7 +253,7 @@ test('a standalone schema shows definition support and keeps connectivity inside
   await expect(page.getByRole('button', { name: 'Анализ размещения в ОСС' })).toHaveCount(0);
   await chain.click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('listitem')).toHaveCount(3);
+  await expect(dialog.getByRole('listitem')).toHaveText([/^D2/, /^D1/, /^X1/]);
   await expect(dialog).toContainText('Опора конституенты');
   await expect(dialog).toContainText('D2 ← D1');
   await expect(dialog).toContainText('D1 ← X1');

@@ -20,10 +20,10 @@ export interface DefinitionChainProps {
 
 export function DefinitionChain() {
   const { schema, item, trigger } = useRsformDialogsStore(state => state.props as DefinitionChainProps);
-  const summary = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   useEffect(
-    function focusSummary() {
-      summary.current?.focus();
+    function focusList() {
+      list.current?.focus();
       return () => trigger.focus({ preventScroll: true });
     },
     [trigger]
@@ -37,18 +37,8 @@ export function DefinitionChain() {
       noFooterButton
       className='w-[min(38rem,calc(100dvw-2rem))] text-sm'
     >
-      <div ref={summary} tabIndex={-1} className='outline-hidden border-y bg-muted/40 px-4 py-3 space-y-2'>
-        <div className='flex items-center gap-3 font-medium'>
-          <BadgeConstituenta value={item} />
-          <span className='wrap-anywhere'>{item.term_resolved || labelCstType(item.cst_type)}</span>
-        </div>
-        <div className='flex items-center gap-2 flex-wrap'>
-          <span className='text-muted-foreground'>{tx('tx.placement.support')}</span>
-          {support.length ? support.map(c => <BadgeConstituenta key={c.id} value={c} />) : '—'}
-        </div>
-      </div>
-      <ol className='divide-y'>
-        {chain.map(c => {
+      <ol ref={list} tabIndex={-1} className='divide-y outline-hidden'>
+        {[...chain].reverse().map(c => {
           const parents = inputs.get(c.id) ?? [];
           return (
             <li key={c.id} className={cn('flex gap-3 px-4 py-3 items-start', c.id === item.id && 'bg-primary/5')}>
@@ -71,6 +61,10 @@ export function DefinitionChain() {
           );
         })}
       </ol>
+      <div className='flex flex-wrap items-center gap-2 border-t bg-muted/40 px-4 py-3'>
+        <span className='text-muted-foreground'>{tx('tx.placement.support')}</span>
+        {support.length ? support.map(c => <BadgeConstituenta key={c.id} value={c} />) : '—'}
+      </div>
     </ModalView>
   );
 }
