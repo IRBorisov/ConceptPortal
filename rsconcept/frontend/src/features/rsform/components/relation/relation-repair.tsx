@@ -89,6 +89,8 @@ export function useRelationMenu(hideMenu: () => void, button: React.RefObject<HT
   };
 }
 
+const toggleStyle =
+  'aria-pressed:cc-selected aria-pressed:border-primary-border aria-pressed:enabled:hover:bg-selected aria-pressed:enabled:hover:border-ring';
 const input = 'h-9 w-full min-w-0 border bg-input px-2 focus-outline';
 type Filter = 'all' | 'author' | 'derived' | 'open';
 const sides = [0, 1] as const;
@@ -183,7 +185,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
             <span className='flex-1 text-center text-xs text-muted-foreground'>{tx('tx.link.inactive')}</span>
           ) : c.source === 'derived' && c.implied ? (
             <span
-              className='flex-1 rounded-md bg-primary/10 p-1.5 text-center font-medium text-primary'
+              className='flex-1 rounded-md bg-muted p-1.5 text-center font-medium text-foreground'
               title={tx('tx.link.explain')}
             >
               {c.implied === 'require' ? tx('tx.link.impliedYes') : tx('tx.link.impliedNo')}
@@ -212,7 +214,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
                               selected[1 - c.side]?.term_resolved || selected[1 - c.side]?.alias || ''
                             )
                     }
-                    className='min-h-7 px-1 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground disabled:opacity-40'
+                    className={cn(toggleStyle, 'min-h-7 px-1 text-xs disabled:opacity-50')}
                   />
                 );
               })}
@@ -247,7 +249,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
     );
   return (
     <ModalForm
-      header={tx('tx.link.newConcept')}
+      header={tx('tx.link.concept')}
       helpTopic={HelpTopic.UI_LINK_CONCEPTS}
       openManualInNewTab
       closeOnSubmit={false}
@@ -261,7 +263,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
         event.preventDefault();
         void submit();
       }}
-      className='w-[min(66rem,95vw)] px-1 pb-2 sm:px-3'
+      className='w-[min(66rem,95vw)] px-1 pt-1 pb-2 sm:px-3'
     >
       <fieldset
         ref={form}
@@ -271,28 +273,25 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
           if (e.key !== 'Escape') e.stopPropagation();
         }}
       >
-        <div className='grid items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]'>
-          <Label htmlFor='relation-term' text={tx('tx.lang.term')} />
-          <div className='grid min-w-0 gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
-            <TextInput
-              className='min-w-0'
-              id='relation-term'
-              placeholder={tx('tx.link.termHint')}
-              value={term}
-              onChange={e => setTerm(e.target.value)}
-            />
-            <TextInput
-              dense
-              className='min-w-0'
-              id='relation-convention'
-              label={tx('tx.lib.convention')}
-              placeholder={tx('tx.link.hint', { domain })}
-              value={convention}
-              onChange={e => setConvention(e.target.value)}
-            />
-          </div>
+        <div className='grid min-w-0 items-center gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]'>
+          <Label className='sm:justify-self-end' htmlFor='relation-term' text={tx('tx.lang.term')} />
+          <TextInput
+            className='min-w-0'
+            id='relation-term'
+            placeholder={tx('tx.link.termHint')}
+            value={term}
+            onChange={e => setTerm(e.target.value)}
+          />
+          <Label className='sm:justify-self-end' htmlFor='relation-convention' text={tx('tx.lib.convention')} />
+          <TextInput
+            className='min-w-0'
+            id='relation-convention'
+            placeholder={tx('tx.link.hint', { domain })}
+            value={convention}
+            onChange={e => setConvention(e.target.value)}
+          />
           <Label text={tx('tx.lib.defineFormal.structure')} />
-          <div className='grid min-w-0 items-center gap-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3'>
+          <div className='grid min-w-0 items-center gap-1 sm:max-md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:contents'>
             {sides.map(side => (
               <Fragment key={side}>
                 {side === 1 ? (
@@ -323,7 +322,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
               key={f}
               text={filters[f] + ' ' + count(f) + (f === 'all' ? '/' + cells.length : '')}
               aria-pressed={f === filter}
-              className='px-2 py-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+              className={cn(toggleStyle, 'px-2 py-1')}
               onClick={() => setFilter(filter === f ? 'all' : f)}
             />
           ))}
