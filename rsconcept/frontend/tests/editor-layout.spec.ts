@@ -486,3 +486,27 @@ test('parse tree expressions leave room for the close button in both modes', asy
     await expect(dialog).toBeHidden();
   }
 });
+
+test('relation dialog restores focus after preview and cancellation', async ({ page, api }) => {
+  api.authAdmin();
+  const schema = createRSFormMock(734);
+  delete schema.version;
+  schema.items = [createCstMock(1, 'X1', CstType.BASE), createCstMock(2, 'X2', CstType.BASE)];
+  api.dataRSForms.set(schema.id, schema);
+  for (const tab of [1, 3]) {
+    await page.goto('/rsforms/734?tab=' + tab);
+    const launcher = page.getByRole('button', { name: 'Несвязная схема · Связать' });
+    await launcher.press('Enter');
+    const first = page.getByRole('combobox', { name: 'Первое понятие' });
+    await expect(first).toBeFocused();
+    await page.getByRole('button', { name: /Осталось/ }).click();
+    const free = page.getByRole('button', { name: 'Свободно', exact: true });
+    for (let i = 0; i < 12; i++) await free.first().click();
+    await page.getByRole('button', { name: 'Предпросмотр аксиом' }).click();
+    await expect(page.getByRole('list', { name: 'Вспомогательные понятия' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(first).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(launcher).toBeFocused();
+  }
+});

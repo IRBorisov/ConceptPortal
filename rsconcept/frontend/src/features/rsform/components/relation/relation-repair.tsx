@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useTx } from '@/i18n';
 
@@ -20,13 +20,23 @@ export function RelationRepair({ className }: { className?: string }) {
   const tx = useTx();
   const { schema, isContentEditable, isProcessing } = useSchemaEdit();
   const [open, setOpen] = useState(false);
+  const launcher = useRef<HTMLButtonElement | null>(null);
+  useEffect(
+    function restoreLauncherFocus() {
+      if (open) return;
+      launcher.current?.focus();
+      launcher.current = null;
+    },
+    [open]
+  );
   const modified = useModificationStore(state => state.isModified);
   const { promptUnsaved } = useUnsavedChanges();
   if (!isContentEditable) return null;
   const roles = rolesFor(schema);
   if (!roles.some(r => r.group !== roles[0].group)) return null;
-  async function start() {
+  async function start(button: HTMLButtonElement) {
     if (modified && (await promptUnsaved()) === 'cancel') return;
+    launcher.current = button;
     setOpen(true);
   }
   return (
@@ -38,7 +48,7 @@ export function RelationRepair({ className }: { className?: string }) {
           className
         )}
         disabled={isProcessing}
-        onClick={() => void start()}
+        onClick={event => void start(event.currentTarget)}
       >
         {tx('tx.link.repair')}
       </button>
