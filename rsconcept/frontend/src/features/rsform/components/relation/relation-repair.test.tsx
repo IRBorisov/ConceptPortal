@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import type { PropsWithChildren } from 'react';
+import type { ComponentProps, PropsWithChildren } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { IntlPreferencesProvider } from '@/i18n/intl-provider';
+
+import type { ModalForm } from '@/components/modal';
 
 import fixture from '../../../sandbox/models/starter-bundles/starter-bundle.ru.json';
 import { loadRSForm } from '../../backend/rsform-loader';
@@ -17,7 +19,16 @@ vi.hoisted(() => {
 vi.mock('@/app', () => ({ useUnsavedChanges: () => ({}) }));
 vi.mock('@/stores/modification', () => ({ useModificationStore: () => false }));
 vi.mock('@/components/modal', () => ({
-  ModalForm: ({ children }: PropsWithChildren) => <div>{children}</div>,
+  ModalForm: ({ children, secondaryAction }: ComponentProps<typeof ModalForm>) => (
+    <div>
+      {children}
+      {secondaryAction ? (
+        <button type='button' disabled={secondaryAction.disabled} onClick={secondaryAction.onClick}>
+          {secondaryAction.text}
+        </button>
+      ) : null}
+    </div>
+  ),
   ModalView: ({ children }: PropsWithChildren) => <div>{children}</div>
 }));
 const useSchemaEdit = vi.hoisted(() => vi.fn());

@@ -56,7 +56,7 @@ interface ModalFormProps extends ModalProps {
   canSubmit?: boolean;
 
   /** Optional action next to submit and cancel. */
-  secondaryAction?: { text: string; onClick: () => void; disabled?: boolean };
+  secondaryAction?: { text: string; title?: string; onClick: () => void; disabled?: boolean };
   /** Keep Tab navigation inside this modal, including its popovers. */
   containFocus?: boolean;
 
@@ -230,25 +230,23 @@ export function ModalForm({
               !secondaryAction && !validationHint && 'gap-12'
             )}
           >
-            <SubmitButton
-              autoFocus
-              text={resolvedSubmitText}
-              className={cn('min-w-28', secondaryAction && 'col-span-2')}
-              disabled={!canSubmit}
-            />
-            {secondaryAction ? <Button {...secondaryAction} className='min-w-28' /> : null}
-            {validationHint ? (
-              <div
-                className={cn(
-                  'pt-0.5 w-12',
-                  'text-muted-foreground cc-animate-color duration-fade',
-                  canSubmit ? 'hover:text-constructive' : 'hover:text-destructive'
-                )}
-                {...validationTooltip}
-              >
-                <IconAlert size='1.5rem' className='mx-auto' />
-              </div>
-            ) : null}
+            <div className={secondaryAction ? 'col-span-2 flex justify-center' : 'contents'}>
+              <SubmitButton autoFocus text={resolvedSubmitText} className='min-w-28' disabled={!canSubmit} />
+              {validationHint ? (
+                <div
+                  className={cn(
+                    'pt-0.5 w-12',
+                    secondaryAction && 'order-first',
+                    'text-muted-foreground cc-animate-color duration-fade',
+                    canSubmit ? 'hover:text-constructive' : 'hover:text-destructive'
+                  )}
+                  {...validationTooltip}
+                >
+                  <IconAlert size='1.5rem' className='mx-auto' />
+                </div>
+              ) : null}
+            </div>
+            {secondaryAction ? <Button {...secondaryAction} className='min-w-28 font-normal' /> : null}
             <Button text={tx('tx.general.cancel')} className='min-w-28' disabled={!canCancel} onClick={handleCancel} />
           </div>
         </form>
