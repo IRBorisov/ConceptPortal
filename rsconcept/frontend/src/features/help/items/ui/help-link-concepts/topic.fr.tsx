@@ -51,16 +51,19 @@ export function HelpLinkConceptsFr() {
       </ul>
       <h2>Terminer le choix des propriétés</h2>
       <p>
-        « {tx('tx.link.open')} » affiche les cases orange qui attendent une réponse. « {tx('tx.link.author')} » affiche
-        vos réponses et « {tx('tx.link.derived')} » les cases turquoise qui en découlent. Cliquez sur «{' '}
-        {tx('tx.link.all')} » pour revoir tout le tableau. Dans les diagrammes, les pointillés avec un point
-        d’interrogation indiquent une case sans réponse.
+        « {tx('tx.link.open')} » affiche les cases sans réponse encadrées en orange. « {tx('tx.link.author')} » affiche
+        vos réponses et « {tx('tx.link.derived')} » leurs conséquences. Cliquez sur « {tx('tx.link.all')} » pour revoir
+        tout le tableau. Les pointillés avec un point d’interrogation indiquent une case sans réponse.
+      </p>
+      <p>
+        Le symbole ⇒ indique une déduction. Survolez-la ou utilisez la touche Tab pour la sélectionner. Une infobulle
+        explique le résultat et un cadre turquoise indique les réponses dont il découle.
       </p>
       <p>
         « {tx('tx.link.free')} » n’ajoute aucune contrainte dans la case choisie. <b>{tx('tx.link.remainingFree')}</b>
-        applique cette réponse à toutes les cases orange des deux colonnes, même celles masquées par un filtre. Vos
-        réponses et leurs conséquences restent inchangées. Vous pouvez ensuite modifier vos réponses ou consulter les
-        axiomes.
+        applique cette réponse à toutes les cases sans réponse des deux colonnes, même celles masquées par un filtre.
+        Vos réponses et leurs conséquences restent inchangées. Vous pouvez ensuite modifier vos réponses ou consulter
+        les axiomes.
       </p>
       <h2>Vérifier les axiomes</h2>
       <p>

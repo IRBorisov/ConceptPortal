@@ -125,7 +125,7 @@ export const txLibraryEn: Record<string, string> = {
   'tx.link.image': 'Image set',
   'tx.link.inverse': 'Preimage',
   'tx.link.check': 'Relation coordinates belong to the selected concepts',
-  'tx.link.explain': 'Implied by decisions on properties',
+  'tx.link.explain': 'Implied by {reasons}',
   'tx.link.valid': 'Satisfied',
   'tx.link.pending': 'Enter the term and convention and resolve the remaining questions',
   'tx.lib.convention': 'Convention',

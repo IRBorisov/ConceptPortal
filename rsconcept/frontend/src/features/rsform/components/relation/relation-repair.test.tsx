@@ -73,6 +73,17 @@ it('opens and previews a relation on an already connected schema', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Предпросмотр аксиом' }));
   expect(screen.getByText('ℬ(X1 × X2)')).toBeTruthy();
 });
+it('identifies the decision behind an inference and removes the explanation on undo', () => {
+  openSurvey([]);
+  const requireOne = screen.getAllByRole('button', { name: 'Требую' })[0];
+  fireEvent.click(requireOne);
+  const notes = screen.getAllByRole('note');
+  expect(notes).toHaveLength(6);
+  expect(notes[0].getAttribute('aria-description')).toContain('X1 · Однозначность · Требую');
+  fireEvent.click(requireOne);
+  expect(screen.queryByRole('note')).toBeNull();
+});
+
 it('lists helper definitions separately and keeps the answers on return', () => {
   openSurvey([]);
   fireEvent.click(screen.getAllByRole('button', { name: 'Требую' })[0]);

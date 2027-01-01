@@ -124,7 +124,7 @@ export const txLibraryFr: Record<string, string> = {
   'tx.link.image': 'Ensemble image',
   'tx.link.inverse': 'Image réciproque',
   'tx.link.check': 'Appartenance des coordonnées aux concepts choisis',
-  'tx.link.explain': 'Déduit des décisions sur les propriétés',
+  'tx.link.explain': 'Déduit des réponses « {reasons} »',
   'tx.link.valid': 'Satisfait',
   'tx.link.pending': 'Renseignez le terme et la convention et répondez aux questions restantes',
   'tx.lib.convention': 'Convention',

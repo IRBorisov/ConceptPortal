@@ -127,7 +127,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.link.image': 'Образ',
   'tx.link.inverse': 'Прообраз',
   'tx.link.check': 'Принадлежность координат выбранным понятиям',
-  'tx.link.explain': 'Следует из решений по свойствам',
+  'tx.link.explain': 'Следует из ответов «{reasons}»',
   'tx.link.valid': 'Выполнено',
   'tx.link.pending': 'Заполните термин, конвенцию и все оставшиеся вопросы',
   'tx.lib.convention': 'Конвенция',
