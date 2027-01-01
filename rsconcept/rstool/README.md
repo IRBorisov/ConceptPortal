@@ -42,6 +42,8 @@ const result = tool.applySchemaPatch({
 });
 ```
 
+For a structure (`S#`), `evaluate({ constituentId })` reads its value in the model. To evaluate the domain itself, pass its formula as `expression` with `cstType: "term"`.
+
 ## Quick use (stdio wrapper)
 
 ```bash
