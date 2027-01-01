@@ -26,7 +26,7 @@ export function HelpSchemaListFr() {
       <p>
         Dans chaque onglet, choisissez « {tx('tx.general.editing')} » →{' '}
         <LinkTopic topic={HelpTopic.UI_LINK_CONCEPTS} text={tx('tx.link.repair')} />. Vous pouvez sélectionner au
-        préalable deux concepts désignant des ensembles.
+        préalable deux concepts désignant des ensembles. {tx('tx.link.availability')}
       </p>
       <ul>
         <li>

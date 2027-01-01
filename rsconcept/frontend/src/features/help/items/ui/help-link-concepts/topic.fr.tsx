@@ -10,6 +10,7 @@ export function HelpLinkConceptsFr() {
         participation aux projets. Sa valeur dans un modèle est un ensemble de couples salarié–projet.
       </p>
       <h2>Définir la relation</h2>
+      <p>{tx('tx.link.availability')}</p>
       <ol>
         <li>
           Dans un schéma modifiable, choisissez « {tx('tx.general.editing')} » → « {tx('tx.link.repair')} » ou utilisez
