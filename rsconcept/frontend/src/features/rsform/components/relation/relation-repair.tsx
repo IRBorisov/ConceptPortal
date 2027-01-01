@@ -226,7 +226,13 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
           )}
           {diagrams ? (
             <div className='flex h-11 w-24 shrink-0 items-center justify-center'>
-              {effective && !c.inactive ? <RelationGraph question={c} choice={effective} one={one} /> : null}
+              {c.inactive ? (
+                <span aria-hidden className='text-muted-foreground'>
+                  —
+                </span>
+              ) : (
+                <RelationGraph question={c} choice={effective} one={one} />
+              )}
             </div>
           ) : null}
         </div>
