@@ -1111,6 +1111,29 @@ describe('RSToolAgent modeling semantics', () => {
     expect(result.value).toBeNull();
   });
 
+  it('reads the interpretation of a structure by ID even when its domain is a computed set', async () => {
+    const tool = new RSToolAgent();
+    tool.createSession();
+    tool.applySchemaPatch({
+      items: [
+        { alias: 'X1' },
+        { alias: 'D1', definitionFormal: 'ℬ(X1)' },
+        { alias: 'S1', definitionFormal: 'ℬ(D1)' }
+      ]
+    });
+    await tool.setModelValues({ set: [{ target: 1, value: { 1: 'a', 2: 'b' } }] });
+    const read = () => tool.evaluate({ constituentId: 3 });
+    expect(read()).toMatchObject({ success: true, status: EvalStatus.EMPTY, value: [] });
+
+    await tool.setModelValues({ set: [{ target: 3, value: [[1]] }] });
+    expect(read()).toMatchObject({ success: true, status: EvalStatus.HAS_DATA, value: [[1]], diagnostics: [] });
+    expect(tool.evaluate({ expression: 'S1', cstType: CstType.TERM }).value).toEqual([[1]]);
+    expect(tool.evaluate({ constituentId: 2 }).value).toHaveLength(4);
+
+    await tool.setModelValues({ set: [{ target: 3, value: [] }] });
+    expect(read()).toMatchObject({ success: true, status: EvalStatus.EMPTY, value: [] });
+  });
+
   it('sets structured set values and evaluates projections', async () => {
     const tool = new RSToolAgent();
     const session = tool.createSession();
