@@ -39,7 +39,10 @@ interface IBundleContext {
   updateCrucial: (data: UpdateCrucialDTO) => void;
   patchConstituenta: (data: UpdateConstituentaDTO) => Promise<RSFormDTO>;
   createConstituenta: (data: CreateConstituentaDTO) => Promise<ConstituentaCreatedResponse>;
-  createConstituentsBatch: (data: CreateConstituentsBatchDTO) => Promise<ConstituentsCreatedResponse>;
+  createConstituentsBatch: (
+    data: CreateConstituentsBatchDTO,
+    options?: { waitForSave: boolean }
+  ) => Promise<ConstituentsCreatedResponse>;
   createAttribution: (attr: Attribution) => void;
   deleteAttribution: (attr: Attribution) => void;
   clearAttributions: (data: AttributionTargetDTO) => void;

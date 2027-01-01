@@ -560,7 +560,38 @@ test('sandbox menu links two concepts in the connected starter schema', async ({
   await dialog.getByRole('textbox', { name: 'Термин', exact: true }).fill('Дополнительная компетенция');
   await dialog.getByRole('textbox', { name: 'Конвенция', exact: true }).fill('Сотрудник развивает компетенцию.');
   await dialog.getByRole('button', { name: 'Остальные «Свободно»' }).click();
-  await dialog.getByRole('button', { name: 'Создать связь' }).click();
+  // Hold a read transaction open so even a fast browser cannot finish the write
+  // before we verify the dialog still guards navigation.
+  const release = await page.evaluateHandle(
+    () =>
+      new Promise<() => void>((resolve, reject) => {
+        const request = indexedDB.open('portal_sandbox');
+        request.onerror = () => reject(request.error ?? new Error('Could not open the sandbox database'));
+        request.onsuccess = () => {
+          const db = request.result;
+          const store = db.transaction('bundle', 'readonly').objectStore('bundle');
+          let hold = true;
+          function keepAlive() {
+            store.count().onsuccess = () => {
+              if (hold) keepAlive();
+            };
+          }
+          keepAlive();
+          resolve(() => {
+            hold = false;
+            db.close();
+          });
+        };
+      })
+  );
+  const submit = dialog.getByRole('button', { name: 'Создать связь' });
+  try {
+    await submit.click();
+    await expect(submit).toBeDisabled();
+    await expect(dialog).toBeVisible();
+  } finally {
+    await release.evaluate(done => done());
+  }
   await expect(dialog).toBeHidden();
   await page.goto('/sandbox?tab=1');
   const created = page.getByText('Дополнительная компетенция', { exact: true });

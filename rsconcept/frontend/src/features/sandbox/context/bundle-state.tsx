@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useMemo, useRef, useState } from 'react';
+import { use, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { toast } from 'react-toastify';
 
@@ -42,17 +42,16 @@ export function SandboxState({ children }: React.PropsWithChildren) {
   const intl = useIntl();
   const tx = useTx();
   const initialBundle = useInitialSandboxBundle();
-  const [bundle, setBundleState] = useState(initialBundle);
+  const [{ bundle, autosave }, setBundleState] = useState({ bundle: initialBundle, autosave: false });
   const model = bundle.model;
-  const hasMountedRef = useRef(false);
 
   // Mutations must see preceding writes and return their results before React renders.
   const [{ commitBundle, getBundle }] = useState(() => {
     let current = initialBundle;
-    function commitBundle(next: BundleUpdater) {
+    function commitBundle(next: BundleUpdater, mode: 'autosave' | 'manual' = 'autosave') {
       current = typeof next === 'function' ? next(current) : next;
       syncBundleCache(current);
-      setBundleState(current);
+      setBundleState({ bundle: current, autosave: mode === 'autosave' });
     }
     return { commitBundle, getBundle: () => current };
   });
@@ -106,24 +105,24 @@ export function SandboxState({ children }: React.PropsWithChildren) {
   useEffect(
     function reloadBundleOnMount() {
       let isActive = true;
+      const beforeLoad = getBundle();
       void ensureBundleLoaded().then(function applyFreshBundle(fresh) {
-        if (!isActive) {
+        if (!isActive || getBundle() !== beforeLoad) {
           return;
         }
-        commitBundle(fresh);
+        commitBundle(fresh, 'manual');
       });
 
       return function cancelReload() {
         isActive = false;
       };
     },
-    [commitBundle]
+    [commitBundle, getBundle]
   );
 
   useEffect(
     function persistSandboxBundle() {
-      if (!hasMountedRef.current) {
-        hasMountedRef.current = true;
+      if (!autosave) {
         return;
       }
 
@@ -140,12 +139,12 @@ export function SandboxState({ children }: React.PropsWithChildren) {
         isActive = false;
       };
     },
-    [bundle, tx]
+    [autosave, bundle, tx]
   );
 
   async function importBundle(raw: unknown) {
     const next = await importBundleFromJson(raw);
-    commitBundle(next);
+    commitBundle(next, 'manual');
   }
 
   function updateLibraryItem(data: UpdateLibraryItemDTO) {
@@ -172,10 +171,21 @@ export function SandboxState({ children }: React.PropsWithChildren) {
     return Promise.resolve({ new_cst: newCst, schema: bundle.schema });
   }
 
-  function createConstituentsBatch(data: CreateConstituentsBatchDTO) {
-    const { bundle, newCstList } = sbApi.createConstituentsBatch(getBundle(), data);
-    commitBundle(bundle);
-    return Promise.resolve({ cst_list: newCstList, schema: bundle.schema });
+  async function createConstituentsBatch(data: CreateConstituentsBatchDTO, options?: { waitForSave: boolean }) {
+    const previous = getBundle();
+    const { bundle, newCstList } = sbApi.createConstituentsBatch(previous, data);
+    // Keep the update synchronous for subsequent mutations. The relation dialog
+    // must await the transaction before it closes and allows a full navigation.
+    commitBundle(bundle, options?.waitForSave ? 'manual' : 'autosave');
+    if (options?.waitForSave) {
+      try {
+        await saveBundle(bundle);
+      } catch (error) {
+        if (getBundle() === bundle) commitBundle(previous);
+        throw error;
+      }
+    }
+    return { cst_list: newCstList, schema: bundle.schema };
   }
 
   function createAttribution(attr: Attribution) {

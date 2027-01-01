@@ -446,7 +446,7 @@ export function SandboxSchemaState({ children }: React.PropsWithChildren) {
           cloneCst,
           promptDeleteSelected,
           createRelation: async data => {
-            const response = await createConstituentsBatch(data);
+            const response = await createConstituentsBatch(data, { waitForSave: true });
             onCreateCstBatch(response.cst_list.map(cst => cst.id));
           },
           promptTemplate: () => void promptTemplate()
