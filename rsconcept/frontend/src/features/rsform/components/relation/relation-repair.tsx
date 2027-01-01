@@ -333,14 +333,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
       canSubmit={ready}
       validationHint={ready ? undefined : tx('tx.link.pending')}
       secondaryAction={
-        complete
-          ? { text: tx('tx.link.preview'), onClick: () => setPreview(true), disabled: saving }
-          : {
-              text: tx('tx.link.remainingFree'),
-              onClick: leaveOpenFree,
-              disabled: saving || !count('open'),
-              title: tx('tx.link.remainingFreeHint')
-            }
+        complete ? { text: tx('tx.link.preview'), onClick: () => setPreview(true), disabled: saving } : undefined
       }
       submitText={tx('tx.link.create')}
       onSubmit={event => {
@@ -405,6 +398,13 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
             text={tx('tx.general.resetAll')}
             disabled={!count('author')}
             onClick={reset}
+          />
+          <Button
+            className='font-normal max-md:order-first'
+            text={tx('tx.link.remainingFree')}
+            title={tx('tx.link.remainingFreeHint')}
+            disabled={!count('open')}
+            onClick={leaveOpenFree}
           />
           <div className='grid w-full grid-cols-2 overflow-hidden rounded-md border bg-card sm:w-[34rem] sm:grid-cols-4 sm:divide-x'>
             {(['all', 'author', 'derived', 'open'] as const).map(f => (
