@@ -62,6 +62,7 @@ export const txLibraryEn: Record<string, string> = {
   'tx.lib.defineFormal.structure': 'Domain of definition',
   'tx.lib.defineFormal.function': 'Function definition',
   'tx.link.repair': 'Disconnected schema · Link',
+  'tx.link.success': 'Relation created',
   'tx.link.title': 'Link independent systems of concepts',
   'tx.link.left': 'First concept',
   'tx.link.right': 'Second concept',

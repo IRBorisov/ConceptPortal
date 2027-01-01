@@ -126,17 +126,27 @@ export const rsformsApi = {
         successMessage: response => globalTx('tx.cst.create.success', { alias: response.new_cst.alias })
       }
     }),
-  createConstituentsBatch: ({ itemID, data }: { itemID: number; data: CreateConstituentsBatchDTO }) =>
+  createConstituentsBatch: ({
+    itemID,
+    data,
+    successMessage
+  }: {
+    itemID: number;
+    data: CreateConstituentsBatchDTO;
+    successMessage?: string;
+  }) =>
     axiosPost<CreateConstituentsBatchDTO, ConstituentsCreatedResponse>({
       schema: schemaConstituentsCreatedResponse,
       endpoint: `/api/rsforms/${itemID}/create-multiple-cst`,
       expectedTimeUpdate: resolveExpectedTimeUpdate(itemID),
       request: {
         data: data,
-        successMessage: response =>
-          response.cst_list.length === 1
-            ? globalTx('tx.cst.create.success', { alias: response.cst_list[0].alias })
-            : globalTx('tx.cst.clone.success', { count: response.cst_list.length })
+        successMessage:
+          successMessage ??
+          (response =>
+            response.cst_list.length === 1
+              ? globalTx('tx.cst.create.success', { alias: response.cst_list[0].alias })
+              : globalTx('tx.cst.clone.success', { count: response.cst_list.length }))
       }
     }),
   updateConstituenta: ({ itemID, data }: { itemID: number; data: UpdateConstituentaDTO }) =>

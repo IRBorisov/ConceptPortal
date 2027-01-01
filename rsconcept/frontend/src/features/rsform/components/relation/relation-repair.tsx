@@ -14,6 +14,7 @@ import { analyzeAnswers, type Answers, type Choice, rows, type Side } from './an
 import { AxiomPreview } from './axiom-preview';
 import { buildRelation, initialPair, propertyName, type Role, rolesFor, rolesInComponent } from './relation';
 import { RelationGraph } from './relation-graph';
+import { useRelationDialog } from './use-relation-dialog';
 
 export function RelationRepair({ className }: { className?: string }) {
   const tx = useTx();
@@ -179,7 +180,9 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
       </div>
     );
   }
-  if (preview && complete)
+  const showPreview = preview && complete;
+  const form = useRelationDialog<HTMLFieldSetElement>(close, !showPreview, saving);
+  if (showPreview)
     return (
       <AxiomPreview
         schema={schema}
@@ -207,6 +210,7 @@ function Survey({ roles, close }: { roles: Role[]; close: () => void }) {
       className='w-[min(74rem,95vw)]'
     >
       <fieldset
+        ref={form}
         disabled={saving}
         className='min-w-0 space-y-3 px-2 text-sm sm:px-4'
         onKeyDown={e => {

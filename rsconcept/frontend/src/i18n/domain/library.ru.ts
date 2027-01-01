@@ -63,6 +63,7 @@ export const txLibraryRu: Record<string, string> = {
   'tx.lib.defineFormal.structure': 'Область определения',
   'tx.lib.defineFormal.function': 'Определение функции',
   'tx.link.repair': 'Несвязная схема · Связать',
+  'tx.link.success': 'Связь создана',
   'tx.link.title': 'Связывание независимых систем понятий',
   'tx.link.left': 'Первое понятие',
   'tx.link.right': 'Второе понятие',

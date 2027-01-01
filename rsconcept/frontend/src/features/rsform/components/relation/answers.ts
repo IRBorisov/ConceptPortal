@@ -56,7 +56,7 @@ function catalogue() {
     }
   return profiles;
 }
-const profiles = catalogue();
+export const profiles: readonly Readonly<Profile>[] = catalogue();
 export const profileCount = profiles.length;
 
 function matches(answers: Answers, skip = -1) {

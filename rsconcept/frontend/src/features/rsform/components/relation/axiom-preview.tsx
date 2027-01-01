@@ -1,30 +1,14 @@
-import { useEffect, useRef } from 'react';
-
 import { useTx } from '@/i18n';
 import { CstType } from '@rsconcept/domain/library';
 
 import { ModalView } from '@/components/modal';
 
 import { previewAxioms, type PreviewInput } from './relation';
+import { useRelationDialog } from './use-relation-dialog';
 
 export function AxiomPreview({ close, ...props }: PreviewInput & { close: () => void }) {
   const tx = useTx();
-  const content = useRef<HTMLDivElement>(null);
-  useEffect(
-    function focusPreview() {
-      content.current?.focus();
-      // The graph handles Escape before ModalView's document listener.
-      function returnToForm(event: KeyboardEvent) {
-        if (event.key !== 'Escape') return;
-        event.stopPropagation();
-        event.preventDefault();
-        close();
-      }
-      document.addEventListener('keydown', returnToForm, true);
-      return () => document.removeEventListener('keydown', returnToForm, true);
-    },
-    [close]
-  );
+  const content = useRelationDialog<HTMLDivElement>(close);
   let draft: ReturnType<typeof previewAxioms> | undefined;
   try {
     draft = previewAxioms(props);
