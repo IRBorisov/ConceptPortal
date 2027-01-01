@@ -191,6 +191,7 @@ export function TGFlow() {
         newNodes.some(node => !prevNodesRef.current.some(prev => prev.id === node.id)) ||
         prevNodesRef.current.some(prev => !newNodes.some(node => node.id === prev.id));
 
+      const initialLayout = prevNodesRef.current.length === 0;
       const positionsChanged =
         topologyChanged ||
         prevNodesRef.current.some(prevNode => {
@@ -214,7 +215,7 @@ export function TGFlow() {
       );
       prevNodesRef.current = newNodes;
 
-      if (!positionsChanged) {
+      if (initialLayout || !positionsChanged) {
         return;
       }
 
@@ -228,6 +229,8 @@ export function TGFlow() {
       return () => {
         cancelAnimationFrame(startAnimationFrame);
         clearTimeout(animationStopTimeout);
+        // A refresh with unchanged positions will not schedule another stop.
+        setIsAnimating(false);
       };
     },
     [
