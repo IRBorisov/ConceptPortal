@@ -178,7 +178,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
         key={index}
         className={cn(
           'flex min-w-0 flex-col justify-center p-1',
-          c.source === 'open' && 'bg-accent-orange/25',
+          c.source === 'open' && 'bg-accent-orange/40 shadow-[inset_3px_0_var(--color-accent-orange-foreground)]',
           c.source === 'derived' && 'bg-accent-teal/20'
         )}
       >
@@ -270,7 +270,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
               text: tx('tx.link.remainingFree'),
               onClick: leaveOpenFree,
               disabled: saving || !count('open'),
-              title: tx('tx.link.noConstraint')
+              title: tx('tx.link.remainingFreeHint')
             }
       }
       submitText={tx('tx.link.create')}
@@ -337,7 +337,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
             disabled={!count('author')}
             onClick={reset}
           />
-          <div className='grid w-full grid-cols-2 gap-1 sm:w-[30rem] sm:grid-cols-4'>
+          <div className='grid w-full grid-cols-2 gap-1 sm:w-[34rem] sm:grid-cols-4'>
             {(['all', 'author', 'derived', 'open'] as const).map(f => (
               <Button
                 dense
@@ -355,7 +355,7 @@ function Survey({ roles, close }: { roles: Constituenta[]; close: () => void }) 
                 }
                 text={filters[f] + ' ' + count(f) + (f === 'all' ? '/' + cells.length : '')}
                 aria-pressed={f === filter}
-                className={cn(toggleStyle, 'gap-1.5 px-2 py-1 tabular-nums')}
+                className={cn(toggleStyle, 'gap-1.5 px-1 py-1 whitespace-nowrap tabular-nums')}
                 onClick={() => setFilter(filter === f ? 'all' : f)}
               />
             ))}

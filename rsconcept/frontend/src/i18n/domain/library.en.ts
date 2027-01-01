@@ -114,8 +114,10 @@ export const txLibraryEn: Record<string, string> = {
   'tx.link.inactive': 'One participant',
   'tx.link.impossible': 'Incompatible with other answers or prevents comparison',
   'tx.link.empty': 'No decisions in this category',
-  'tx.link.remainingFree': 'Leave remaining properties unrestricted',
-  'tx.link.noConstraint': 'Do not constrain this property',
+  'tx.link.remainingFree': 'Leave rest unrestricted',
+  'tx.link.remainingFreeHint':
+    'Set every unanswered cell to “Unrestricted”, including cells hidden by a filter. Your answers and their implications stay unchanged.',
+  'tx.link.noConstraint': 'Neither require nor forbid the property in this cell.',
   'tx.link.create': 'Create relation',
   'tx.link.error': 'Unable to create the relation. Check the concepts and your input.',
   'tx.link.active': 'Participants in the relation',

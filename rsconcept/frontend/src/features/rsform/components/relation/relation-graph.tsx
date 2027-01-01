@@ -53,18 +53,33 @@ function example({ property }: Question, positive: boolean, one: boolean) {
             ];
   }
 }
+
+const pos = (i: number, n: number) => 22 + (i - (n - 1) / 2) * Math.min(21, 33 / (n - 1));
+function nodes(left: boolean, count: number, color?: (i: number) => string) {
+  return Array.from({ length: count }, (_, i) => (
+    <g key={i} className={color?.(i)} fill='currentColor'>
+      <circle cx={left ? 23 : 90} cy={pos(i, count)} r='3' />
+      <text x={left ? 4 : 96} y={pos(i, count) + 4}>
+        {left ? 'x' : 'y'}
+        {i + 1}
+      </text>
+    </g>
+  ));
+}
+
 export function RelationGraph({ question, choice, one }: { question: Question; choice?: Choice; one: boolean }) {
   const tx = useTx();
   if (!choice) {
     return (
-      <svg viewBox='0 0 116 45' aria-hidden className='h-11 w-28 text-muted-foreground'>
-        <g fill='none' stroke='currentColor' strokeWidth='1.5'>
-          <path d='M26 11 47 20 M26 33 47 24 M87 11 66 20 M87 33 66 24' strokeDasharray='3 3' />
-          <circle cx='23' cy='11' r='3' />
-          <circle cx='23' cy='33' r='3' />
-          <circle cx='90' cy='11' r='3' />
-          <circle cx='90' cy='33' r='3' />
-        </g>
+      <svg viewBox='0 0 116 45' aria-hidden className='h-11 w-28 text-[11px] text-muted-foreground'>
+        <path
+          d='M23 11.5 47 20 M23 32.5 47 24 M90 11.5 66 20 M90 32.5 66 24'
+          stroke='currentColor'
+          strokeDasharray='3 3'
+          strokeWidth='1.5'
+        />
+        {nodes(true, 2)}
+        {nodes(false, 2)}
         <text x='56.5' y='28' textAnchor='middle' fill='currentColor' fontSize='17'>
           ?
         </text>
@@ -84,21 +99,8 @@ export function RelationGraph({ question, choice, one }: { question: Question; c
   const sizeX = inverse ? other : groups.length;
   const sizeY = inverse ? groups.length : other;
   const edges = groups.flatMap((group, i) => group.map(j => (inverse ? { x: j, y: i } : { x: i, y: j })));
-  const pos = (i: number, n: number) => 22 + (i - (n - 1) / 2) * Math.min(21, 33 / (n - 1));
   const label = edges.map(({ x, y }) => '(x' + (x + 1) + ', y' + (y + 1) + ')').join(', ');
   const color = (i: number) => (free ? 'text-primary' : i ? 'text-primary' : 'text-constructive');
-  function nodes(left: boolean) {
-    const count = left ? sizeX : sizeY;
-    return Array.from({ length: count }, (_, i) => (
-      <g key={i} className={left !== inverse ? color(i) : undefined} fill='currentColor'>
-        <circle cx={left ? 23 : 90} cy={pos(i, count)} r='3' />
-        <text x={left ? 4 : 96} y={pos(i, count) + 4}>
-          {left ? 'x' : 'y'}
-          {i + 1}
-        </text>
-      </g>
-    ));
-  }
   return (
     <svg
       viewBox='0 0 116 45'
@@ -119,8 +121,8 @@ export function RelationGraph({ question, choice, one }: { question: Question; c
           strokeWidth={free ? 1 : 1.5}
         />
       ))}
-      {nodes(true)}
-      {nodes(false)}
+      {nodes(true, sizeX, inverse ? undefined : color)}
+      {nodes(false, sizeY, inverse ? color : undefined)}
     </svg>
   );
 }
