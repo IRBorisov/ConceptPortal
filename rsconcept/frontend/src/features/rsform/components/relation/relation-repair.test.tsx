@@ -40,7 +40,7 @@ function openSurvey(selected: string[], extra = false) {
       <RelationRepair />
     </IntlPreferencesProvider>
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Несвязная схема · Связать' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Связать понятия' }));
   return schema;
 }
 const select = (label: string) => screen.getByRole<HTMLSelectElement>('combobox', { name: label });

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { toast } from 'react-toastify';
 
 import { useTx } from '@/i18n';
@@ -8,6 +9,7 @@ import { CstType } from '@rsconcept/domain/library';
 import { useUnsavedChanges } from '@/app';
 import { rsformsApi } from '@/features/rsform/backend/api';
 import { IconCstType } from '@/features/rsform/components/icon-cst-type';
+import { useRelationMenu } from '@/features/rsform/components/relation/relation-repair';
 import { useRsformDialogsStore } from '@/features/rsform/dialogs/rsform-dialog-store';
 import { useSchemaEdit } from '@/features/rsform/pages/rsform-page/schema-edit-context';
 
@@ -21,6 +23,7 @@ import { useSandboxBundle } from '../../context/bundle-context';
 
 export function MenuEdit() {
   const tx = useTx();
+  const editButton = useRef<HTMLButtonElement>(null);
   const { promptUnsaved } = useUnsavedChanges();
   const isModified = useModificationStore(state => state.isModified);
   const { resetAliases, restoreOrder, substituteConstituents, inlineSynthesis } = useSandboxBundle();
@@ -32,6 +35,7 @@ export function MenuEdit() {
     handleBlur: handleMenuBlur,
     hide: hideMenu
   } = useDropdown();
+  const relation = useRelationMenu(hideMenu, editButton);
 
   const showSubstituteCst = useRsformDialogsStore(state => state.showSubstituteCst);
   const showInlineSynthesis = useRsformDialogsStore(state => state.showInlineSynthesis);
@@ -99,6 +103,8 @@ export function MenuEdit() {
   return (
     <div ref={menuRef} onBlur={handleMenuBlur} className='relative'>
       <MiniButton
+        ref={editButton}
+        tabIndex={0}
         noHover
         noPadding
         title={tx('tx.general.editing')}
@@ -107,7 +113,9 @@ export function MenuEdit() {
         icon={<IconEdit2 size='1.25rem' />}
         onClick={toggleMenu}
       />
+      {relation.dialog}
       <Dropdown isOpen={isMenuOpen} margin='mt-3'>
+        {relation.item}
         <DropdownButton
           text={tx('tx.schema.order.restore')}
           title={tx('tx.schema.order.restore.hint')}

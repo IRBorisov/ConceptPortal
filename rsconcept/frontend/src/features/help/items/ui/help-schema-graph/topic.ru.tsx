@@ -55,6 +55,10 @@ export function HelpSchemaGraphRu() {
         проверить отношение, вспомогательные понятия и аксиомы. Закройте предпросмотр для возврата к ответам. Для записи
         заполните термин и конвенцию и нажмите «{tx('tx.link.create')}».
       </p>
+      <p>
+        На любой вкладке откройте «{tx('tx.general.editing')}» → «{tx('tx.link.repair')}». Если нужны только некоторые
+        ограничения, задайте их и нажмите «{tx('tx.link.remainingFree')}».
+      </p>
       <div className='flex flex-col sm:flex-row'>
         <div className='sm:w-75'>
           <h2>Настройка графа</h2>

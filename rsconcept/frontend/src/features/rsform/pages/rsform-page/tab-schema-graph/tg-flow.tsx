@@ -28,7 +28,6 @@ import { useFitHeight, useMainHeight } from '@/stores/app-layout';
 import { PARAMETER } from '@/utils/constants';
 
 import { colorGraphEdge } from '../../../colors';
-import { RelationRepair } from '../../../components/relation/relation-repair';
 import { SelectionStatus } from '../../../components/selection-status';
 import { TGConnectionLine } from '../../../components/term-graph/graph/tg-connection';
 import { TGEdgeTypes } from '../../../components/term-graph/graph/tg-edge-types';
@@ -420,7 +419,6 @@ export function TGFlow() {
         <div className='px-2 py-1 select-none whitespace-nowrap backdrop-blur-xs rounded-xl w-fit'>
           <SelectionStatus selected={selectedCst.length} total={schema.items.length} />
         </div>
-        <RelationRepair />
         <div className='flex'>
           <div className='flex flex-col w-54'>
             <SelectColoring className='rounded-b-none' schema={schema} />

@@ -14,6 +14,7 @@ import { cn } from '@/components/utils';
 import { prepareTooltip } from '@/utils/format';
 
 import { PlacementButton } from '../../../components/placement-button';
+import { RelationRepair } from '../../../components/relation/relation-repair';
 import { useRsformDialogsStore } from '../../../dialogs/rsform-dialog-store';
 import { useSchemaEdit } from '../schema-edit-context';
 
@@ -39,6 +40,7 @@ export function ToolbarTGEdit({ className, graph }: ToolbarTGEditProps) {
   return (
     <div className={cn('cc-icons pointer-events-auto', className)} data-tour='graph-edit'>
       {schema.oss.length > 0 ? <MiniSelectorOSS items={schema.oss} onSelect={handleSelectOss} /> : null}
+      <RelationRepair />
       {selectedCst.length === 1 ? <PlacementButton schema={schema} id={selectedCst[0]} /> : null}
       <MiniButton
         tabIndex={0}

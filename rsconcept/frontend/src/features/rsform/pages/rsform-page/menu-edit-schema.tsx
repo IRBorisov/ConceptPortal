@@ -7,6 +7,7 @@ import { CstType } from '@rsconcept/domain/library';
 
 import { useConceptNavigation, useUnsavedChanges } from '@/app';
 import { useAuth } from '@/features/auth/backend/use-auth';
+import { useRelationMenu } from '@/features/rsform/components/relation/relation-repair';
 
 import { Divider } from '@/components/container';
 import { MiniButton } from '@/components/control';
@@ -46,6 +47,7 @@ export function MenuEditSchema() {
     handleBlur: handleMenuBlur,
     hide: hideMenu
   } = useDropdown();
+  const relation = useRelationMenu(hideMenu, editButton);
   const { schema, isArchive, isContentEditable, promptTemplate, deselectAll, isProcessing, createCst } =
     useSchemaEdit();
 
@@ -148,7 +150,9 @@ export function MenuEditSchema() {
         icon={<IconEdit2 size='1.25rem' />}
         onClick={toggleMenu}
       />
+      {relation.dialog}
       <Dropdown isOpen={isMenuOpen} margin='mt-3'>
+        {relation.item}
         <DropdownButton
           text={tx('tx.cst.template.plural')}
           title={tx('tx.cst.template.select')}

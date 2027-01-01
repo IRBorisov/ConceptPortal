@@ -290,17 +290,17 @@ test(
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await expect(page.getByRole('main')).toBeVisible();
-    const repair = page.getByRole('button', { name: 'Несвязная схема · Связать' });
+    const repair = page.getByRole('button', { name: 'Связать понятия' });
     await expect(repair).toBeVisible();
     for (const width of [320, 390, 768, 1024, 1280]) {
       await page.setViewportSize({ width, height: 640 });
       const search = await page.locator('[data-tour="list-search"]').boundingBox();
       const tools = await page.locator('[data-tour="list-toolbar"]').boundingBox();
       expect(search!.x + search!.width <= tools!.x || search!.y + search!.height <= tools!.y).toBe(true);
-      const link = await repair.boundingBox();
-      for (const box of [search!, tools!]) {
-        expect(box.x + box.width <= link!.x || box.y + box.height <= link!.y).toBe(true);
-      }
+      await expect(repair).toBeInViewport();
+      await expect(
+        page.locator('[data-tour="list-toolbar"]').getByRole('button', { name: 'Связать понятия' })
+      ).toHaveCount(1);
       expect(await page.getByRole('main').evaluate(scrollRange)).toBe(0);
       expect(await page.locator('[data-tour="list-table"] .table-auto').evaluate(scrollRange)).toBeGreaterThan(0);
     }
@@ -495,7 +495,7 @@ test('relation dialog restores focus after preview and cancellation', async ({ p
   api.dataRSForms.set(schema.id, schema);
   for (const tab of [1, 3]) {
     await page.goto('/rsforms/734?tab=' + tab);
-    const launcher = page.getByRole('button', { name: 'Несвязная схема · Связать' });
+    const launcher = page.getByRole('button', { name: 'Связать понятия' });
     await launcher.press('Enter');
     const first = page.getByRole('combobox', { name: 'Первое понятие' });
     await expect(first).toBeFocused();
@@ -509,4 +509,26 @@ test('relation dialog restores focus after preview and cancellation', async ({ p
     await page.keyboard.press('Escape');
     await expect(launcher).toBeFocused();
   }
+});
+
+test('relation command opens from the passport and preserves explicit decisions', async ({ page, api }) => {
+  api.authAdmin();
+  const schema = createRSFormMock(735);
+  delete schema.version;
+  schema.items = [createCstMock(1, 'X1', CstType.BASE), createCstMock(2, 'X2', CstType.BASE)];
+  api.dataRSForms.set(schema.id, schema);
+  await page.goto('/rsforms/735?tab=0');
+  const edit = page.getByRole('button', { name: 'Редактирование', exact: true });
+  await edit.click();
+  await page.getByRole('button', { name: 'Связать понятия' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Требую', exact: true }).first().click();
+  await dialog.getByRole('button', { name: 'Оставить остальные свободными' }).click();
+  await expect(dialog.getByRole('button', { name: 'Предпросмотр аксиом' })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'Требую', pressed: true })).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Предпросмотр аксиом' }).click();
+  await expect(dialog.getByRole('list', { name: 'Аксиомы' }).getByRole('listitem')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(edit).toBeFocused();
 });
