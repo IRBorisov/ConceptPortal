@@ -176,47 +176,53 @@ export function ModelTabs({ activeID, activeTab }: ModelTabsProps) {
       selectedIndex={activeTab}
       onSelect={onSelectTab}
       defaultFocus
-      className='relative flex flex-col min-w-fit items-center'
+      className='relative flex w-full min-w-0 flex-col items-center'
     >
-      <TabList
+      <div
         className={cn(
           'cc-editor-tab-list absolute z-sticky',
-          'flex self-start xs:self-auto',
-          'border-b-2 border-x-2 divide-x-2',
+          'flex max-w-[calc(100vw-1rem)] self-start xs:self-auto',
+          'border-b-2 border-x-2',
           'bg-background'
         )}
       >
-        {countSchemaIssues > 0 ? (
-          <IndicatorPill
-            className='absolute top-1.5 -left-1.5 -translate-x-full hidden xs:inline-flex'
-            icon={<IconStatusError size='0.8rem' />}
-            value={countSchemaIssues}
-            color='destructive'
-            title={tx('tx.schema.issue.plural')}
-            onClick={onFocusSchemaIssues}
-          />
-        ) : null}
-        {countModelIssues > 0 ? (
-          <IndicatorPill
-            className='absolute top-1.5 -right-1.5 translate-x-full hidden xs:inline-flex'
-            icon={<IconStatusIncalculable size='0.8rem' />}
-            value={countModelIssues}
-            color='orange'
-            title={tx('tx.model.issue.plural')}
-            onClick={onFocusModelIssues}
-          />
+        {countSchemaIssues > 0 || countModelIssues > 0 ? (
+          <div className='sticky left-0 z-10 flex shrink-0 items-center bg-background'>
+            {countSchemaIssues > 0 ? (
+              <IndicatorPill
+                className='m-1 inline-flex shrink-0'
+                icon={<IconStatusError size='0.8rem' />}
+                value={countSchemaIssues}
+                color='destructive'
+                title={tx('tx.schema.issue.plural')}
+                onClick={onFocusSchemaIssues}
+              />
+            ) : null}
+            {countModelIssues > 0 ? (
+              <IndicatorPill
+                className='m-1 inline-flex shrink-0'
+                icon={<IconStatusIncalculable size='0.8rem' />}
+                value={countModelIssues}
+                color='orange'
+                title={tx('tx.model.issue.plural')}
+                onClick={onFocusModelIssues}
+              />
+            ) : null}
+          </div>
         ) : null}
         <MenuModel />
 
-        <TabLabel label={tx('tx.lib.item.passport')} data-tour='tab-passport' />
-        <TabLabel label={tx('tx.list')} data-tour='tab-list' />
-        <TabLabel label={tx('tx.concept')} data-tour='tab-concept' />
-        <TabLabel label={tx('tx.graph')} data-tour='tab-graph' />
-        <TabLabel label={tx('tx.general.data')} data-tour='tab-data' />
-        <TabLabel label={tx('tx.general.evaluation')} data-tour='tab-evaluation' />
-      </TabList>
+        <TabList className='flex min-w-0 overflow-x-auto divide-x-2'>
+          <TabLabel label={tx('tx.lib.item.passport')} data-tour='tab-passport' />
+          <TabLabel label={tx('tx.list')} data-tour='tab-list' />
+          <TabLabel label={tx('tx.concept')} data-tour='tab-concept' />
+          <TabLabel label={tx('tx.graph')} data-tour='tab-graph' />
+          <TabLabel label={tx('tx.general.data')} data-tour='tab-data' />
+          <TabLabel label={tx('tx.general.evaluation')} data-tour='tab-evaluation' />
+        </TabList>
+      </div>
 
-      <div ref={containerRef} className='overflow-x-hidden'>
+      <div ref={containerRef} className='w-full min-w-0 overflow-x-hidden'>
         <TabPanel>
           <TabModelCard />
         </TabPanel>

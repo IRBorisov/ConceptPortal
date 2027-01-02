@@ -7,24 +7,25 @@ interface FeatureTileProps {
   icon: React.ReactNode;
   title: string;
   description: string;
-  accentClass: string;
+  featured?: boolean;
 }
 
-export function FeatureTile({ to, icon, title, description, accentClass }: FeatureTileProps) {
+export function FeatureTile({ to, icon, title, description, featured }: FeatureTileProps) {
   return (
     <Link
       itemProp='itemListElement'
       to={to}
       className={cn(
-        'group flex items-start gap-4 p-5 rounded-2xl border border-foreground/10 shadow-sm',
-        'bg-card/85 bg-linear-to-br to-transparent to-75% backdrop-blur-sm',
-        'hover:border-current/50 hover:shadow-md focus-outline motion-safe:transition-[border-color,box-shadow] duration-fade',
-        accentClass
+        'group flex items-start gap-4 p-5 rounded-2xl border focus-outline',
+        featured
+          ? 'border-accent-green bg-accent-green/15 sm:col-span-2 lg:col-span-1'
+          : 'border-foreground/10 bg-card',
+        'hover:border-foreground/40 motion-safe:transition-colors motion-safe:duration-200'
       )}
     >
       <span
         aria-hidden
-        className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-card/80 shadow-sm motion-safe:transition-colors motion-safe:duration-200 group-hover:bg-current/10 group-focus-visible:bg-current/10'
+        className='flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground'
       >
         {icon}
       </span>

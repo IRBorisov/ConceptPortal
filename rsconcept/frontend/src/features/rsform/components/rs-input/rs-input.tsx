@@ -297,7 +297,10 @@ export function RSInput({
       return handleAutoComplete(text);
     }
 
-    if (event.altKey) {
+    const typedAt = event.key === '@';
+    const altSubsetShortcut =
+      event.altKey && event.shiftKey && event.code === 'Digit2' && !event.ctrlKey && !event.metaKey;
+    if (event.altKey && (!typedAt || altSubsetShortcut)) {
       return text.processAltKey(event.code, event.shiftKey);
     }
 
@@ -320,7 +323,7 @@ export function RSInput({
       }
     }
 
-    if (event.code === 'KeyQ' && onAnalyze) {
+    if (event.code === 'KeyQ' && onAnalyze && !event.altKey) {
       onAnalyze();
       return true;
     }

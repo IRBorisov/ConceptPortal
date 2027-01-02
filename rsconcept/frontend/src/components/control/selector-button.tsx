@@ -26,11 +26,10 @@ export function SelectorButton({
   return (
     <button
       type='button'
-      tabIndex={-1}
       className={cn(
         'px-1 flex flex-start items-center gap-1',
         'text-sm font-controls select-none',
-        'disabled:cursor-auto cursor-pointer outline-hidden',
+        'disabled:cursor-auto cursor-pointer focus-outline',
         'text-muted-foreground disabled:opacity-75',
         'cc-hover-pulse cc-animate-color ',
         className

@@ -41,7 +41,7 @@ export function TabOssCard() {
       className={cn('relative md:w-fit md:max-w-fit max-w-136', 'flex flex-col gap-3 px-6 pt-8 md:flex-row md:gap-6')}
     >
       <div className='relative cc-column mx-0 md:mx-auto'>
-        <FormOSS key={schema.id} className='min-w-88 sm:w-120' />
+        <FormOSS key={schema.id} className='w-full min-w-0 sm:min-w-88 sm:w-120' />
         <EditorLibraryItem item={schema} isProduced={false} />
         <ViewOssRelativizations operations={schema.operations} />
       </div>

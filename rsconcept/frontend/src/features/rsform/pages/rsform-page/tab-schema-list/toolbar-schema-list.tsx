@@ -74,6 +74,7 @@ export function ToolbarSchemaList({ className, onDeselectAll }: ToolbarSchemaLis
         />
       ) : null}
       <MiniButton
+        tabIndex={0}
         title={prepareTooltip(tx('tx.general.selection.reset'), 'ESC')}
         aria-label={tx('tx.general.selection.reset')}
         icon={<IconReset size='1.25rem' className='icon-primary' />}
@@ -81,20 +82,25 @@ export function ToolbarSchemaList({ className, onDeselectAll }: ToolbarSchemaLis
         disabled={selectedCst.length === 0}
       />
       <MiniButton
+        tabIndex={0}
         title={prepareTooltip(tx('tx.general.moveUp'), 'Alt + ↑')}
         aria-label={tx('tx.general.moveUp')}
+        caption={tx('tx.general.moveUp')}
         icon={<IconMoveUp size='1.25rem' className='icon-primary' />}
         onClick={moveUp}
         disabled={moveDisabled}
       />
       <MiniButton
+        tabIndex={0}
         title={prepareTooltip(tx('tx.general.moveDown'), 'Alt + ↓')}
         aria-label={tx('tx.general.moveDown')}
+        caption={tx('tx.general.moveDown')}
         icon={<IconMoveDown size='1.25rem' className='icon-primary' />}
         onClick={moveDown}
         disabled={moveDisabled}
       />
       <MiniButton
+        tabIndex={0}
         title={tx('tx.cst.crucial')}
         aria-label={tx('tx.cst.crucial.toggle')}
         icon={<IconCrucial size='1.25rem' className='icon-primary' />}
@@ -103,6 +109,7 @@ export function ToolbarSchemaList({ className, onDeselectAll }: ToolbarSchemaLis
       />
       <div ref={menuRef} onBlur={handleMenuBlur} className='relative hidden xs:block'>
         <MiniButton
+          tabIndex={0}
           title={tx('tx.cst.create.clean')}
           hideTitle={isMenuOpen}
           icon={<IconOpenList size='1.25rem' className='icon-green' />}
@@ -122,23 +129,29 @@ export function ToolbarSchemaList({ className, onDeselectAll }: ToolbarSchemaLis
         </Dropdown>
       </div>
       <MiniButton
+        tabIndex={0}
         title={prepareTooltip(tx('tx.cst.new'), 'Alt + `')}
+        caption={tx('tx.cst.new')}
         icon={<IconNewItem size='1.25rem' className='icon-green' />}
         onClick={() => void promptCreateCst()}
-        className='hidden xs:block'
+        className='hidden xs:inline-flex'
         disabled={isProcessing}
       />
       <RelationRepair />
       <MiniButton
+        tabIndex={0}
         title={prepareTooltip(tx('tx.cst.clone'), 'Alt + V')}
         aria-label={tx('tx.cst.clone')}
+        caption={tx('tx.cst.clone')}
         icon={<IconClone size='1.25rem' className='icon-green' />}
         onClick={() => void cloneCst()}
         disabled={isProcessing || selectedCst.length === 0}
       />
       <MiniButton
+        tabIndex={0}
         title={prepareTooltip(tx('tx.general.selection.selected.delete'), 'Delete')}
         aria-label={tx('tx.general.selection.selected.delete')}
+        caption={tx('tx.general.delete')}
         icon={<IconDestroy size='1.25rem' className='icon-red' />}
         onClick={promptDeleteCst}
         disabled={isProcessing || !canDeleteSelected}

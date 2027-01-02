@@ -134,6 +134,9 @@ export const txLibraryEn: Record<string, string> = {
   'tx.lib.convention.plural': 'Conventions',
   'tx.lib.convention.hint': 'Convention of interpretation of the undefined concept',
   'tx.lib.convention.validate.empty': 'Empty convention',
+  'tx.lib.convention.validate.empty.hint':
+    'Empty convention. Enter how this concept is interpreted, for example “a Boolean value”.',
+  'tx.lib.convention.help': 'Read how conventions work',
   'tx.lib.contents': 'Contents',
 
   'tx.lib.location': 'Location',
@@ -185,6 +188,8 @@ export const txLibraryEn: Record<string, string> = {
   'tx.lib.filter.byEditorMe': 'I am editor',
   'tx.lib.filter.byHidden': 'Hidden',
   'tx.lib.filter.byLocation': 'By location',
+  'tx.lib.filter.group.ownership': 'Ownership',
+  'tx.lib.filter.group.type': 'Type',
 
   'tx.lib.subfolder.visibility.on': 'Subfolders: On',
   'tx.lib.subfolder.visibility.off': 'Subfolders: Off',
@@ -199,6 +204,9 @@ export const txLibraryEn: Record<string, string> = {
   'tx.lib.item.visibility.on': 'Library: show in list',
   'tx.lib.item.visibility.off': 'Library: hide from list',
   'tx.lib.item.visibility.hint': 'Toggle library visibility',
+  'tx.lib.item.readOnly': 'This schema is read-only. Editing is unavailable.',
+  'tx.lib.create.unknownType': 'Unknown item type',
+  'tx.lib.create.unknownType.hint': 'Choose a schema, model, or operational schema to create.',
 
   'tx.concept': 'Concept',
   'tx.concept.basic.plural': 'Undefined',
@@ -290,6 +298,7 @@ export const txLibraryEn: Record<string, string> = {
   'tx.schema.item.total.hint': 'Total number of constituents in the schema',
   'tx.schema.issue.short': 'Sch. issues',
   'tx.schema.issue.plural': 'Schema issues',
+  'tx.schema.issue.row': 'Issue',
   'tx.schema.issue.hint':
     'Issues with the constituents of the schema, including errors in definitions, missing conventions, homonyms, duplicates, and manual typification that disagrees with the formal definition',
   'tx.schema.issue.typeMismatch': 'Manual vs formal typification',
@@ -472,6 +481,8 @@ export const txLibraryEn: Record<string, string> = {
   'tx.evaluation.status.empty.hint': 'Value is the empty set',
   'tx.evaluation.status.hasData': 'OK',
   'tx.evaluation.status.hasData.hint': 'Value computed and non-empty',
+  'tx.evaluation.basic.hint': 'This is an undefined concept. Its value comes from the Data tab.',
+  'tx.sandbox.status.line': 'Schema issues: {schema}. Model issues: {model}.',
 
   'tx.oss': 'Operational synthesis schema',
   'tx.placement.explain': 'The entire chain ({items}) can be introduced earlier in {places}.',
@@ -661,6 +672,8 @@ export const txLibraryEn: Record<string, string> = {
   'tx.termGraph': 'Term graph',
   'tx.termGraph.hint': 'Term graph interface',
   'tx.termGraph.hidden.status': 'Hidden [{selected} of {total}]',
+  'tx.termGraph.phone.hint': 'The graph is hard to read on a small screen. The list is shown first.',
+  'tx.termGraph.phone.showGraph': 'Show graph',
   'tx.termGraph.focus': 'Focused constituent',
   'tx.termGraph.focus.short': 'Focus',
   'tx.termGraph.focus.hint': 'Focus on the constituent (right-click a node)',

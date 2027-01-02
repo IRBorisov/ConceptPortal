@@ -78,7 +78,7 @@ export function OssTabs({ activeTab }: OssTabsProps) {
       selectedIndex={activeTab}
       onSelect={onSelectTab}
       defaultFocus
-      className='relative flex flex-col mx-auto min-w-fit items-center'
+      className='relative mx-auto flex w-full min-w-0 flex-col items-center'
     >
       <TabList
         className={cn(
@@ -92,7 +92,7 @@ export function OssTabs({ activeTab }: OssTabsProps) {
         <TabLabel label={tx('tx.graph')} data-tour='tab-graph' />
       </TabList>
 
-      <div ref={containerRef} className='overflow-x-hidden'>
+      <div ref={containerRef} className='w-full min-w-0 overflow-x-hidden'>
         <TabPanel>
           <TabOssCard />
         </TabPanel>

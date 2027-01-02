@@ -62,6 +62,7 @@ export function ViewHidden({
       <MiniButton
         className='absolute right-[calc(1rem-4px)] top-3 pointer-events-auto'
         noPadding
+        tabIndex={0}
         title={!isFolded ? tx('tx.general.fold') : tx('tx.general.unfold')}
         icon={!isFolded ? <IconDropArrowUp size='1rem' /> : <IconDropArrow size='1rem' />}
         onClick={toggleFolded}
@@ -69,15 +70,11 @@ export function ViewHidden({
 
       <div className={cn('py-2 bg-input border-x', isFolded && 'border-b rounded-b-md')}>
         <div className={cn('w-fit select-none cc-view-hidden-header', !isFolded && 'open')}>
-          {localSelected ? (
-            <SelectionStatus
-              messageId='tx.termGraph.hidden.status'
-              selected={localSelected.length}
-              total={items.length}
-            />
-          ) : (
-            tx('tx.lib.filter.byHidden')
-          )}
+          <SelectionStatus
+            messageId='tx.termGraph.hidden.status'
+            selected={localSelected.length}
+            total={items.length}
+          />
         </div>
       </div>
 

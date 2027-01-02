@@ -1,5 +1,9 @@
+import { useState } from 'react';
+
+import { useTx } from '@/i18n';
 import { TokenID } from '@rsconcept/domain/rslang';
 
+import { TextButton } from '@/components/control/text-button';
 import { cn } from '@/components/utils';
 import { prefixes } from '@/utils/constants';
 
@@ -87,6 +91,8 @@ interface RSEditorControlsProps {
 }
 
 export function RSEditorControls({ isOpen, disabled, onEdit }: RSEditorControlsProps) {
+  const tx = useTx();
+  const [showMore, setShowMore] = useState(false);
   return (
     <div
       className={cn(
@@ -116,6 +122,18 @@ export function RSEditorControls({ isOpen, disabled, onEdit }: RSEditorControlsP
       {MAIN_SECOND_ROW.map(token => (
         <RSTokenButton key={`${prefixes.rsedit_btn}${token}`} token={token} onInsert={onEdit} disabled={disabled} />
       ))}
+      <TextButton
+        text={tx('tx.general.more')}
+        className='px-2'
+        aria-expanded={showMore}
+        onClick={() => setShowMore(value => !value)}
+        disabled={disabled}
+      />
+      {showMore
+        ? MAIN_THIRD_ROW.map(token => (
+            <RSTokenButton key={`${prefixes.rsedit_btn}${token}`} token={token} onInsert={onEdit} disabled={disabled} />
+          ))
+        : null}
       {SECONDARY_SECOND_ROW.map(({ text, hotkey }) => (
         <RSLocalButton
           key={`${prefixes.rsedit_btn}${hotkey}`}
@@ -127,19 +145,18 @@ export function RSEditorControls({ isOpen, disabled, onEdit }: RSEditorControlsP
         />
       ))}
 
-      {MAIN_THIRD_ROW.map(token => (
-        <RSTokenButton key={`${prefixes.rsedit_btn}${token}`} token={token} onInsert={onEdit} disabled={disabled} />
-      ))}
-      {SECONDARY_THIRD_ROW.map(({ text, hotkey }) => (
-        <RSLocalButton
-          key={`${prefixes.rsedit_btn}${hotkey}`}
-          className='hidden xs:inline'
-          text={text}
-          title={`[${hotkey}]`}
-          onInsert={onEdit}
-          disabled={disabled}
-        />
-      ))}
+      {showMore
+        ? SECONDARY_THIRD_ROW.map(({ text, hotkey }) => (
+            <RSLocalButton
+              key={`${prefixes.rsedit_btn}${hotkey}`}
+              className='hidden xs:inline'
+              text={text}
+              title={`[${hotkey}]`}
+              onInsert={onEdit}
+              disabled={disabled}
+            />
+          ))
+        : null}
     </div>
   );
 }

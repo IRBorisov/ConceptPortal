@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'react-toastify';
 import { useForm } from '@tanstack/react-form';
 
 import { useTx } from '@/i18n';
@@ -12,6 +13,7 @@ import { SubmitButton, TextURL } from '@/components/control';
 import { type ErrorData } from '@/components/info-error';
 import { TextInput } from '@/components/input';
 import { useQueryStrings } from '@/hooks/use-query-strings';
+import { usePreferencesStore } from '@/stores/preferences';
 import { resources } from '@/utils/constants';
 import { rethrowIfStaleBundleError } from '@/utils/stale-bundle-error';
 
@@ -28,6 +30,8 @@ export function LoginPage() {
 
   const { isAnonymous } = useAuth();
   const { login, isPending, error: serverError, reset: clearServerError } = useLogin();
+  const locale = usePreferencesStore(state => state.locale);
+  const darkMode = usePreferencesStore(state => state.darkMode);
 
   const form = useForm({
     defaultValues: { username: initialName, password: '' } satisfies IUserLoginDTO,
@@ -47,6 +51,7 @@ export function LoginPage() {
 
   function resetErrors() {
     clearServerError();
+    toast.dismiss();
   }
 
   if (!isAnonymous) {
@@ -54,15 +59,28 @@ export function LoginPage() {
   }
   return (
     <form
-      className='cc-column w-96 mx-auto pt-12 pb-6 px-6'
+      className='cc-column w-full max-w-96 mx-auto pt-12 pb-6 px-6'
       onSubmit={event => {
         event.preventDefault();
         event.stopPropagation();
+        toast.dismiss();
         void form.handleSubmit();
       }}
       onChange={resetErrors}
     >
-      <img alt={tx('tx.shell.logo.alt')} src={resources.logo} className='max-h-10 min-w-10 mb-3' />
+      <h1 className='sr-only'>{tx('tx.general.login')}</h1>
+      {locale === 'ru' ? (
+        <img
+          alt={tx('tx.shell.logo.alt')}
+          src={!darkMode ? resources.logo : resources.logo_dark}
+          className='max-h-10 min-w-10 mb-3'
+        />
+      ) : (
+        <div className='mb-3 flex items-center gap-2'>
+          <img alt='' src='/logo_sign.svg' className='h-10 w-10' />
+          <span className='font-main text-base font-medium'>{tx('tx.shell.seo.title')}</span>
+        </div>
+      )}
       <form.Field name='username'>
         {field => (
           <TextInput
@@ -111,10 +129,18 @@ function ServerError({ error }: { error: ErrorData }): React.ReactElement | null
   rethrowIfStaleBundleError(error);
 
   if (isCsrfMissingClientError(error) || (isAxiosError(error) && isCsrfAxiosFailure(error))) {
-    return <div className='text-sm select-text text-destructive'>{tx('tx.shell.error.csrfLost')}</div>;
+    return (
+      <div role='alert' className='text-sm select-text text-destructive'>
+        {tx('tx.shell.error.csrfLost')}
+      </div>
+    );
   }
   if (isAxiosError(error) && error.response?.status === 400) {
-    return <div className='text-sm select-text text-destructive'>{tx('tx.shell.auth.validation.password')}</div>;
+    return (
+      <div role='alert' className='text-sm select-text text-destructive'>
+        {tx('tx.shell.auth.validation.password')}
+      </div>
+    );
   }
   throw error as Error;
 }

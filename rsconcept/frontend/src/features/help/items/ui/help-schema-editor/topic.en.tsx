@@ -122,7 +122,8 @@ export function HelpSchemaEditorEn() {
           <IconStatusOK className='inline-icon' /> definition status indicator at the top
         </li>
         <li>
-          <IconKeyboard className='inline-icon' /> special keyboard and shortcuts
+          <IconKeyboard className='inline-icon' /> special keyboard and shortcuts. Select More to show the extra symbol
+          rows, and select it again to hide them
         </li>
         <li>
           <IconTypeGraph className='inline-icon' /> display{' '}

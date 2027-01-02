@@ -151,6 +151,9 @@ export function TabConstituenta({ engine }: TabConstituentaProps) {
         onReset={() => setToggleReset(prev => !prev)}
         disabled={disabled}
       />
+      {!isContentEditable ? (
+        <p className='px-6 pt-8 text-sm text-muted-foreground'>{tx('tx.lib.item.readOnly')}</p>
+      ) : null}
 
       <div
         className={cn(

@@ -52,7 +52,8 @@ export function TopicsDropdown({ activeTopic, onChangeTopic }: TopicsDropdownPro
         title={tx('tx.help.topicsList')}
         hideTitle={isOpen}
         icon={!isOpen ? <IconMenuUnfold size='1.25rem' /> : <IconMenuFold size='1.25rem' />}
-        className={cn('w-12 h-7 rounded-none border-l-0', isOpen && 'border-b-0')}
+        text={tx('tx.help.topicsList')}
+        className={cn('h-11 min-w-11 rounded-none border-l-0', isOpen && 'border-b-0')}
         onClick={toggle}
       />
       <div

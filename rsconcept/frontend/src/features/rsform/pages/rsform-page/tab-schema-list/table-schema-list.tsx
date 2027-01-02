@@ -2,6 +2,7 @@
 
 import { useTx } from '@/i18n';
 import { type Constituenta } from '@rsconcept/domain/library';
+import { isSchemaIssue } from '@rsconcept/domain/library/rsform-api';
 import { labelType } from '@rsconcept/domain/rslang/labels';
 
 import { TextURL } from '@/components/control';
@@ -18,6 +19,7 @@ import { prefixes } from '@/utils/constants';
 import { truncateToSymbol } from '@/utils/format';
 
 import { BadgeConstituenta } from '../../../components/badge-constituenta';
+import { describeDiagnostic, describeExpressionStatus, labelCstClass, labelCstType } from '../../../labels';
 import { useScrollToConstituent } from '../../../utils/scroll-to-constituent';
 
 interface TableSchemaListProps {
@@ -89,7 +91,14 @@ export function TableSchemaList({
       size: 65,
       minSize: 65,
       maxSize: 65,
-      cell: props => <BadgeConstituenta value={props.row.original} prefixID={prefixes.cst_list} />
+      cell: props => (
+        <div className='flex flex-col items-center gap-0.5'>
+          <BadgeConstituenta value={props.row.original} prefixID={prefixes.cst_list} />
+          <span className='text-[11px] leading-none text-muted-foreground'>
+            {labelCstClass(props.row.original.cst_class)}
+          </span>
+        </div>
+      )
     }),
     columnHelper.accessor(cst => labelType(cst.effectiveType), {
       id: 'type',
@@ -107,7 +116,29 @@ export function TableSchemaList({
       header: () => <span className='min-w-30'>{tx('tx.lang.term')}</span>,
       size: 500,
       minSize: 150,
-      maxSize: 500
+      maxSize: 500,
+      cell: props => {
+        const cst = props.row.original;
+        const issue =
+          isSchemaIssue(cst) && cst.diagnostics[0]
+            ? describeDiagnostic(cst.diagnostics[0])
+            : isSchemaIssue(cst)
+              ? describeExpressionStatus(cst.status) || tx('tx.schema.issue.row')
+              : null;
+        const hideType = (windowSize.width ?? 0) < COLUMN_TYPE_HIDE_THRESHOLD;
+        const previous = props.table.getRowModel().rows[props.row.index - 1]?.original;
+        const showGroup = previous?.cst_type !== cst.cst_type;
+        return (
+          <div className='min-w-0'>
+            {showGroup ? (
+              <div className='text-xs font-medium text-muted-foreground'>{labelCstType(cst.cst_type)}</div>
+            ) : null}
+            <div>{props.getValue()}</div>
+            {hideType ? <div className='text-xs text-muted-foreground'>{labelType(cst.effectiveType)}</div> : null}
+            {issue ? <div className='text-xs text-destructive'>{issue}</div> : null}
+          </div>
+        );
+      }
     }),
     columnHelper.accessor('definition_formal', {
       id: 'expression',

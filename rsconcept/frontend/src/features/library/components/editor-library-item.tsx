@@ -133,7 +133,7 @@ export function EditorLibraryItem({ item, isProduced }: EditorLibraryItemProps) 
         />
       </div>
 
-      <div className='sm:mb-1 flex justify-between items-center'>
+      <div className='sm:mb-1 flex flex-wrap justify-between items-center gap-2'>
         <ValueIcon
           id='editor_stats'
           dense

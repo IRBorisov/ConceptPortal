@@ -122,7 +122,8 @@ export function HelpSchemaEditorRu() {
           <IconStatusOK className='inline-icon' /> индикатор статуса определения сверху
         </li>
         <li>
-          <IconKeyboard className='inline-icon' /> специальная клавиатура и горячие клавиши
+          <IconKeyboard className='inline-icon' /> специальная клавиатура и горячие клавиши. Кнопка «Ещё» открывает
+          дополнительные ряды символов, повторное нажатие скрывает их
         </li>
         <li>
           <IconTypeGraph className='inline-icon' /> отображение{' '}

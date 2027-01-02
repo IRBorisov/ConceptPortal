@@ -51,8 +51,8 @@ export function SelectUser({ filter, noAnonymous, placeholder, ...restProps }: S
       placeholder={resolvedPlaceholder}
       clearable={true}
       idFunc={user => String(user)}
-      labelValueFunc={user => getUserLabel(user)}
-      labelOptionFunc={user => getUserLabel(user)}
+      labelValueFunc={user => getUserLabel(user, true)}
+      labelOptionFunc={user => getUserLabel(user, true)}
       {...restProps}
     />
   );

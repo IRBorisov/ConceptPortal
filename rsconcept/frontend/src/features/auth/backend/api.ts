@@ -42,7 +42,8 @@ export const authApi = {
   login: (data: IUserLoginDTO) =>
     axiosPost({
       endpoint: '/users/api/login',
-      request: { data: data }
+      request: { data: data },
+      notifyOnError: false
     }),
   changePassword: ({ old_password, new_password }: IChangePasswordDTO) =>
     axiosPatch({

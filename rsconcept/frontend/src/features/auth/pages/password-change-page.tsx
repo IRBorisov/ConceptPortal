@@ -90,7 +90,7 @@ export function Component() {
   }
 
   return (
-    <form className='cc-fade-in cc-column w-96 mx-auto px-6 mt-3' onSubmit={handleSubmit}>
+    <form className='cc-fade-in cc-column w-full max-w-96 mx-auto px-6 mt-3' onSubmit={handleSubmit}>
       <TextInput
         id='new_password'
         type='password'

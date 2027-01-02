@@ -5,24 +5,20 @@ test(
   { tag: '@cross-browser' },
   async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const themes = page.getByRole('group', { name: 'Тема оформления' });
-    const light = themes.getByRole('button', { name: 'Тема: Светлая' });
-    const dark = themes.getByRole('button', { name: 'Тема: Темная' });
-    await expect(light).toHaveAttribute('aria-pressed', 'true');
+    const theme = page.getByRole('button', { name: 'Переключение темы оформления' });
+    await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
 
-    await themes.evaluate(group => {
+    await theme.evaluate(button => {
       const updates: (() => void)[] = [];
       Object.defineProperty(document, 'startViewTransition', {
         value: (update: () => void) => updates.push(update)
       });
-      const [lightButton, darkButton] = group.querySelectorAll('button');
-      darkButton.click();
-      lightButton.click();
+      const toggle = button as HTMLButtonElement;
+      toggle.click();
+      toggle.click();
       for (const update of updates) update();
     });
 
-    await expect(light).toHaveAttribute('aria-pressed', 'true');
-    await expect(dark).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('html')).toHaveAttribute('data-color-scheme', 'light');
   }
 );

@@ -121,8 +121,8 @@ export function FormSchema({ className }: FormSchemaProps) {
       data-tour='passport-form'
     >
       <div className='mb-2 flex items-center gap-2'>
-        <h2 className='select-none'>{tx('tx.schema')}</h2>
-        <BadgeHelp topic={HelpTopic.UI_SCHEMA_CARD} tourID={PassportTourID.SCHEMA} offset={4} />
+        <h1 className='min-w-0 wrap-anywhere select-none'>{schema.title || tx('tx.schema')}</h1>
+        <BadgeHelp topic={HelpTopic.UI_SCHEMA_CARD} tourID={PassportTourID.SCHEMA} offset={4} className='shrink-0' />
       </div>
       <form.Field name='title'>
         {field => (
@@ -145,7 +145,7 @@ export function FormSchema({ className }: FormSchemaProps) {
             <TextInput
               id='schema_alias'
               label={tx('tx.lib.alias')}
-              className='w-64'
+              className='w-full min-w-0 sm:w-64'
               value={field.state.value}
               onChange={event => field.handleChange(event.target.value)}
               onBlur={field.handleBlur}

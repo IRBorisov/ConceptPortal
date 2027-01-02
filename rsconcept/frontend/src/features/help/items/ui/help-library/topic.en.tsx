@@ -78,7 +78,9 @@ export function HelpLibraryEn() {
       <h2>
         <IconTable className='inline-icon' /> {tx('tx.lib.search.fullTable')}
       </h2>
-      <p>The button sits to the right of the search modes. It changes the view and keeps your query and filters.</p>
+      <p>
+        The button sits on the search row, after the search box. It changes the view and keeps your query and filters.
+      </p>
       <p>
         On narrow screens, select it to see the alias, owner and last update in separate columns. Scroll horizontally if
         needed. Select it again to return to the compact view.

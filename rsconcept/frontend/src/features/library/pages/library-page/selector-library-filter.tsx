@@ -5,7 +5,15 @@ import { type ReactNode } from 'react';
 import { useTx } from '@/i18n';
 
 import { IconEditor, IconFilter, IconHide, IconOSS, IconOwner, IconRSForm, IconRSModel } from '@/components/icons';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/input/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue
+} from '@/components/input/select';
 import { cn } from '@/components/utils';
 
 import { type LibrarySearchSelectorFilter, useLibrarySearchStore } from '../../stores/library-search';
@@ -44,30 +52,36 @@ export function SelectorLibraryFilter({ className }: SelectorLibraryFilterProps)
             <IconFilter className='text-muted-foreground' />
             {tx('tx.general.filter')}
           </SelectItem>
-          <SelectItem value='owner_me'>
-            <IconOwner className='text-primary' />
-            {tx('tx.lib.filter.byOwnerMe')}
-          </SelectItem>
-          <SelectItem value='editor_me'>
-            <IconEditor className='text-primary' />
-            {tx('tx.lib.filter.byEditorMe')}
-          </SelectItem>
-          <SelectItem value='hidden'>
-            <IconHide className='text-destructive' />
-            {tx('tx.lib.filter.byHidden')}
-          </SelectItem>
-          <SelectItem value='type_rsform'>
-            <IconRSForm className='text-primary' />
-            {tx('tx.schema.short')}
-          </SelectItem>
-          <SelectItem value='type_oss'>
-            <IconOSS className='text-constructive' />
-            {tx('tx.oss.abbr')}
-          </SelectItem>
-          <SelectItem value='type_rsmodel'>
-            <IconRSModel className='text-accent-orange' />
-            {tx('tx.model.short')}
-          </SelectItem>
+          <SelectGroup>
+            <SelectLabel>{tx('tx.lib.filter.group.ownership')}</SelectLabel>
+            <SelectItem value='owner_me'>
+              <IconOwner className='text-primary' />
+              {tx('tx.lib.filter.byOwnerMe')}
+            </SelectItem>
+            <SelectItem value='editor_me'>
+              <IconEditor className='text-primary' />
+              {tx('tx.lib.filter.byEditorMe')}
+            </SelectItem>
+            <SelectItem value='hidden'>
+              <IconHide className='text-destructive' />
+              {tx('tx.lib.filter.byHidden')}
+            </SelectItem>
+          </SelectGroup>
+          <SelectGroup>
+            <SelectLabel>{tx('tx.lib.filter.group.type')}</SelectLabel>
+            <SelectItem value='type_rsform'>
+              <IconRSForm className='text-primary' />
+              {tx('tx.schema.short')}
+            </SelectItem>
+            <SelectItem value='type_oss'>
+              <IconOSS className='text-constructive' />
+              {tx('tx.oss.abbr')}
+            </SelectItem>
+            <SelectItem value='type_rsmodel'>
+              <IconRSModel className='text-accent-orange' />
+              {tx('tx.model.short')}
+            </SelectItem>
+          </SelectGroup>
         </SelectContent>
       </Select>
     </div>

@@ -74,7 +74,7 @@
 
   @media only screen and (width <= 639px) {
     :root {
-      font-size: var(--font-size-sm);
+      font-size: var(--font-size-base);
     }
   }
 
@@ -129,7 +129,8 @@
       }
 
       [role='manuals'] & {
-        margin-top: 0.75rem;
+        margin-top: 1rem;
+        font-size: 1.125rem;
         margin-bottom: 0.5rem;
       }
     }

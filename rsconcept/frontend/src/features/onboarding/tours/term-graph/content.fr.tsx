@@ -29,9 +29,10 @@ export const termGraphContentFr: Record<string, TourStepContent> = {
       <p>
         L&apos;onglet Graphe ouvre le <TourHelpLink text='graphe des termes' topic={HelpTopic.UI_GRAPH_TERM} /> : liens
         entre constituantes par définition formelle et attribution — pratique pour voir la structure entière du schéma.
-        Sélectionnez un nœud et ouvrez « Appui et chaîne de définition ». Cette commande et le contrôle de connexité
-        fonctionnent sans schéma opérationnel. Vous pouvez annuler et relancer un contrôle de connexité long. Dans un
-        schéma actuel lié à un schéma opérationnel, la loupe ouvre l’analyse du placement.
+        Sur un écran étroit, la liste s&apos;affiche d&apos;abord ; ce parcours ouvre le graphe pour que les outils
+        restent disponibles. Sélectionnez un nœud et ouvrez « Appui et chaîne de définition ». Cette commande et le
+        contrôle de connexité fonctionnent sans schéma opérationnel. Vous pouvez annuler et relancer un contrôle de
+        connexité long. Dans un schéma actuel lié à un schéma opérationnel, la loupe ouvre l’analyse du placement.
       </p>
     )
   },

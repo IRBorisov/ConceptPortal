@@ -29,13 +29,13 @@ export function ExpectedAnonymous() {
         <span> | </span>
         <TextURL text={tx('tx.general.help')} href='/manuals' />
         <span> | </span>
-        <span
-          className='cursor-pointer hover:underline text-primary'
-          aria-label={tx('tx.general.logout')}
+        <button
+          type='button'
+          className='cursor-pointer hover:underline text-primary focus-outline rounded-sm'
           onClick={logoutAndRedirect}
         >
           {tx('tx.general.logout')}
-        </span>
+        </button>
       </div>
     </div>
   );

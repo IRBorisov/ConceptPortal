@@ -98,6 +98,19 @@ test('Not now dismisses the invitation for the session without skipping', async 
   await expect(invitation).toBeVisible({ timeout: 30_000 });
 });
 
+test('Escape dismisses the invitation and returns focus to the page', async ({ page }) => {
+  await page.goto('/sandbox', { waitUntil: 'domcontentloaded' });
+
+  const invitation = page.getByTestId('tour-invitation');
+  await expect(invitation).toBeVisible({ timeout: 30_000 });
+  await expect(invitation.getByRole('button', { name: 'Не сейчас' })).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(invitation).toBeHidden();
+  await expect(page.getByTestId('tour-card')).toBeHidden();
+  await expect.poll(async () => page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+});
+
 test('leaving the route pauses the tour and Resume restores the resume point', async ({ page }) => {
   await page.goto('/sandbox', { waitUntil: 'domcontentloaded' });
   await acceptTourInvitation(page);

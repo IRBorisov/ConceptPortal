@@ -4,9 +4,7 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 
 import { useTx } from '@/i18n';
-import { CstType } from '@rsconcept/domain/library';
-import { getStructureName } from '@rsconcept/domain/library/rsform-api';
-import { inferEvalStatus } from '@rsconcept/domain/library/rsmodel-api';
+import { getStructureName, isBasicConcept } from '@rsconcept/domain/library/rsform-api';
 import { type AnalysisFull, type CalculatorResult } from '@rsconcept/domain/rslang';
 import { valueStub } from '@rsconcept/domain/rslang/eval/value-api';
 import { labelType } from '@rsconcept/domain/rslang/labels';
@@ -31,9 +29,13 @@ import { formatInteger } from '@/utils/format';
 
 import { ValueInput } from '../../../components/value-input';
 import { useRsmodelDialogsStore } from '../../../dialogs/rsmodel-dialog-store';
+import { useCstStatus } from '../../../hooks/use-cst-status';
+import { useCstValue } from '../../../hooks/use-cst-value';
 import { labelValue, prepareValueString } from '../../../labels';
 import { copyJsonToClipboard, downloadJsonFile, getExportJsonText } from '../export-helpers';
 import { useModelEdit } from '../model-edit-context';
+
+import { inferLocalCalculationStatus } from './local-calculation-status';
 
 const VALUE_FILENAME = 'eval_value.json';
 
@@ -57,15 +59,22 @@ export function FormEvaluator({ id, className }: FormEvaluatorProps) {
   const [expression, setExpression] = useState<string>(activeCst?.definition_formal ?? '');
   const [localEval, setLocalEval] = useState<CalculatorResult | null>(null);
   const [localParse, setLocalParse] = useState<AnalysisFull | null>(null);
+  const isBasicWithoutDefinition = !!activeCst && isBasicConcept(activeCst.cst_type) && !activeCst.definition_formal;
+  const storedValue = useCstValue(engine, isBasicWithoutDefinition ? activeCst : null);
+  const storedStatus = useCstStatus(engine, isBasicWithoutDefinition ? activeCst : null);
+  const showingStoredBasic = isBasicWithoutDefinition && localEval == null && expression === '';
+  const dialogValue = showingStoredBasic ? storedValue : (localEval?.value ?? null);
+  const dialogType = showingStoredBasic ? (activeCst?.effectiveType ?? null) : (localParse?.type ?? null);
+  const cardinalityValue = Array.isArray(dialogValue) ? dialogValue : null;
   const valueStr =
-    prepareValueString(localEval?.value ?? null, localParse?.type ?? null, schema, engine.basics, showDataText) ??
+    prepareValueString(dialogValue, dialogType, schema, engine.basics, showDataText) ??
     tx('tx.rslang.value.render.tooLarge.hint');
-  const stub = localEval?.value && localParse?.type?.typeID === TypeID.collection ? valueStub(localEval?.value) : '';
+  const stub = cardinalityValue && dialogType?.typeID === TypeID.collection ? valueStub(cardinalityValue) : '';
   const isModified = evaluatedExpression !== expression;
-  const status = inferEvalStatus(localEval?.value ?? null, CstType.TERM, !isModified);
+  const status = showingStoredBasic
+    ? storedStatus
+    : inferLocalCalculationStatus(localEval?.value ?? null, localEval != null, isModified);
   const errors = !localParse ? null : [...localParse.errors, ...(localEval?.errors ?? [])];
-  const dialogValue = localEval?.value ?? null;
-  const dialogType = localParse?.type ?? null;
   const canOpenValueDialog = dialogValue != null && dialogType != null && isTypification(dialogType);
 
   const {
@@ -153,13 +162,19 @@ export function FormEvaluator({ id, className }: FormEvaluatorProps) {
         transparent
         readOnly
         label={tx('tx.rslang.typification')}
-        value={labelType(localParse?.type ?? null)}
+        value={labelType(dialogType)}
         areaClassName='cursor-default wrap-anywhere'
       />
 
+      {isBasicWithoutDefinition ? (
+        <p className='text-sm text-muted-foreground px-1'>{tx('tx.evaluation.basic.hint')}</p>
+      ) : null}
+
       <EditorRSExpression
         label={tx('tx.lib.defineFormal')}
-        placeholder={tx('tx.lib.defineFormal.validate.empty')}
+        placeholder={
+          isBasicWithoutDefinition ? tx('tx.evaluation.basic.hint') : tx('tx.lib.defineFormal.validate.empty')
+        }
         schema={schema}
         errors={errors}
         value={expression}
@@ -198,7 +213,7 @@ export function FormEvaluator({ id, className }: FormEvaluatorProps) {
         rows={8}
         value={valueStr}
         stub={stub}
-        valueLabel={labelValue(localEval?.value ?? null, localParse?.type ?? null)}
+        valueLabel={labelValue(cardinalityValue, dialogType)}
         status={status}
         placeholder={tx('tx.rslang.value.none')}
         onCalculate={handleCalculate}

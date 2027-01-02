@@ -39,6 +39,12 @@ const ACCESS_DESC_LID: Record<AccessPolicy, string> = {
 
 /** Retrieves label for {@link LocationHead}. */
 export function labelLocationHead(head: LocationHead): string {
+  const id = LOCATION_SHORT_LID[head];
+  return id ? globalTx(id) : String(head);
+}
+
+/** Retrieves the coded location label, kept for tooltips. */
+export function labelLocationHeadCode(head: LocationHead): string {
   const id = LOCATION_LID[head];
   return id ? globalTx(id) : String(head);
 }

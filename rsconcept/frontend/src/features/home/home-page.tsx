@@ -1,11 +1,17 @@
 'use client';
 
+import { Suspense } from 'react';
+import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
+import { Link } from 'react-router';
+
 import { useTx } from '@/i18n';
-import { LibraryItemType } from '@rsconcept/domain/library';
+import { type LibraryItem, LibraryItemType } from '@rsconcept/domain/library';
 
 import { urls } from '@/app/urls';
 import { useAuth } from '@/features/auth/backend/use-auth';
 import { HelpTopic } from '@/features/help';
+import { useLibrary } from '@/features/library/backend/use-library';
+import { usePersonalLibrary } from '@/features/library/backend/use-personal-library';
 
 import {
   IconFormula,
@@ -19,75 +25,76 @@ import {
   IconSandbox2,
   IconUser2
 } from '@/components/icons';
-import { cn } from '@/components/utils';
 import { usePreferencesStore } from '@/stores/preferences';
 import { resources } from '@/utils/constants';
+import { rethrowIfStaleBundleError } from '@/utils/stale-bundle-error';
 
 import { CtaButton } from './components/cta-button';
 import { FeatureTile } from './components/feature-tile';
-import { LanguageToggle } from './components/language-toggle';
-import { ThemeToggle } from './components/theme-toggle';
 
 export function HomePage() {
   const tx = useTx();
   const { isAnonymous } = useAuth();
   const darkMode = usePreferencesStore(state => state.darkMode);
+  const locale = usePreferencesStore(state => state.locale);
+  const createSchemaTo = isAnonymous ? urls.login : urls.create_item_by_type(LibraryItemType.RSFORM);
+  const createModelTo = isAnonymous ? urls.login : urls.create_item_by_type(LibraryItemType.RSMODEL);
+  const createOssTo = isAnonymous ? urls.login : urls.create_item_by_type(LibraryItemType.OSS);
 
   return (
-    <main
-      className='relative isolate mx-auto min-h-full w-full max-w-6xl px-4 pb-12 pt-20 sm:px-6 sm:pt-16'
-      role='main'
-      aria-label={tx('tx.home.header')}
+    <div
+      className='relative isolate mx-auto min-h-full w-full max-w-6xl px-4 pb-12 pt-8 sm:px-6'
       itemScope
       itemType='https://schema.org/WebPage'
     >
-      <div className='absolute right-2 top-2 z-navigation flex gap-3'>
-        <LanguageToggle />
-        <ThemeToggle />
-      </div>
-      <div aria-hidden className='absolute pointer-events-none inset-0 -z-10 overflow-hidden'>
-        <div
-          className={cn(
-            'absolute -top-30 left-1/2 -translate-x-1/2',
-            'h-120 w-[min(48rem,100vw)] rounded-full',
-            'blur-3xl bg-accent-blue/35 dark:bg-accent-blue/40'
-          )}
-        />
-        <div
-          className={cn(
-            'absolute left-[6%] top-60',
-            'h-56 w-56 rounded-full',
-            'blur-3xl bg-accent-purple/45 dark:bg-accent-purple/35'
-          )}
-        />
-        <div
-          className={cn(
-            'absolute bottom-24 right-[8%]',
-            'h-48 w-72 rounded-full',
-            'blur-3xl bg-accent-teal/40 dark:bg-accent-teal/30'
-          )}
-        />
-      </div>
-
       <header className='mx-auto max-w-2xl text-center'>
-        <img
-          alt={darkMode ? tx('tx.shell.logo.alt.dark') : tx('tx.shell.logo.alt.light')}
-          src={!darkMode ? resources.logo : resources.logo_dark}
-          className='mx-auto mb-7 w-[min(78vw,20rem)] opacity-95 dark:opacity-90'
-          decoding='async'
-          loading='eager'
-        />
-        <h1 className='font-main text-[clamp(24px,3vw,36px)] font-medium leading-tight tracking-tight text-[#193865] dark:text-[#deebff]'>
+        {locale === 'ru' ? (
+          <img
+            alt={darkMode ? tx('tx.shell.logo.alt.dark') : tx('tx.shell.logo.alt.light')}
+            src={!darkMode ? resources.logo : resources.logo_dark}
+            className='mx-auto mb-7 w-[min(78vw,20rem)] opacity-95 dark:opacity-90'
+            decoding='async'
+            loading='eager'
+          />
+        ) : (
+          <div className='mx-auto mb-7 flex items-center justify-center gap-3'>
+            <img
+              alt=''
+              src='/logo_sign.svg'
+              className='h-14 w-14 opacity-95 dark:opacity-90'
+              decoding='async'
+              loading='eager'
+            />
+            <span className='font-main text-2xl font-medium tracking-tight'>{tx('tx.shell.seo.title')}</span>
+          </div>
+        )}
+        <h1 className='font-main text-[clamp(24px,3vw,36px)] font-medium leading-tight tracking-tight text-foreground'>
           {tx('tx.home.hero1')}
         </h1>
         <p className='mt-3 text-balance mx-auto max-w-[55ch] font-main text-[15px] sm:text-[18px] leading-relaxed text-foreground/75'>
           {tx('tx.home.hero2')}
         </p>
+        <figure className='mt-6 mx-auto max-w-xl rounded-xl border bg-card px-4 py-3 text-left'>
+          <figcaption className='text-xs text-muted-foreground'>{tx('tx.home.sample.caption')}</figcaption>
+          <p className='mt-1 font-math text-sm leading-relaxed'>
+            X1 — {tx('tx.home.sample.base')}
+            <br />
+            S2[X1×X1] = X1
+          </p>
+        </figure>
         <nav className='mt-8 flex flex-wrap justify-center gap-3 sm:gap-5' aria-label={tx('tx.home.cta')}>
           {!isAnonymous && (
             <CtaButton
-              to={urls.create_item}
+              to={urls.library}
               variant='primary'
+              text={tx('tx.lib.library')}
+              title={tx('tx.home.feature.library.intro')}
+              icon={<IconLibrary size='1.25rem' />}
+            />
+          )}
+          {!isAnonymous && (
+            <CtaButton
+              to={urls.create_item}
               text={tx('tx.home.cta.create')}
               title={tx('tx.home.cta.create.title')}
               icon={<IconNewItem2 size='1.25rem' />}
@@ -116,6 +123,13 @@ export function HomePage() {
           />
         </nav>
       </header>
+      {!isAnonymous ? (
+        <ErrorBoundary FallbackComponent={RecentErrorFallback}>
+          <Suspense fallback={null}>
+            <HomeRecent />
+          </Suspense>
+        </ErrorBoundary>
+      ) : null}
       <section
         className='mt-8 sm:mt-14'
         aria-labelledby='home-features-heading'
@@ -132,45 +146,90 @@ export function HomePage() {
             icon={<IconLibrary size='1.5rem' />}
             title={tx('tx.lib.library')}
             description={tx('tx.home.feature.library.intro')}
-            accentClass='from-accent-green/30 text-accent-green-foreground'
+            featured
           />
           <FeatureTile
             to={urls.help_topic(HelpTopic.RSLANG)}
             icon={<IconFormula size='1.5rem' />}
             title={tx('tx.rslang')}
             description={tx('tx.home.feature.rslang.intro')}
-            accentClass='from-accent-blue/30 text-accent-blue-foreground'
           />
           <FeatureTile
             to={urls.help_topic(HelpTopic.ASSISTANT)}
             icon={<IconRobot size='1.5rem' />}
             title={tx('tx.ai')}
             description={tx('tx.home.feature.ai.intro')}
-            accentClass='from-accent-teal/30 text-accent-teal-foreground'
           />
           <FeatureTile
-            to={urls.create_item_by_type(LibraryItemType.RSFORM)}
+            to={createSchemaTo}
             icon={<IconRSForm size='1.5rem' />}
             title={tx('tx.concept.system')}
-            description={tx('tx.home.feature.schema.intro')}
-            accentClass='from-accent-purple/30 text-accent-purple-foreground'
+            description={isAnonymous ? tx('tx.home.feature.schema.intro.anon') : tx('tx.home.feature.schema.intro')}
           />
           <FeatureTile
-            to={urls.create_item_by_type(LibraryItemType.RSMODEL)}
+            to={createModelTo}
             icon={<IconRSModel size='1.5rem' />}
             title={tx('tx.model.plural')}
-            description={tx('tx.home.feature.model.intro')}
-            accentClass='from-accent-orange/30 text-accent-orange-foreground'
+            description={isAnonymous ? tx('tx.home.feature.model.intro.anon') : tx('tx.home.feature.model.intro')}
           />
           <FeatureTile
-            to={urls.create_item_by_type(LibraryItemType.OSS)}
+            to={createOssTo}
             icon={<IconOSS size='1.5rem' />}
             title={tx('tx.oss.plural')}
-            description={tx('tx.home.feature.oss.intro')}
-            accentClass='from-accent-blue/30 text-accent-blue-foreground'
+            description={isAnonymous ? tx('tx.home.feature.oss.intro.anon') : tx('tx.home.feature.oss.intro')}
           />
         </div>
       </section>
-    </main>
+    </div>
+  );
+}
+
+function RecentErrorFallback({ error }: FallbackProps) {
+  rethrowIfStaleBundleError(error);
+  return null;
+}
+
+function recentItemHref(item: LibraryItem): string {
+  switch (item.item_type) {
+    case LibraryItemType.RSFORM:
+      return urls.schema(item.id);
+    case LibraryItemType.OSS:
+      return urls.oss(item.id);
+    case LibraryItemType.RSMODEL:
+      return urls.model(item.id);
+  }
+}
+
+function HomeRecent() {
+  const tx = useTx();
+  const { items } = useLibrary();
+  const personal = usePersonalLibrary();
+  const recentItems = (personal.data?.recent ?? [])
+    .map(id => items.find(item => item.id === id))
+    .filter((item): item is NonNullable<typeof item> => !!item)
+    .slice(0, 5);
+
+  if (recentItems.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className='mt-8' aria-labelledby='home-recent-heading'>
+      <h2 id='home-recent-heading' className='text-base font-medium text-left'>
+        {tx('tx.home.recent')}
+      </h2>
+      <ul className='mt-3 flex flex-col gap-2'>
+        {recentItems.map(item => (
+          <li key={item.id}>
+            <Link
+              to={recentItemHref(item)}
+              className='block min-w-0 wrap-anywhere text-left text-primary hover:underline focus-outline rounded-sm'
+            >
+              {item.title || item.alias}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

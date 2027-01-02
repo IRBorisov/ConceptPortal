@@ -116,10 +116,40 @@ function upsertHreflang(hreflang: string, href: string) {
 }
 
 function resolveSeoKeys(pathname: string): { titleKey: string; descriptionKey: string } {
+  if (pathname === '/library/create' || pathname.startsWith('/library/create')) {
+    return {
+      titleKey: 'tx.shell.seo.create.title',
+      descriptionKey: 'tx.shell.seo.library.description'
+    };
+  }
   if (pathname === '/library' || pathname.startsWith('/library/')) {
     return {
       titleKey: 'tx.shell.seo.library.title',
       descriptionKey: 'tx.shell.seo.library.description'
+    };
+  }
+  if (pathname === '/login') {
+    return {
+      titleKey: 'tx.shell.seo.login.title',
+      descriptionKey: 'tx.shell.seo.description'
+    };
+  }
+  if (pathname === '/signup') {
+    return {
+      titleKey: 'tx.shell.seo.signup.title',
+      descriptionKey: 'tx.shell.seo.description'
+    };
+  }
+  if (pathname.startsWith('/rsforms/')) {
+    return {
+      titleKey: 'tx.shell.seo.schema.title',
+      descriptionKey: 'tx.shell.seo.description'
+    };
+  }
+  if (pathname.startsWith('/oss/')) {
+    return {
+      titleKey: 'tx.shell.seo.oss.title',
+      descriptionKey: 'tx.shell.seo.description'
     };
   }
   if (pathname === '/manuals' || pathname.startsWith('/manuals/')) {

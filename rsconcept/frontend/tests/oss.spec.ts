@@ -260,8 +260,8 @@ test('a standalone schema shows definition support and keeps connectivity inside
   await expect(dialog).not.toContainText('X2');
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'Граф', exact: true }).click();
-  await page.getByRole('button', { name: /Показать полный граф/ }).click();
   const base = page.locator('.react-flow__node[data-id="11"]');
+  await expect(base).toBeVisible();
   await base.click();
   await expect(base).toHaveClass(/selected/);
   const writes: string[] = [];
@@ -319,12 +319,12 @@ test('OSS page loads, switches tabs, and shows 404 for missing schema', async ({
 
   await page.getByRole('tab', { name: 'Паспорт' }).click();
   const contents = page.locator('#oss-stats-composition');
-  await contents.getByText('Подробнее', { exact: true }).click();
+  await contents.getByText(/Подробнее/).click();
   await expect(contents.getByText('Релятивизация', { exact: true })).toBeVisible();
 
   const attachments = page.locator('#oss-stats-schemas');
   await expect(attachments.getByRole('heading', { name: 'Прикреплённые схемы' })).toBeVisible();
-  await attachments.getByText('Подробнее', { exact: true }).click();
+  await attachments.getByText(/Подробнее/).click();
   await expect(attachments.getByText('Релятивиз. схемы', { exact: true })).toBeVisible();
 
   const graphTab = page.getByRole('tab', { name: 'Граф' });
@@ -478,7 +478,7 @@ test('OSS Add offers an editable title and saves relativization from the paramet
   const dialog = page.getByRole('dialog', { name: 'Релятивизация' });
   await expect(dialog.getByRole('combobox', { name: 'Исходная схема' })).toBeFocused();
   await expect(dialog.locator('#help-concept-relativization')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Открыть варианты справки' }).click();
+  await dialog.getByRole('button', { name: 'Открыть варианты руководств' }).click();
   await dialog.getByRole('button', { name: 'Быстрый гид' }).click();
 
   const sourceStep = page.getByRole('dialog', { name: 'Исходная схема' });
@@ -512,10 +512,10 @@ test('OSS Add offers an editable title and saves relativization from the paramet
 
   await add.click();
   await page.getByRole('button', { name: 'Релятивизация', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Открыть варианты справки' }).click();
+  await dialog.getByRole('button', { name: 'Открыть варианты руководств' }).click();
   await api.setupAuth(page.context());
   const newPage = page.context().waitForEvent('page');
-  await dialog.getByRole('button', { name: 'Читать справку' }).click();
+  await dialog.getByRole('button', { name: 'Читать руководства' }).click();
   const manual = await newPage;
   await expect(manual).toHaveURL(/\/manuals\?topic=concept-relativization$/);
   await expect(manual.getByRole('heading', { name: 'Релятивизация', level: 1 })).toBeVisible();

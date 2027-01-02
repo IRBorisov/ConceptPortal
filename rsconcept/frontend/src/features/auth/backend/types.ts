@@ -52,11 +52,11 @@ export const schemaUserLogin = z.strictObject({
   username: z
     .string()
     .max(limits.len_alias, `${globalTx('tx.general.symbol.count.limit')} (${limits.len_alias})`)
-    .nonempty(globalTx('tx.general.field.required')),
+    .nonempty(globalTx('tx.shell.auth.username.validate.required')),
   password: z
     .string()
     .max(limits.len_alias, `${globalTx('tx.general.symbol.count.limit')} (${limits.len_alias})`)
-    .nonempty(globalTx('tx.general.field.required'))
+    .nonempty(globalTx('tx.general.password.validate.required'))
     .refine(password => !hasTrailingPasswordSpace(password), {
       message: globalTx('tx.general.password.validate.trailingSpace')
     })

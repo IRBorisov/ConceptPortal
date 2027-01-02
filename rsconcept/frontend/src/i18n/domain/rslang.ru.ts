@@ -1,6 +1,6 @@
 export const txRslangRu: Record<string, string> = {
-  'tx.rslang': 'Формальный язык',
-  'tx.rslang.short': 'Экспликация',
+  'tx.rslang': 'ЯРЭ',
+  'tx.rslang.short': 'ЯРЭ',
   'tx.rslang.hint': 'Язык родоструктурной экспликации (ЯРЭ) и его применение',
 
   'tx.rsexpression': 'Выражение',

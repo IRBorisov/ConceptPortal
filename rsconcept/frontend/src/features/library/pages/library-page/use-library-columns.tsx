@@ -58,6 +58,7 @@ export function useLibraryColumns(favorites: ReadonlySet<number> | undefined, co
             {compact ? (
               <span className='block text-sm sm:text-xs text-foreground/70 wrap-anywhere'>
                 {item.title && <>{item.alias} · </>}
+                <LibraryItemBadge type={item.item_type} />
                 {isSmall && (
                   <span className='whitespace-nowrap tabular-nums'>
                     {new Date(item.time_update).toLocaleDateString(intl.locale)}

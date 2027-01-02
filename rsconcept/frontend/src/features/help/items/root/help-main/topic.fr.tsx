@@ -35,23 +35,13 @@ export function HelpMainFr() {
       </p>
 
       <details>
-        <summary className='text-center font-semibold font-math'>Sections d&apos;aide</summary>
+        <summary className='text-center font-semibold font-math'>Sections des manuels</summary>
         <ul>
-          {[
-            HelpTopic.THESAURUS,
-            HelpTopic.INTERFACE,
-            HelpTopic.CONCEPTUAL,
-            HelpTopic.RSLANG,
-            HelpTopic.TERM_CONTROL,
-            HelpTopic.ACCESS,
-            HelpTopic.VERSIONS,
-            HelpTopic.ASSISTANT,
-            HelpTopic.INFO,
-            HelpTopic.CONTRIBUTORS,
-            HelpTopic.EXTEOR
-          ].map(topic => (
-            <TopicItem key={`${prefixes.topic_item}${topic}`} topic={topic} />
-          ))}
+          {[HelpTopic.THESAURUS, HelpTopic.INTERFACE, HelpTopic.CONCEPTUAL, HelpTopic.RSLANG, HelpTopic.INFO].map(
+            topic => (
+              <TopicItem key={`${prefixes.topic_item}${topic}`} topic={topic} />
+            )
+          )}
         </ul>
       </details>
 
